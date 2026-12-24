@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(melonDS VERSION 1.1 DESCRIPTION "core" HOMEPAGE_URL "https://melonds.kuribo64.net" LANGUAGES C CXX ASM RC) # name/version consumed by melonDS version.h.in
-set(VIBEDS_VERSION "1.0.0")
+set(VIBEDS_VERSION "1.0.1")
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()

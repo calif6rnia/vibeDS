@@ -1,14 +1,14 @@
 #include <windows.h>
 IDI_ICON1 ICON "../../assets/brand/vibeds.ico"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,0,1,0
+PRODUCTVERSION 1,0,1,0
 BEGIN
  BLOCK "StringFileInfo" BEGIN BLOCK "040904b0" BEGIN
   VALUE "FileDescription","vibeDS"
   VALUE "ProductName","vibeDS"
-  VALUE "FileVersion","1.0.0"
-  VALUE "ProductVersion","1.0.0"
+  VALUE "FileVersion","1.0.1"
+  VALUE "ProductVersion","1.0.1"
   VALUE "LegalCopyright","GPLv3. Built on melonDS."
   VALUE "OriginalFilename","vibeDS.exe"
  END END
