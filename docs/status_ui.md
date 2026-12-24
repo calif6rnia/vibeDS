@@ -13,4 +13,4 @@
 - 20:00 component library written, smoke test next
 - 20:02 Main.qml + shell published, pages stubbed; main.cpp: root is a Window (visible:false), exposes openTab(id), launch(path), setOverlay(b), act(action,down,slot,save); hotkeys from Pad.handleKey/hotkey are performed in Main.qml
 - 20:09 all pages written (Games Display Graphics Sound Controls Cheats Profile System), rendering + polishing
-- 20:20 UI done and previewed with mocks (build-ui/*.png). Main.qml is visible:true. Not yet run against the real backend. Package must deploy QtQuick.Dialogs, QtQuick.Shapes and Qt.labs.folderlistmodel plugins (windeployqt --qmldir duolume/qml).
+- 20:20 UI done and previewed with mocks (build-ui/*.png). Main.qml is visible:true. Not yet run against the real backend. Package must deploy QtQuick.Dialogs, QtQuick.Shapes and Qt.labs.folderlistmodel plugins (windeployqt --qmldir vibeDS/qml).

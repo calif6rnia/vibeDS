@@ -11,11 +11,11 @@
 #include <dwmapi.h>
 namespace duo {
 AppController::AppController(const QString& d,bool t,QObject* p):QObject(p),dir(d),test(t){ connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,&AppController::backdropChanged); }
-QString AppController::version() const { return QStringLiteral(DUOLUME_VERSION); }
+QString AppController::version() const { return QStringLiteral(VIBEDS_VERSION); }
 void AppController::setMenuOpen(bool b){ if(b==menu) return; menu=b; emit menuOpenChanged(); }
 // glVersion is what the driver says, for example "4.3.0 NVIDIA 610.88"
 QString AppController::glProblem(const QString& v,const QString& g){ const auto p=v.section(' ',0,0).split('.'); const int have=p.value(0).toInt()*10+p.value(1).toInt(); if(have>=43) return {};
-    return QStringLiteral("Duolume needs a graphics card with OpenGL 4.3. %1 offers %2. Install the newest driver from the maker of the card, or choose the faster card for Duolume in the Windows graphics settings.").arg(g.isEmpty()?QStringLiteral("This PC"):g,have?QStringLiteral("only OpenGL ")+p.value(0)+'.'+p.value(1):QStringLiteral("no OpenGL")); }
+    return QStringLiteral("vibeDS needs a graphics card with OpenGL 4.3. %1 offers %2. Install the newest driver from the maker of the card, or choose the faster card for vibeDS in the Windows graphics settings.").arg(g.isEmpty()?QStringLiteral("This PC"):g,have?QStringLiteral("only OpenGL ")+p.value(0)+'.'+p.value(1):QStringLiteral("no OpenGL")); }
 void AppController::setGpu(const QString& g,const QString& v){ gpu=g; gpu.remove("/PCIe").remove("/SSE2"); driver=v.section(' ',1).trimmed(); if(driver.isEmpty()) driver=v; problem=glProblem(v,gpu); emit gpuNameChanged(); }
 bool AppController::systemDark() const { return QGuiApplication::styleHints()->colorScheme()==Qt::ColorScheme::Dark; }
 void AppController::openUrl(const QUrl& u){ if(!test) QDesktopServices::openUrl(u); }

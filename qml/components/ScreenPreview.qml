@@ -1,5 +1,5 @@
 import QtQuick
-import Duolume 1.0
+import VibeDS 1.0
 
 // Miniature of the real window: the live main screen plus the current placement of both screens.
 Item {

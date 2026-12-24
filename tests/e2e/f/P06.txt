@@ -2,6 +2,8 @@
 # size 1280x720
 # limit 100
 eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)
@@ -10,7 +12,7 @@ eval States.importState("file:///STATE/t7.mln")
 wait 400
 eval States.load(0)
 wait 2000
-eval CfgStore.scope = "game"; Cfg.gfx_temporal = false; Cfg.gfx_shadows = false; Cfg.gfx_ao = 0; Cfg.gfx_rim = false; Cfg.gfx_smooth = false; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.gfx_hires_font = false; Cfg.gfx_hires_icons = false; Cfg.disp_compose = false; Cfg.disp_aspect = 1; Cfg.disp_pip = false; Cfg.cam_zoom = 2; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.gfx_texfilter = 3
+eval CfgStore.scope = "game"; Cfg.gfx_temporal = false; Cfg.gfx_shadows = false; Cfg.gfx_shading = false; Cfg.gfx_ao = 0; Cfg.gfx_rim = false; Cfg.gfx_smooth = false; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.gfx_hires_font = false; Cfg.gfx_hires_icons = false; Cfg.disp_compose = false; Cfg.disp_aspect = 1; Cfg.disp_pip = false; Cfg.cam_zoom = 2; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.gfx_texfilter = 3
 eval Session.setPaused(true)
 wait 2500
 waitfor 30000 Stats.texturesPending() === 0

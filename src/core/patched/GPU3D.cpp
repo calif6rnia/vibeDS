@@ -29,7 +29,7 @@
 
 #include "core/CaptureHooks.h"
 
-// ---- Duolume capture (observation only; emulated state is untouched unless wideCull is on) ----
+// ---- vibeDS capture (observation only; emulated state is untouched unless wideCull is on) ----
 namespace
 {
 void CapVertexHook(duo::CaptureSink& c, melonDS::GPU3D& g, int slot, const melonDS::Vertex& v)
@@ -1648,7 +1648,7 @@ void GPU3D::BoxTest(const u32* params) noexcept
         cube[i].Position[3] = ((s64)x*ClipMatrix[3] + (s64)y*ClipMatrix[7] + (s64)z*ClipMatrix[11] + (s64)0x1000*ClipMatrix[15]) >> 12;
     }
 
-    // Duolume wide mode: test against a frustum widened to 16:9 (a recorded session option)
+    // vibeDS wide mode: test against a frustum widened to 16:9 (a recorded session option)
     if (auto* cap = duo::findSink(&NDS); cap && cap->wideCull)
         for (int i = 0; i < 8; i++)
         {

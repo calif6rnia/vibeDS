@@ -36,7 +36,7 @@ static LRESULT CALLBACK cardProc(HWND h,UINT m,WPARAM w,LPARAM l){
 static void settle(int ms){ QEventLoop l; QTimer::singleShot(ms,&l,&QEventLoop::quit); l.exec(QEventLoop::ExcludeUserInputEvents); }
 bool Automation::deskShot(const QString& path,bool active){
     HWND h=reinterpret_cast<HWND>(win->winId()); const HWND front=GetForegroundWindow(); HINSTANCE inst=GetModuleHandleW(nullptr);
-    WNDCLASSW k{}; k.lpfnWndProc=cardProc; k.hInstance=inst; k.lpszClassName=L"DuolumeTestCard"; RegisterClassW(&k);
+    WNDCLASSW k{}; k.lpfnWndProc=cardProc; k.hInstance=inst; k.lpszClassName=L"vibeDSTestCard"; RegisterClassW(&k);
     RECT r,work,was; GetWindowRect(h,&was); SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0); GetClientRect(h,&r);
     // In the corner and on top for under a second, so that no other program is in the picture; then back where it was, behind the window in front.
     SetWindowPos(h,HWND_TOPMOST,work.right-(was.right-was.left)-12,work.bottom-(was.bottom-was.top)-12,0,0,SWP_NOSIZE|SWP_NOACTIVATE); POINT o{0,0}; ClientToScreen(h,&o); const int W=r.right,H=r.bottom; const UINT keep=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE;

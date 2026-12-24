@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Dialogs
-import Duolume 1.0
+import VibeDS 1.0
 import "components"
 import "fullscreen.js" as Full
 
@@ -10,7 +10,7 @@ Window {
     width: 1280; height: 800
     minimumWidth: 480; minimumHeight: 480
     visible: true
-    title: Ui.inGame && Session.title ? Session.title + " \u2013 Duolume" : "Duolume"
+    title: Ui.inGame && Session.title ? Session.title + " \u2013 vibeDS" : "vibeDS"
     readonly property bool systemBackdrop: App.backdropActive === true && Cfg.ui_backdrop === true
     color: systemBackdrop && !Ui.inGame ? "transparent" : Theme.bg
 

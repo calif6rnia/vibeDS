@@ -1,4 +1,4 @@
-# Duolume feature checklist
+# vibeDS feature checklist
 
 Times refer to the reference video; "brief" is the written requirement.
 **97 of 102 verified** · 🟡 4 · 🔵 1 · ❌ 0

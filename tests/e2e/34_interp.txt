@@ -1,3 +1,4 @@
+# needs 30_record
 # Same clip exported twice at 720p60, interpolation on and off, without camera keys. Needs the clip of 30_record (same data folder).
 size 1280 800
 wait 300

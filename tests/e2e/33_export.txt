@@ -1,3 +1,4 @@
+# needs 30_record
 # Export the clip with its camera keys through the render panel. Needs the clip of 30_record (same NAME).
 size 1280 800
 wait 300

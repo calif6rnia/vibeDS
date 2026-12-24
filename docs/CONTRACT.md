@@ -1,5 +1,5 @@
-# Duolume team contract  (skidDS/duolume)
-Product name: **Duolume** (two screens, one light). Exe `Duolume.exe`. GPLv3 (derives from melonDS). Never use the reDS name/logo or Nintendo logos.
+# vibeDS team contract  (skidDS/vibeDS)
+Product name: **vibeDS** (two screens, one light). Exe `vibeDS.exe`. GPLv3 (derives from melonDS). Never use the reDS name/logo or Nintendo logos.
 Toolchain: MSYS2 UCRT64 (`export PATH=/c/msys64/ucrt64/bin:$PATH`), GCC 16, CMake+Ninja, Qt 6.12 (Quick, ShaderTools; no QtMultimedia), SDL2 (sdl2-compat), OpenGL 4.3 core. C++20. namespace `duo`.
 Never modify `../melonDS-master` or the ROM. Never write next to the ROM. Tests use copies in the build dir. No focus stealing, no global mouse/keyboard automation: use the automation script.
 Reference frames: `../build_logs/video_frames/s01..s10.jpg` (4x5 sheets, 1 fps, 20 s per sheet).
@@ -17,8 +17,8 @@ Reference frames: `../build_logs/video_frames/s01..s10.jpg` (4x5 sheets, 1 fps, 
 | src/input, src/library | input | gamepad, mapping, LayoutEngine, Library |
 | qml, src/ui, assets, shaders/ui | ui (shell/components/library/settings), ui2 (qml/pages/ClipsPage.qml, ReplayEditor.qml, StatesPage.qml, GameOverlay.qml) | |
 CMake globs `src/<dir>/*.cpp` and `qml/**`, `shaders/ui/*.frag|vert` (qsb), `assets/**`; GL shaders are embedded as C++ raw strings or via assets qrc `:/shaders/...`.
-Tests: put `tests/test_<module>*.cpp` (own main); each becomes its own executable linked to `duolume_lib`.
-Build in YOUR OWN dir: `cmake -S duolume -B build-<you> -G Ninja -DCMAKE_BUILD_TYPE=Release` then `ninja -C build-<you> -j4 <target>`. Before finishing, your module must compile and your test must run.
+Tests: put `tests/test_<module>*.cpp` (own main); each becomes its own executable linked to `vibeds_lib`.
+Build in YOUR OWN dir: `cmake -S vibeDS -B build-<you> -G Ninja -DCMAKE_BUILD_TYPE=Release` then `ninja -C build-<you> -j4 <target>`. Before finishing, your module must compile and your test must run.
 
 ## C++ interfaces (exact names)
 ```cpp
@@ -60,15 +60,15 @@ class SceneProcessor { public: const RenderScene& build(const PacketPtr& prev,co
 - `Pad`: `connected`,`name`,`bindings` list {action,label,key,pad}, `beginCapture(action,device)`,`cancelCapture()`,`capturing`,`resetBindings()`, signals `navigate(string dir)`,`accept()`,`back()`,`menu()`,`tab(int delta)`; when the menu is open the gamepad drives navigation, else the game.
 - `Layout`: `mainRect`,`secondRect`,`hasSecond`,`secondExpanded`(rw), `toggleSecond()`, `touchAt(x,y)`.
 - `App`: `menuOpen`(rw), `version`, `toast(text)` + signal toastRequested(text), `openUrl`, `quit()`, `dataDir`, `gpuName`, `testMode`.
-Data dir: `<exe dir>/user` when it contains `portable.txt` next to the exe (default in the package), else %APPDATA%/Duolume.
+Data dir: `<exe dir>/user` when it contains `portable.txt` next to the exe (default in the package), else %APPDATA%/vibeDS.
 
 ## Build notes (lead, 19:55)
 - Per-module static libs: `src/<dir>/*.cpp` -> target `duo_<dir>`; broken code in another module cannot break yours. A test links the modules named on its first line: `// LINK: core profile`. Default is the word after `test_`.
 - melonDS is shadow-copied to `<build>/melon/src` with `src/core/patched/**` overlaid (headers too). Include core headers as `#include "NDS.h"`; glad as `#include "frontend/glad/glad.h"`.
 - `shaders/<module>/**` => `:/shaders/<module>/...` (QFile). `qml/**` => `qrc:/qml/...`, `assets/**` => `qrc:/assets/...`, `shaders/ui/x.frag` => `qrc:/shaders/ui/x.frag.qsb`.
-- Configure: `export PATH=/c/msys64/ucrt64/bin:$PATH; cmake -S duolume -B build-<you> -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=/c/msys64/ucrt64/bin/ninja.exe`
+- Configure: `export PATH=/c/msys64/ucrt64/bin:$PATH; cmake -S vibeDS -B build-<you> -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=/c/msys64/ucrt64/bin/ninja.exe`
 - (lead, 20:00) New QML object `Cheats` (reference video has a Cheats tab): roles `name,code,enabled,valid`; `count,activeCount,available`; `add(name,code)`→"" or error text, `edit(i,name,code)`, `remove(i)`, `setEnabled(i,on)`. UI: add a Cheats tab. New `App` members: `openPath(path)`, `reveal(path)`, `shaderFiles()`, `readText("LICENSE.txt")`, `backdropActive`, `systemDark`. `Stats` object: `gpuMs, sceneW, sceneH, draws, tracked, presentFps`.
-- GameView (import Duolume 1.0): properties `compareStandard` (hold-to-compare), `hideUi`, `preview` (fits main screen only; for Display/Graphics page previews), `running`. It draws both screens itself at the Layout rects.
+- GameView (import VibeDS 1.0): properties `compareStandard` (hold-to-compare), `hideUi`, `preview` (fits main screen only; for Display/Graphics page previews), `running`. It draws both screens itself at the Layout rects.
 - Automation scripts can drive the packaged app: give important controls an `objectName` (tab_games, tab_states, ..., btn_play, btn_record, ...). The root item id for JS evaluation is Main.qml's root.
 - **MEMORY WARNING (lead, 20:09): the PC has only ~2-4 GB of commit left (user's other programs, do not touch them). Everyone: build with `-j2` at most, run ONE test process at a time, no 4x-everything test loops, free big buffers. std::bad_alloc or cc1plus "out of memory" = this, retry; not a code bug.**
 20:16 lead: WW TOWN STATES READY in build_logs/wwstate: ww.nds (ROM copy), ww.sav, town.mln (beside a tree, stars), t5.mln, t7.mln (walking area), menu.mln (inventory+map open), a.mln (taxi dialogue), G_walk0.pkt. Load with EmuSession::loadState; build-app/bin/tool_play.exe scripts inputs and shots.

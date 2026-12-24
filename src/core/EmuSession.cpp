@@ -247,7 +247,7 @@ bool EmuSession::importSave(const std::string& path, std::string* err) {
 }
 void EmuSession::setPatches(const std::vector<std::array<uint32_t, 2>>& c) {
     if (!d->nds) return; d->nds->AREngine.Cheats.clear(); if (c.empty()) return;
-    ARCode a{}; a.Parent = nullptr; a.Name = "Duolume profile"; a.Enabled = true; for (auto& x : c) { a.Code.push_back(x[0]); a.Code.push_back(x[1]); } d->nds->AREngine.Cheats.push_back(std::move(a));
+    ARCode a{}; a.Parent = nullptr; a.Name = "vibeDS profile"; a.Enabled = true; for (auto& x : c) { a.Code.push_back(x[0]); a.Code.push_back(x[1]); } d->nds->AREngine.Cheats.push_back(std::move(a));
 }
 bool EmuSession::micSample(int16_t* out, int room) {
     const bool again = room == 1535 && d->micRoom == 1; d->micRoom = room; if (again) return false;

@@ -14,6 +14,7 @@ vec2 uvFromView(vec3 p){ vec4 c=uProj*vec4(p,1.0); return c.xy/c.w*0.5+0.5; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
 float luma(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
 )";
+// REF 1 = a pass as it was before it was made cheaper, only for comparing pictures (PostPipeline::reference). Both ways give the same values.
 // G-buffer -> lin (R32F view distance) + nrm (RGBA16F xyz normal, w class: 0 unlit, 1 object, 2 terrain, 3 billboard, 4 translucent)
 inline const char* kPrep = R"(
 layout(binding=0) uniform sampler2D tDepth; layout(binding=1) uniform sampler2D tNormal; layout(binding=2) uniform usampler2D tAttr;
@@ -22,11 +23,29 @@ uniform int uHasNormal,uHasAttr;
 float zl(float d){ float n=d*2.0-1.0; return -(uInvProj[2][2]*n+uInvProj[3][2])/(uInvProj[2][3]*n+uInvProj[3][3]); }
 float iz(float d){ return d>=1.0?0.0:1.0/max(zl(d),1e-4); } float iz(ivec2 p){ return iz(texelFetch(tDepth,clamp(p,ivec2(0),uSize-1),0).r); }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx;
-  ivec2 g=p; float d=texelFetch(tDepth,p,0).r; uint a=uHasAttr!=0?texelFetch(tAttr,p,0).r:(d<1.0?AF_GEOM:AF_SKY); float cls=1.0;
+  ivec2 g=p;
+#if REF
+  float d=texelFetch(tDepth,p,0).r;
+#else
+  vec4 lo=textureGather(tDepth,vec2(p)*uPx),hi=textureGather(tDepth,vec2(p+1)*uPx); float d=lo.y; // lo: (-1,0)(0,0)(0,-1)(-1,-1), hi: (0,1)(1,1)(1,0)(0,0)
+#endif
+ uint a=uHasAttr!=0?texelFetch(tAttr,p,0).r:(d<1.0?AF_GEOM:AF_SKY); float cls=1.0;
   // Hairline between two tiles where the first sample falls through to something far behind: belongs to the surface around it, else it is lit wrongly as a dotted line.
-  if((a&AF_ORTHO)==0u){ const ivec2 H[4]=ivec2[4](ivec2(1,0),ivec2(0,1),ivec2(1,1),ivec2(1,-1)); float zc=d>=1.0||(a&AF_SKY)!=0u?1e9:zl(d); for(int i=0;i<4;i++){ ivec2 q=p+H[i],r=p-H[i]; if(any(lessThan(min(q,r),ivec2(0)))||any(greaterThanEqual(max(q,r),uSize)))continue; float e=texelFetch(tDepth,q,0).r,f=texelFetch(tDepth,r,0).r; if(e>=1.0||f>=1.0)continue;
+  if((a&AF_ORTHO)==0u){ const ivec2 H[4]=ivec2[4](ivec2(1,0),ivec2(0,1),ivec2(1,1),ivec2(1,-1)); float zc=d>=1.0||(a&AF_SKY)!=0u?1e9:zl(d); for(int i=0;i<4;i++){ ivec2 q=p+H[i],r=p-H[i]; if(any(lessThan(min(q,r),ivec2(0)))||any(greaterThanEqual(max(q,r),uSize)))continue;
+#if REF
+      float e=texelFetch(tDepth,q,0).r,f=texelFetch(tDepth,r,0).r; if(e>=1.0||f>=1.0)continue;
+#else
+      float e=i==0?hi.z:i==1?hi.x:i==2?hi.y:texelFetch(tDepth,q,0).r,f=i==0?lo.x:i==1?lo.z:i==2?lo.w:texelFetch(tDepth,r,0).r; if(e>=1.0||f>=1.0||(zc<1e9&&d<=max(e,f)))continue; // depth grows with distance: nearer than one of them is no gap
+#endif
+
       float ze=zl(e),zf=zl(f); if(zc<1.03*max(ze,zf)||abs(ze-zf)>0.04*ze)continue; if(uHasAttr!=0&&((texelFetch(tAttr,q,0).r&texelFetch(tAttr,r,0).r&AF_GEOM)==0u))continue; g=q; d=0.5*(e+f); a=uHasAttr!=0?texelFetch(tAttr,q,0).r:AF_GEOM; break; } }
-  { float c=iz(d); vec4 e=vec4(iz(p-ivec2(1,0)),iz(p+ivec2(1,0)),iz(p-ivec2(0,1)),iz(p+ivec2(0,1))); // 1/distance is straight across any plane, however steep: a bend is an outline
+  { float c=iz(d); 
+#if REF
+    vec4 e=vec4(iz(p-ivec2(1,0)),iz(p+ivec2(1,0)),iz(p-ivec2(0,1)),iz(p+ivec2(0,1)));
+#else
+    vec4 e=vec4(iz(lo.x),iz(hi.z),iz(lo.z),iz(hi.x));
+#endif
+    // 1/distance is straight across any plane, however steep: a bend is an outline
     imageStore(oMask,p,vec4((a&AF_ORTHO)!=0u?0.0:smoothstep(0.006,0.012,max(abs(e.x+e.y-2.0*c),abs(e.z+e.w-2.0*c))/max(max(c,1e-6),max(max(e.x,e.y),max(e.z,e.w)))))); }
   if(d>=1.0||(a&AF_GEOM)==0u||(a&(AF_ORTHO|AF_SKY|AF_EMIS))!=0u)cls=0.0; else if((a&AF_BILL)!=0u)cls=3.0; else if((a&AF_TRANS)!=0u)cls=4.0; else if((a&AF_TERRAIN)!=0u)cls=2.0;
   vec3 v=viewFromDepth(uv,d); float z=(d>=1.0||(a&(AF_SKY|AF_ORTHO))!=0u)?0.0:max(-v.z,1e-4);
@@ -48,6 +67,11 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
 inline const char* kAO = R"(
 layout(binding=0) uniform sampler2D tLin; layout(binding=1) uniform sampler2D tNrm; layout(binding=2) uniform sampler2D tCol;
 layout(rgba16f,binding=0) uniform writeonly image2D oAO; uniform int uMode; uniform float uRadius; uniform float uThick;
+#if REF
+const float uFine=4.5;
+#else
+uniform float uFine; // 4.5; a half size pass steps twice as far in the full distance picture, so 3.5 reads it as finely as a full size pass does
+#endif
 vec3 pos(vec2 uv,float lod){ return viewFromLin(uv,textureLod(tLin,uv,lod).r); }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx;
   float z=textureLod(tLin,uv,0.0).r; vec4 nc=textureLod(tNrm,uv,0.0); if(z<=0.0||nc.w<0.5){ imageStore(oAO,p,vec4(0,0,0,1)); return; }
@@ -58,29 +82,44 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
     for(int i=0;i<K;i++){ float u=(float(i)+n1)/float(K),a=2.39996323*float(i)+n2*2.0*PI; float r=sqrt(1.0-u*u*0.92); vec3 h=T*cos(a)*r+B*sin(a)*r+N*sqrt(max(0.0,1.0-r*r)); float s=mix(0.08,1.0,fract(float(i)*0.618+n1)); s*=s;
       vec3 S=P+h*uRadius*s; if(S.z>-1e-3)continue; vec2 q=uvFromView(S); if(any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1))))continue; float sz=textureLod(tLin,q,clamp(log2(rpx*s)-4.0,0.0,4.0)).r; if(sz<=0.0)continue;
       float dz=-S.z-sz; if(dz>0.002*z)occ+=smoothstep(0.0,1.0,uRadius/max(abs(-P.z-sz),1e-4)); }
-    imageStore(oAO,p,vec4(0,0,0,clamp(1.0-occ/float(K)*1.15,0.0,1.0))); return; }
+    imageStore(oAO,p,vec4(0,0,0,clamp(1.0-occ/float(K)*0.74,0.0,1.0))); return; }
   const int SL=2,ST=6; float vis=0.0; vec3 gi=vec3(0);
   for(int s=0;s<SL;s++){ float phi=(float(s)+n1)*PI/float(SL); vec2 dir=vec2(cos(phi),sin(phi));
     vec3 D=vec3(dir,0.0),O=D-dot(D,V)*V,A=normalize(cross(D,V)); vec3 pn=N-A*dot(N,A); float pl=length(pn); if(pl<1e-4){vis+=1.0;continue;} float gam=sign(dot(O,pn))*acos(clamp(dot(pn/pl,V),-1.0,1.0)); uint mask=0u;
     for(int side=0;side<2;side++){ float sg=side==0?1.0:-1.0;
       for(int t=0;t<ST;t++){ float e=(float(t)+n2)/float(ST); float r=max(1.3*float(t+1),rpx*e*e); vec2 q=uv+dir*sg*r*uPx; if(any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1))))break;
-        float lod=clamp(log2(r)-4.5,0.0,4.0); float sz=textureLod(tLin,q,lod).r; if(sz<=0.0)continue; vec3 S=viewFromLin(q,sz),dv=S-P; float L=length(dv); float fall=clamp(1.6-1.6*L/uRadius,0.0,1.0); if(fall<=0.0)continue;
+        float lod=clamp(log2(r)-uFine,0.0,4.0); float sz=textureLod(tLin,q,lod).r; if(sz<=0.0)continue; vec3 S=viewFromLin(q,sz),dv=S-P; float L=length(dv); float fall=clamp(1.6-1.6*L/uRadius,0.0,1.0); if(fall<=0.0)continue;
         vec3 fd=dv/max(L,1e-5),bd=normalize(dv-V*uThick); vec2 h=acos(clamp(vec2(dot(fd,V),dot(bd,V)),-1.0,1.0)); h=clamp((sg*h-gam+PI*0.5)/PI,0.0,1.0); h=vec2(min(h.x,h.y),max(h.x,h.y));
         uint a0=uint(h.x*32.0+0.5); uint cnt=uint((h.y-h.x)*32.0*fall+0.5); uint bits=cnt>0u&&a0<32u?((cnt>=32u?0xFFFFFFFFu:((1u<<cnt)-1u))<<a0):0u; uint nb=bits&~mask; mask|=bits;
         if(nb!=0u){ vec4 sn=textureLod(tNrm,q,0.0); gi+=textureLod(tCol,q,0.0).rgb*(float(bitCount(nb))/32.0)*clamp(dot(N,fd)+0.1,0.0,1.0)*(sn.w>0.5?clamp(0.3-dot(sn.xyz,fd),0.0,1.0):0.0); } } }
     vis+=1.0-float(bitCount(mask))/32.0; }
   vis/=float(SL); imageStore(oAO,p,vec4(gi/float(SL)*2.0,clamp(vis*1.06,0.0,1.0))); }
 )";
+// Distance and normal at the pixels that a half size pass works on, packed together: the blur after it reads many neighbours of every pixel (a quarter of the time).
+inline const char* kHalf = R"(
+layout(binding=0) uniform sampler2D tLin; layout(binding=1) uniform sampler2D tNrm; layout(r32f,binding=0) uniform writeonly image2D oLin; layout(rgba16f,binding=1) uniform writeonly image2D oNrm;
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx; imageStore(oLin,p,textureLod(tLin,uv,0.0)); imageStore(oNrm,p,textureLod(tNrm,uv,0.0)); }
+)";
 // Separable depth/normal aware blur of AO+bleed and of the shadow term (narrower)
 inline const char* kBlur = R"(
 layout(binding=0) uniform sampler2D tLin; layout(binding=1) uniform sampler2D tNrm; layout(binding=2) uniform sampler2D tAO; layout(binding=3) uniform sampler2D tSh;
 layout(rgba16f,binding=0) uniform writeonly image2D oAO; layout(r16f,binding=1) uniform writeonly image2D oSh; uniform ivec2 uDir; uniform int uDoAO,uDoSh;
+#if !REF // tLin and tNrm have the size of this pass
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; float z=texelFetch(tLin,p,0).r; vec4 n=texelFetch(tNrm,p,0); if(z<=0.0||n.w<0.5){ imageStore(oAO,p,vec4(0,0,0,1)); imageStore(oSh,p,vec4(1)); return; }
+  vec4 a=uDoAO!=0?texelFetch(tAO,p,0):vec4(0,0,0,1); float s=texelFetch(tSh,min(p,textureSize(tSh,0)-1),0).r; vec2 uv=(vec2(p)+0.5)*uPx; float wa=1.0,ws=1.0,c0=dot(viewFromLin(uv,z),n.xyz),k=1.0/(z*0.006);
+  const float A[3]=float[3](0.9417645,0.7866279,0.5827483),B[3]=float[3](0.8869204,0.6187834,0.3395955); // exp(-0.06 i i), exp(-0.12 i i)
+  for(int i=-3;i<=3;i++){ if(i==0)continue; ivec2 q=clamp(p+uDir*i,ivec2(0),uSize-1); float qz=texelFetch(tLin,q,0).r; if(qz<=0.0)continue; float nn=max(dot(n.xyz,texelFetch(tNrm,q,0).xyz),0.0); nn*=nn; nn*=nn; nn*=nn;
+    float pd=(dot(viewFromLin(uv+vec2(uDir*i)*uPx,qz),n.xyz)-c0)*k,w=exp(-pd*pd)*nn*A[abs(i)-1]; if(uDoAO!=0){ a+=texelFetch(tAO,q,0)*w; wa+=w; } if(uDoSh!=0){ float v=w*B[abs(i)-1]; s+=texelFetch(tSh,q,0).r*v; ws+=v; } }
+  imageStore(oAO,p,a/wa); imageStore(oSh,p,vec4(s/ws)); }
+#else
+float p8(float x){ return pow(x,8.0); }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx; float z=textureLod(tLin,uv,0.0).r; vec4 n=textureLod(tNrm,uv,0.0);
   vec4 a=textureLod(tAO,uv,0.0); float s=textureLod(tSh,uv,0.0).r; if(z<=0.0||n.w<0.5){ imageStore(oAO,p,vec4(0,0,0,1)); imageStore(oSh,p,vec4(1)); return; }
   vec3 P=viewFromLin(uv,z); float wa=1.0,ws=1.0;
   for(int i=-3;i<=3;i++){ if(i==0)continue; vec2 q=uv+vec2(uDir*i)*uPx; float qz=textureLod(tLin,q,0.0).r; if(qz<=0.0)continue; vec4 qn=textureLod(tNrm,q,0.0); vec3 Q=viewFromLin(q,qz);
-    float pd=abs(dot(Q-P,n.xyz))/(z*0.006); float w=exp(-pd*pd)*pow(max(dot(n.xyz,qn.xyz),0.0),8.0)*exp(-float(i*i)*0.06); if(uDoAO!=0){a+=textureLod(tAO,q,0.0)*w; wa+=w;} float v=w*exp(-float(i*i)*0.12); if(uDoSh!=0){s+=textureLod(tSh,q,0.0).r*v; ws+=v;} }
+    float pd=abs(dot(Q-P,n.xyz))/(z*0.006); float w=exp(-pd*pd)*p8(max(dot(n.xyz,qn.xyz),0.0))*exp(-float(i*i)*0.06); if(uDoAO!=0){a+=textureLod(tAO,q,0.0)*w; wa+=w;} float v=w*exp(-float(i*i)*0.12); if(uDoSh!=0){s+=textureLod(tSh,q,0.0).r*v; ws+=v;} }
   imageStore(oAO,p,a/wa); imageStore(oSh,p,vec4(s/ws)); }
+#endif
 )";
 // Sun shadow with contact hardening. Every sample follows the plane of the receiver, so a low sun gives no acne without a large bias.
 inline const char* kShadow = R"(
@@ -168,7 +207,13 @@ layout(binding=0) uniform sampler2D tCol; layout(binding=1) uniform sampler2D tL
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 L=texelFetch(tLit,p,0); float z=texelFetch(tLin,p,0).r; ivec2 m=uSize-1; float bd=0.0; const ivec2 D[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
   for(int i=0;i<4;i++){ float q=texelFetch(tLin,clamp(p+D[i],ivec2(0),m),0).r; float e=(q>0.0)!=(z>0.0)?1e3:z<=0.0?0.0:abs(q-z)/min(q,z); bd=max(bd,e); }
   if(L.a<0.999&&z>0.0)for(int i=0;i<4;i+=2){ ivec2 q=clamp(p+D[i],ivec2(0),m),r=clamp(p-D[i],ivec2(0),m); vec2 e=vec2(texelFetch(tLin,q,0).r,texelFetch(tLin,r,0).r); if(min(e.x,e.y)>0.0&&abs(e.x-e.y)<0.04*z&&abs(e.x-z)<0.04*z&&min(texelFetch(tLit,q,0).a,texelFetch(tLit,r,0).a)>0.999)L.a=1.0; } // no sky through a hairline between ground tiles
-  if(bd<0.015&&z>0.0){ vec4 n=texelFetch(tNrm,p,0); float w=1.0; vec3 t=vec3(0); for(int i=0;i<4;i++){ ivec2 k=clamp(p+D[i],ivec2(0),m); vec4 q=texelFetch(tNrm,k,0); w=min(w,dot(q.xyz,n.xyz)); t+=texelFetch(tLit,k,0).rgb; } if(n.w>0.5&&w<0.94)L.rgb=mix(L.rgb,t*0.25,0.7*smoothstep(0.94,0.85,w)); } // creases
+  if(bd<0.015&&z>0.0){ vec4 n=texelFetch(tNrm,p,0); float w=1.0; vec3 t=vec3(0); 
+#if REF
+    for(int i=0;i<4;i++){ ivec2 k=clamp(p+D[i],ivec2(0),m); vec4 q=texelFetch(tNrm,k,0); w=min(w,dot(q.xyz,n.xyz)); t+=texelFetch(tLit,k,0).rgb; }
+#else
+    if(n.w>0.5){ for(int i=0;i<4;i++)w=min(w,dot(texelFetch(tNrm,clamp(p+D[i],ivec2(0),m),0).xyz,n.xyz)); if(w<0.94)for(int i=0;i<4;i++)t+=texelFetch(tLit,clamp(p+D[i],ivec2(0),m),0).rgb; }
+#endif
+    if(n.w>0.5&&w<0.94)L.rgb=mix(L.rgb,t*0.25,0.7*smoothstep(0.94,0.85,w)); } // creases
   vec4 f=uHasFar!=0?texelFetch(tFar,p,0):vec4(0); if(f.a<0.003){ imageStore(o,p,L); return; }
   float zb=texelFetch(tFarZ,p,0).r; vec3 g=vec3(1); if(zb>0.0){ float best=1e9; bool sky=false; ivec2 b=p; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ ivec2 q=clamp(p+ivec2(i,j),ivec2(0),m); float k=texelFetch(tLin,q,0).r; if(k<=0.0){sky=true;continue;} float e=abs(k-zb)/zb+0.001*float(i*i+j*j); if(e<best){best=e;b=q;} }
     if(best<0.05||!sky)g=clamp((texelFetch(tLit,b,0).rgb+0.012)/(texelFetch(tCol,b,0).rgb+0.012),0.0,4.0); }
@@ -183,9 +228,20 @@ vec4 hist(vec2 uv){ vec2 s=vec2(uSize),q=uv*s,t=floor(q-0.5)+0.5,f=q-t; vec2 w0=
   vec4 r=textureLod(tHist,vec2(b.x,a.y),0.)*w12.x*w0.y+textureLod(tHist,vec2(a.x,b.y),0.)*w0.x*w12.y+textureLod(tHist,b,0.)*w12.x*w12.y+textureLod(tHist,vec2(c.x,b.y),0.)*w3.x*w12.y+textureLod(tHist,vec2(b.x,c.y),0.)*w12.x*w3.y; float w=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; return r/w; }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 c=texelFetch(tCur,p,0); uint at=uHasAttr!=0?texelFetch(tAttr,p,0).r:AF_GEOM; imageStore(oId,p,uvec4(at));
   if(uReset!=0||(at&(AF_ORTHO|AF_SKY))!=0u){ imageStore(o,p,c); return; }
-  float z=texelFetch(tLin,p,0).r; ivec2 bp=p; float bz=z>0.0?z:1e9; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ if(i==0&&j==0)continue; ivec2 q=clamp(p+ivec2(i,j),ivec2(0),uSize-1); float k=texelFetch(tLin,q,0).r; if(k>0.0&&k<bz*0.98){bz=k;bp=q;} }
+  float z=texelFetch(tLin,p,0).r; ivec2 bp=p; float bz=z>0.0?z:1e9;
+#if REF
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ if(i==0&&j==0)continue; ivec2 q=clamp(p+ivec2(i,j),ivec2(0),uSize-1); float k=texelFetch(tLin,q,0).r; if(k>0.0&&k<bz*0.98){bz=k;bp=q;} }
+#else
+  vec4 lo=textureGather(tLin,vec2(p)*uPx),hi=textureGather(tLin,vec2(p+1)*uPx); float K[8]=float[8](lo.w,lo.z,texelFetch(tLin,clamp(p+ivec2(1,-1),ivec2(0),uSize-1),0).r,lo.x,hi.z,texelFetch(tLin,clamp(p+ivec2(-1,1),ivec2(0),uSize-1),0).r,hi.x,hi.y);
+  for(int s=0;s<8;s++){ float k=K[s]; if(k>0.0&&k<bz*0.98){ int e=s<4?s:s+1; bz=k; bp=clamp(p+ivec2(e%3-1,e/3-1),ivec2(0),uSize-1); } }
+#endif
+ 
   vec2 mv=uHasMotion!=0?texelFetch(tMotion,bp,0).xy:vec2(0); vec2 uv=(vec2(p)+0.5)*uPx,h=uv-mv; if(any(lessThan(h,vec2(0)))||any(greaterThan(h,vec2(1)))){ imageStore(o,p,c); return; }
-  uint aid=uHasAttr!=0?texelFetch(tAttr,bp,0).r:0u; bool ok=false; ivec2 hp=ivec2(h*vec2(uSize)); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ ivec2 q=clamp(hp+ivec2(i,j),ivec2(0),uSize-1); uint hi=texelFetch(tHId,q,0).r; float hz=texelFetch(tHLin,q,0).r; if((hi&AF_ORTHO)==0u&&(uHasAttr==0||(hi>>8)==(aid>>8))&&(bz>1e8||abs(hz-bz)<bz*0.12))ok=true; }
+  uint aid=uHasAttr!=0?texelFetch(tAttr,bp,0).r:0u; bool ok=false; ivec2 hp=ivec2(h*vec2(uSize));
+#if !REF
+  { uint hi=texelFetch(tHId,hp=clamp(hp,ivec2(0),uSize-1),0).r; float hz=texelFetch(tHLin,hp,0).r; ok=(hi&AF_ORTHO)==0u&&(uHasAttr==0||(hi>>8)==(aid>>8))&&(bz>1e8||abs(hz-bz)<bz*0.12); }
+#endif
+  for(int j=-1;j<=1&&!ok;j++)for(int i=-1;i<=1;i++){ ivec2 q=clamp(hp+ivec2(i,j),ivec2(0),uSize-1); uint hi=texelFetch(tHId,q,0).r; float hz=texelFetch(tHLin,q,0).r; if((hi&AF_ORTHO)==0u&&(uHasAttr==0||(hi>>8)==(aid>>8))&&(bz>1e8||abs(hz-bz)<bz*0.12))ok=true; }
   if(!ok){ imageStore(o,p,c); return; }
   vec3 m1=vec3(0),m2=vec3(0); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec3 q=Y(texelFetch(tCur,clamp(p+ivec2(i,j),ivec2(0),uSize-1),0).rgb); m1+=q;m2+=q*q; } m1/=9.0; vec3 sd=sqrt(max(m2/9.0-m1*m1,0.0)); 
   vec4 H=hist(h); vec3 y=Y(H.rgb),d=y-m1,e=sd*1.1+0.004; vec3 q=abs(d/e); float mx=max(q.x,max(q.y,q.z)); if(mx>1.0)y=m1+d/mx; float sp=length(mv*vec2(uSize)); float b=mix(uBlend,0.35,clamp(sp/24.0,0.0,1.0)); b=mix(b,0.6,clamp((mx-2.0)*0.25,0.0,1.0));

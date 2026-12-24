@@ -10,7 +10,7 @@ wait 300
 eval States.load(0)
 wait 1500
 move 640 767
-eval Cfg.disp_pip = true; Cfg.disp_pip_size = 0.2; Cfg.disp_pip_opacity = 1; Cfg.disp_pip_x = 0; Cfg.disp_aspect = 1; Cfg.disp_main = 0; Cfg.disp_layout = 0
+eval CfgStore.choose("disp_pip", true); Cfg.disp_pip_size = 0.2; Cfg.disp_pip_opacity = 1; Cfg.disp_pip_x = 0; Cfg.disp_aspect = 1; Cfg.disp_main = 0; Cfg.disp_layout = 0
 waitfor 15000 Layout.has3DBottom === true
 wait 2500
 eval Session.setPaused(true)

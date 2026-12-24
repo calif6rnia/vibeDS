@@ -4,7 +4,7 @@
 waitfor 8000 App.menuOpen === true
 eval Cfg.ui_reduce_motion = true
 eval Cfg.ui_theme = 1
-eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/U08_probe.qml").createObject(back.stage)
+eval Qt.createComponent("file:///HOMEBREW/../../vibeDS/tests/e2e/f/U08_probe.qml").createObject(back.stage)
 expect findItem("u08") !== null
 expect Theme.dark === true
 eval Library.importRom("file:///ROM")

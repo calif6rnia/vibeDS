@@ -1,4 +1,4 @@
-// Headless play tool on UNMODIFIED melonDS (libcore.a of build-stock, no Duolume emulation code). Build line: tests/e2e/f/E10.check.py
+// Headless play tool on UNMODIFIED melonDS (libcore.a of build-stock, no vibeDS emulation code). Build line: tests/e2e/f/E10.check.py
 // usage: tool_stock ROM SAV_IN|- STATE_IN|- OUTPREFIX "cmd;cmd"   cmds: w N | k KEYS N | t X Y N | s NAME (picture .ppm) | v NAME (state .mln) | b NAME (.sav, the bytes melonDS writes to disk) | r NAME (main memory)
 #include <cstdio>
 #include <cstdlib>

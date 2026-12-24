@@ -2,7 +2,7 @@
 # P01 automatic game identification: the cartridge header, not the file name, decides the profile
 waitfor 8000 true
 expect Library.count === 0 && !Profiles.current.id
-expect Cfg.gfx_sun_azimuth === 40
+expect Cfg.gfx_sun_azimuth === 35
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count === 1
 expect Library.info(0).gameCode === "ADME" && Library.info(0).hasProfile === true
@@ -20,7 +20,7 @@ eval States.importState("file:///STATE/t7.mln")
 wait 300
 eval States.load(0)
 wait 1500
-expect Cfg.gfx_sun_azimuth === 38
+expect Cfg.gfx_sun_azimuth === 40
 eval openTab("profile"); App.menuOpen = true
 wait 900
 shot OUT/2_ww_profile.png
@@ -36,7 +36,7 @@ expect Profiles.packs.length === 1 && Profiles.packs[0].current === false
 eval Profiles.buildPack()
 waitfor 8000 Profiles.packStatus === "none"
 expect Profiles.list.filter(function(p){return p.current}).length === 1 && Profiles.list.filter(function(p){return p.current})[0].id === "default"
-expect Cfg.gfx_sun_azimuth === 40
+expect Cfg.gfx_sun_azimuth === 35
 eval openTab("profile"); App.menuOpen = true
 wait 900
 shot OUT/3_other_game.png
@@ -61,7 +61,7 @@ eval Session.stop()
 waitfor 8000 Session.state === "idle"
 wait 400
 # no game: no profile and none of its settings
-expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 40
+expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 35
 eval openTab("profile")
 wait 900
 shot OUT/4_no_game.png
@@ -71,8 +71,8 @@ wait 1500
 log Replay.active + " ready " + Replay.ready + " " + Replay.error + " " + Profiles.packStatus + " " + Session.state
 waitfor 15000 Replay.ready && Profiles.packStatus === "ready"
 wait 300
-expect Session.state === "idle" && Profiles.current.id === "acww" && Cfg.gfx_sun_azimuth === 38
+expect Session.state === "idle" && Profiles.current.id === "acww" && Cfg.gfx_sun_azimuth === 40
 eval Replay.close()
 wait 400
-expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 40
+expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 35
 quit

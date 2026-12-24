@@ -1,5 +1,5 @@
 // LINK: core shared
-// Same scenario on unmodified melonDS (-DSTOCK, linked to build-stock/src/libcore.a) and on Duolume's core. Outputs must match line by line.
+// Same scenario on unmodified melonDS (-DSTOCK, linked to build-stock/src/libcore.a) and on vibeDS's core. Outputs must match line by line.
 // usage: test_compat <rom copy> <frames> <state out> [state to load first]      Build of the stock variant: tests/build_stock_compat.sh
 #include <cstdio>
 #include <cstdlib>

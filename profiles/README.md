@@ -1,4 +1,4 @@
-# Duolume game profiles
+# vibeDS game profiles
 
 A profile is one JSON file. Shipped profiles live in `profiles/` next to the program; your own go to `<data folder>/profiles` and win over shipped ones with the same id or an equally good match. `Settings > Profiles > Open folder` opens that folder. Profiles contain rules only. Fonts, textures and models are read from your own cartridge file and cached as a pack in `<data folder>/packs/<code>_<revision>/pack.bin`.
 

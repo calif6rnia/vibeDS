@@ -2,6 +2,8 @@
 # limit 100
 # Picture bugs: (a) fruit stays when solid billboards are off, (b) bloom leaves the 2D panels alone, (c) no stretched leaves with a strong perspective.
 eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

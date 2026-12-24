@@ -2,7 +2,7 @@
   "format": 1,
   "id": "homebrew",
   "name": "libnds homebrew",
-  "author": "Duolume",
+  "author": "vibeDS",
   "version": "1.0",
   "summary": "Small 3D examples built with devkitPro. Keeps cube edges sharp and lights the scene from the upper left.",
   "features": ["Sharp model edges", "Upper left sun", "Free camera range", "Fitted colour textures"],

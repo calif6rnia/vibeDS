@@ -1,0 +1,229 @@
+# size 1600x900
+# limit 90
+# The 2D layers (text, menus) are filtered only where they change (SceneRenderer: kept). While text is being typed and a menu is used the picture must be the one that filtering everything
+# for every picture gives (Stats.oldWay(32)): sixteen frozen moments, the last four with both screens joined, compared by UILAYER.check.py.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.ui_notices = false; Cfg.gfx_scale = 2; Cfg.gfx_msaa = 0; Cfg.gfx_temporal = false; Cfg.disp_pip_auto = false; Cfg.disp_pip = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval CfgStore.scope = "game"
+eval Cfg.gfx_temporal = false; Cfg.disp_pip_auto = false; Cfg.disp_pip = true
+eval States.importState("file:///STATE/a.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "a") { States.load(i); break }
+eval App.menuOpen = false
+eval Cfg.disp_main = 1
+wait 4500
+key X down
+wait 120
+key X up
+wait 220
+eval Session.setPaused(true)
+wait 350
+shot OUT/a1_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/a1_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key X down
+wait 120
+key X up
+wait 310
+eval Session.setPaused(true)
+wait 350
+shot OUT/a2_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/a2_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key X down
+wait 120
+key X up
+wait 400
+eval Session.setPaused(true)
+wait 350
+shot OUT/a3_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/a3_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key X down
+wait 120
+key X up
+wait 490
+eval Session.setPaused(true)
+wait 350
+shot OUT/a4_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/a4_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/menu.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "menu") { States.load(i); break }
+eval App.menuOpen = false
+eval Cfg.disp_main = 0
+wait 4500
+key Right down
+wait 120
+key Right up
+wait 220
+eval Session.setPaused(true)
+wait 350
+shot OUT/menu1_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/menu1_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Down down
+wait 120
+key Down up
+wait 310
+eval Session.setPaused(true)
+wait 350
+shot OUT/menu2_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/menu2_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 400
+eval Session.setPaused(true)
+wait 350
+shot OUT/menu3_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/menu3_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Down down
+wait 120
+key Down up
+wait 490
+eval Session.setPaused(true)
+wait 350
+shot OUT/menu4_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/menu4_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+eval App.menuOpen = false
+eval Cfg.disp_main = 0
+wait 4500
+key Right down
+wait 120
+key Right up
+wait 220
+eval Session.setPaused(true)
+wait 350
+shot OUT/town1_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/town1_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 310
+eval Session.setPaused(true)
+wait 350
+shot OUT/town2_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/town2_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 400
+eval Session.setPaused(true)
+wait 350
+shot OUT/town3_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/town3_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 490
+eval Session.setPaused(true)
+wait 350
+shot OUT/town4_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/town4_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+eval App.menuOpen = false
+eval Cfg.disp_main = 0; Cfg.disp_join = 2
+wait 4500
+key Right down
+wait 120
+key Right up
+wait 220
+eval Session.setPaused(true)
+wait 350
+shot OUT/join1_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/join1_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 310
+eval Session.setPaused(true)
+wait 350
+shot OUT/join2_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/join2_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 400
+eval Session.setPaused(true)
+wait 350
+shot OUT/join3_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/join3_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+key Right down
+wait 120
+key Right up
+wait 490
+eval Session.setPaused(true)
+wait 350
+shot OUT/join4_kept.png
+eval Stats.oldWay(32)
+wait 250
+shot OUT/join4_all.png
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+expect Stats.sceneH > 384
+quit

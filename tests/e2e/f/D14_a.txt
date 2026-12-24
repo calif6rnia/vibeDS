@@ -7,8 +7,8 @@ eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)
 waitfor 60000 Session.state === "running"
-eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").createObject(back.stage)
-log Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").errorString()
+eval Qt.createComponent("file:///HOMEBREW/../../vibeDS/tests/e2e/f/D14_probe.qml").createObject(back.stage)
+log Qt.createComponent("file:///HOMEBREW/../../vibeDS/tests/e2e/f/D14_probe.qml").errorString()
 eval findItem("d14").nav = Nav
 expect findItem("d14").nav !== null
 eval App.menuOpen = true

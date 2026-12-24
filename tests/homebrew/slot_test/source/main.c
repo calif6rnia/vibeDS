@@ -16,7 +16,7 @@ static u8 pat(u32 n, u32 i) { return (u8)(n * 31 + i * 7 + (i >> 5)); }
 static u32 saveCheck(u32 n) { u32 bad = 0; for (u32 i = 0; i < 4096; i++) bad += SAVE8[0x100 + i] != pat(n, i); return bad; }      // 4 KB pattern of the last write
 static void savePut(u32 n) { SAVE8[0] = 'D'; SAVE8[1] = 'S'; for (int i = 0; i < 4; i++) SAVE8[4 + i] = (u8)(n >> (8 * i)); for (u32 i = 0; i < 4096; i++) SAVE8[0x100 + i] = pat(n, i); }
 int main(void) {
-	consoleDemoInit(); iprintf("Duolume GBA slot test\n");
+	consoleDemoInit(); iprintf("vibeDS GBA slot test\n");
 	static const volatile char m[] = "EVPTMPUSFTVM"; for (int i = 0; i < 12; i++) res.magic[i] = m[i] - 1;   // written at run time, so the text exists once in memory
 	*(vu16*)0x04000204 &= ~0x80;                                                                          // slot 2 belongs to the ARM9
 	for (int i = 7; i >= 0; i--) if (!(armMpuGetRegion(i) & 1)) {                                           // the start-up code leaves slot 2 closed to the program

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the licence texts of everything in a release.  usage: tools/licenses.sh <folder with Duolume.exe and its DLLs> [output folder, default <folder>/licenses]
+# Copies the licence texts of everything in a release.  usage: tools/licenses.sh <folder with vibeDS.exe and its DLLs> [output folder, default <folder>/licenses]
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"; A="$1"; L="${2:-$1/licenses}"; M="${MELONDS_DIR:-$SRC/../melonDS-master}"; U=/c/msys64/ucrt64
 mkdir -p "$L/melonDS"; cp "$SRC"/third_party/*.md "$L/"

@@ -20,6 +20,10 @@ eval Replay.pause()
 eval Replay.seek(40)
 waitfor 10000 !Replay.seeking && Replay.frame === 40
 wait 500
+# The editor fits the picture into the room its panels leave; the comparison needs the whole window, as the export has it
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6 && Layout.mainRect.x >= 0 && Layout.mainRect.x + Layout.mainRect.width < 952 && Layout.mainRect.y + Layout.mainRect.height < 600
+eval Layout.setInsets(0, 0, 0, 0)
+wait 300
 log "RECT replay " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height]})
 shot OUT/replay_live.png
 expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6 && Layout.mainRect.x === 128 && Layout.mainRect.width === 1024

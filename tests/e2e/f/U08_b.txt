@@ -3,7 +3,7 @@
 # limit 90
 waitfor 8000 App.menuOpen === true
 eval Cfg.ui_reduce_motion = true
-eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/U08_probe.qml").createObject(back.stage)
+eval Qt.createComponent("file:///HOMEBREW/../../vibeDS/tests/e2e/f/U08_probe.qml").createObject(back.stage)
 expect findItem("u08") !== null
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1

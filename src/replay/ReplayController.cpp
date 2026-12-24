@@ -119,7 +119,7 @@ void ReplayController::finishRecording(const QString& name, bool keep) {
     if (!keep) return;
     if (!ok) { fail(e); return; }
     c.romPath = m_session ? m_session->romPath() : QString(); ReplayFile::romIdentity(c.romPath, &c.romCrc, &c.romSha1);
-    QDateTime now = QDateTime::currentDateTime(); c.date = now.toString(Qt::ISODate); c.coreVersion = "melonDS 1.1 / Duolume " + QCoreApplication::applicationVersion();
+    QDateTime now = QDateTime::currentDateTime(); c.date = now.toString(Qt::ISODate); c.coreVersion = "melonDS 1.1 / vibeDS " + QCoreApplication::applicationVersion();
     c.name = cleanName(name); if (c.name.isEmpty()) c.name = "Clip " + now.toString("yyyy-MM-dd HH.mm.ss");
     QString path = freePath(m_dir, fileName(c.name), ".duoclip");
     if (!ReplayFile::save(path, c, &e)) { fail(e); return; }
@@ -144,7 +144,7 @@ bool ReplayController::openPath(const QString& path) {
     close();
     if (m_session) { m_livePaused = m_session->state() == "paused"; if (m_session->state() == "running") m_session->setPaused(true); }
     m_error.clear(); emit errorChanged(); m_clip = c; m_clipPath = path; m_romPath = rom; m_free = false;
-    auto player = std::make_shared<ReplayPlayer>(std::shared_ptr<const ReplayClip>(c), rom.toStdString(), settings(), !qEnvironmentVariableIsSet("DUOLUME_NO_AUDIO")); { std::lock_guard l(m_camMutex); m_player = player; }
+    auto player = std::make_shared<ReplayPlayer>(std::shared_ptr<const ReplayClip>(c), rom.toStdString(), settings(), !qEnvironmentVariableIsSet("VIBEDS_NO_AUDIO")); { std::lock_guard l(m_camMutex); m_player = player; }
     if (m_session) m_session->setPacketSource([p = m_player](PacketPtr& a, PacketPtr& b, double& ph) { p->latest(a, b, ph); return b != nullptr; });
     m_lastFrame = -1; m_lastPlaying = m_lastReady = false; m_lastSeeking = true; m_verifyResult.clear();
     resetCamera(); followCamera(); m_poll.start();
@@ -254,7 +254,7 @@ QString ReplayController::verifyBlocking() { return m_clip ? verifyClip(*m_clip,
 bool ReplayController::exporting() const { return m_exporter != nullptr; }
 QUrl ReplayController::suggestedExportUrl() const {
     QString d = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation); if (d.isEmpty()) d = m_dir;
-    return QUrl::fromLocalFile(freePath(d + "/Duolume", fileName(name()), ".mp4"));
+    return QUrl::fromLocalFile(freePath(d + "/vibeDS", fileName(name()), ".mp4"));
 }
 bool ReplayController::exportVideo(const QUrl& url, const QVariantMap& o) {
     if (m_exporter) return false;

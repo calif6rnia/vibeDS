@@ -46,7 +46,7 @@ public:
     std::vector<uint8_t> readback(unsigned tex, int w, int h); // RGBA8, top row first
     void resetHistory();
     void setSynchronous(bool on);                   // export / tests: wait for the final upscaled textures (no pop-in)
-    // Measuring only: the way it was done before, to compare in one run. 1 plain vertex upload, 2 every target multisampled, 4 unified display on this thread.
+    // Measuring only: the way it was done before, to compare in one run. 1 plain vertex upload, 2 every target multisampled, 4 unified display on this thread, 8 filter the 2D layers for every picture.
     static inline std::atomic<int> oldWay{0};
     static inline std::atomic<float> testGpuMs{0};  // tests only: added to the measured time of the graphics card, to see the automatic resolution react to a slow one
 private:

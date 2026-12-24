@@ -1,6 +1,6 @@
 # Third-party notices
 
-Duolume is free software under the GNU General Public License, version 3 (LICENSE.txt). The full licence texts of the parts below are in the "licenses" folder of the release.
+vibeDS is free software under the GNU General Public License, version 3 (LICENSE.txt). The full licence texts of the parts below are in the "licenses" folder of the release.
 
 **melonDS 1.1**, GPL-3.0-or-later. The emulator core, by the melonDS team. It contains:
 
@@ -26,6 +26,6 @@ Duolume is free software under the GNU General Public License, version 3 (LICENS
 
 **FFmpeg 4.2.2**, GPL-3.0 (built with --enable-gpl --enable-version3, includes x264 and x265). A separate program, tools/ffmpeg.exe, used only for video export. Unchanged build from the imageio-ffmpeg project. Source: ffmpeg.org/releases/ffmpeg-4.2.2.tar.bz2
 
-The source of Duolume and of melonDS 1.1 is offered together with every release (folder "source").
+The source of vibeDS and of melonDS 1.1 is offered together with every release (folder "source").
 
-"Nintendo DS" and game names belong to their owners. Duolume is not affiliated with Nintendo, melonDS or any other emulator project.
+"Nintendo DS" and game names belong to their owners. vibeDS is not affiliated with Nintendo, melonDS or any other emulator project.

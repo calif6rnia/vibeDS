@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs automation scripts against a (packaged) executable. SDL uses its dummy audio driver: nothing is played.
-# usage: run_e2e.sh <Duolume.exe> <outdir> script...      Scripts named *_a / *_b share one data folder.
+# usage: run_e2e.sh <vibeDS.exe> <outdir> script...      Scripts named *_a / *_b share one data folder.
 # Placeholders: OUT, ROM (own copy of the commercial game), HBDIR (homebrew folder), FIXDIR (generated import fixtures)
 set -u; export SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../../.." && pwd -W); exe=$1; mkdir -p "$2"; out=$(cd "$2" && pwd -W); shift 2

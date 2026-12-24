@@ -1,0 +1,73 @@
+# size 2560x1440
+# limit 75
+# The cheaper lighting passes must give the same picture: one frozen frame at 8x/8x drawn with the passes as they were before (Stats.oldWay(48)) and as they are now,
+# by day (title screen, summer), by night (walking area) and in town, with stabilisation on, and off (then a frozen frame is always drawn the same). PASSPIC.check.py compares.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.ui_notices = false; Cfg.disp_pip = false; Cfg.gfx_scale = 8; Cfg.gfx_msaa = 8
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect TestPad.clock(2026,7,15,13,0)
+wait 9500
+eval Session.setPaused(true)
+eval Stats.oldWay(48)
+wait 1500
+shot OUT/day_old.png
+eval Stats.oldWay(0)
+wait 1200
+shot OUT/day_new.png
+eval Cfg.gfx_temporal = false
+wait 700
+shot OUT/day_flat_new.png
+eval Stats.oldWay(48)
+wait 700
+shot OUT/day_flat_old.png
+eval Cfg.gfx_temporal = true
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+eval App.menuOpen = false
+wait 1800
+eval Session.setPaused(true)
+eval Stats.oldWay(48)
+wait 1500
+shot OUT/night_old.png
+eval Stats.oldWay(0)
+wait 1200
+shot OUT/night_new.png
+eval Cfg.gfx_temporal = false
+wait 700
+shot OUT/night_flat_new.png
+eval Stats.oldWay(48)
+wait 700
+shot OUT/night_flat_old.png
+eval Cfg.gfx_temporal = true
+eval Stats.oldWay(0)
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+eval App.menuOpen = false
+wait 1800
+eval Session.setPaused(true)
+eval Stats.oldWay(48)
+wait 1500
+shot OUT/town_old.png
+eval Stats.oldWay(0)
+wait 1200
+shot OUT/town_new.png
+eval Cfg.gfx_temporal = false
+wait 700
+shot OUT/town_flat_new.png
+eval Stats.oldWay(48)
+wait 700
+shot OUT/town_flat_old.png
+eval Cfg.gfx_temporal = true
+eval Stats.oldWay(0)
+expect Stats.sceneH === 1536
+expect Session.state === "paused"
+quit

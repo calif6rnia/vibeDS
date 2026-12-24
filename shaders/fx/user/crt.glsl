@@ -1,6 +1,6 @@
 // @name Curved tube
 // @description Aperture-grille CRT with gentle curvature, scanlines and a soft glow.
-// Duolume user shader: define vec4 effect(vec2 uv). uv (0,0) = bottom left. Available: scene(uv) reads the picture,
+// vibeDS user shader: define vec4 effect(vec2 uv). uv (0,0) = bottom left. Available: scene(uv) reads the picture,
 // uResolution (px), uTime (s), uFrame, luma(c), hash(p).
 vec4 effect(vec2 uv){
   vec2 q=uv*2.0-1.0; q*=1.0+vec2(0.018,0.026)*q.yx*q.yx; vec2 t=q*0.5+0.5;

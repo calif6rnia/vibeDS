@@ -33,5 +33,5 @@ for n,q in (('2160p',e),): x=np.abs(small(a)-small(q)).mean(); chk(x<8,f'{n} sho
 X=np.abs(small(a)-small(d)).max(axis=2); q=X[14:115,15:155]; out=X.copy(); out[:125,:170]=0   # the second screen sits at the top left by default
 chk((q>25).mean()>.5 and (out>40).mean()<.01,f'1440p with the second screen on: {(q>25).mean()*100:.0f} % of its place changed, {(out>40).mean()*100:.2f} % elsewhere')
 up=np.asarray(Image.fromarray(a.astype('uint8')).resize((3840,2160),Image.BICUBIC)).astype(float); chk(sharp(e)>1.15*sharp(up),f'2160p has real extra detail: {sharp(e):.2f} against {sharp(up):.2f} for enlarged 1080p')
-left=[f for f in os.listdir(O) if f.startswith('.duolume-export') or f.startswith('cancelled')]; chk(not left,f'cancelled export left no file {left}')
+left=[f for f in os.listdir(O) if f.startswith('.vibeds-export') or f.startswith('cancelled')]; chk(not left,f'cancelled export left no file {left}')
 sys.exit(bad)

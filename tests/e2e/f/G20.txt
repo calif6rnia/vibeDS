@@ -2,6 +2,8 @@
 # limit 90
 # G20: a shader put into the user's own shader folder is listed, loads and changes the picture; a broken one gives a readable error and leaves the picture alone.
 eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)
@@ -13,8 +15,8 @@ wait 2500
 eval Session.setPaused(true)
 wait 1500
 shot OUT/none.png
-copy FIXDIR/../../duolume/tests/e2e/f/G20_invert.glsl OUT/data/shaders/my_invert.glsl
-copy FIXDIR/../../duolume/tests/e2e/f/G20_broken.glsl OUT/data/shaders/my_broken.glsl
+copy FIXDIR/../../vibeDS/tests/e2e/f/G20_invert.glsl OUT/data/shaders/my_invert.glsl
+copy FIXDIR/../../vibeDS/tests/e2e/f/G20_broken.glsl OUT/data/shaders/my_broken.glsl
 expect App.shaderFiles().indexOf("my_invert.glsl") >= 0 && App.shaderFiles().indexOf("my_broken.glsl") >= 0 && App.shaderFiles().length >= 6
 eval Cfg.gfx_shader = "my_invert.glsl"
 wait 1200

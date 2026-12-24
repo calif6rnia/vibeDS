@@ -2,6 +2,8 @@
 # limit 110
 # G05: the same slow camera movement (12 small zoom steps) with stabilisation off and on; then a walking character, caught in motion and again after the picture has settled.
 eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

@@ -46,7 +46,7 @@ Item {
             }
             Column {
                 anchors { left: badge.right; leftMargin: 11; right: right.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                Txt { width: parent.width; role: root.side ? "heading" : "title"; font.pixelSize: root.side ? 15 : (root.shell.compact ? 17 : 20); text: Ui.inGame ? (Session.title || "Game") : "Duolume" }
+                Txt { width: parent.width; role: root.side ? "heading" : "title"; font.pixelSize: root.side ? 15 : (root.shell.compact ? 17 : 20); text: Ui.inGame ? (Session.title || "Game") : "vibeDS" }
                 Txt { width: parent.width; role: "caption"; tone: "2"; visible: text !== "" && !root.side
                     text: Ui.inGame ? [root.info.publisher || Session.subtitle || "", Session.state === "paused" && !root.shell.menuPaused ? "Paused" : ""].filter(function (s) { return s }).join("  \u00b7  ") : "Two screens, one light" }
             }

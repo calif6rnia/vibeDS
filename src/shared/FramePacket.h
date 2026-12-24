@@ -1,4 +1,4 @@
-// Duolume shared contract: immutable per-frame data handed from the emulation thread to everything else.
+// vibeDS shared contract: immutable per-frame data handed from the emulation thread to everything else.
 // OWNER: Lead. Do not edit without telling the lead (append-only changes are fine if you announce them).
 #pragma once
 #include <cstdint>

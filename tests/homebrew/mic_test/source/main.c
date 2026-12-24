@@ -10,7 +10,7 @@ Result res __attribute__((aligned(32)));
 static volatile u32 pending; static void* volatile src; static volatile int len;
 static void handler(void* data, int length) { src = data; len = length; pending++; }
 int main(void) {
-	consoleDemoInit(); iprintf("Duolume microphone test\n");
+	consoleDemoInit(); iprintf("vibeDS microphone test\n");
 	static const volatile char m[] = "EVPNJDSFTVMU"; for (int i = 0; i < 12; i++) res.magic[i] = m[i] - 1; // written at run time, so the text exists once in memory
 	u32 size = RATE * 2 / 30; size &= ~31; u8* buf = memalign(32, size);
 	soundMicRecord(buf, size, MicFormat_12Bit, RATE, handler);

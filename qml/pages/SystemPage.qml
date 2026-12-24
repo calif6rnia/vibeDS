@@ -43,9 +43,9 @@ Scroll {
         Row { spacing: 14
             Logo { size: 52 }
             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                Txt { text: "Duolume " + (App.version || ""); role: "heading" }
+                Txt { text: "vibeDS " + (App.version || ""); role: "heading" }
                 Txt { text: "Two screens, one light"; role: "caption"; tone: "2" } } }
-        Txt { width: parent.width; wrapMode: Text.WordWrap; role: "label"; tone: "2"; lineHeight: 1.2; text: "Free software under the GNU General Public License, version 3. Emulation core: melonDS by its contributors. Duolume is not affiliated with Nintendo and includes no games." }
+        Txt { width: parent.width; wrapMode: Text.WordWrap; role: "label"; tone: "2"; lineHeight: 1.2; text: "Free software under the GNU General Public License, version 3. Emulation core: melonDS by its contributors. vibeDS is not affiliated with Nintendo and includes no games." }
         Flow { width: parent.width; spacing: 10
             GlassButton { objectName: "btn_license"; icon: "info"; text: "Licence"; onClicked: page.doc("Licence", ["LICENSE.txt"]) }
             GlassButton { objectName: "btn_notices"; text: "Third-party notices"; onClicked: page.doc("Third-party notices", ["licenses/NOTICES.md"]) }

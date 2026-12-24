@@ -7,7 +7,7 @@ typedef struct { char magic[8]; u32 count, check; } Save;
 enum { TYPE = 2, ADDR = 0x100 };
 int main(void) {
 	consoleDemoInit();
-	iprintf("Duolume battery save test\n\n");
+	iprintf("vibeDS battery save test\n\n");
 	if (!ntrcardOpen()) { iprintf("Slot-1 not available\n"); while (pmMainLoop()) swiWaitForVBlank(); return 0; }
 	Save s, r; memset(&s, 0, sizeof s);
 	cardReadEeprom(ADDR, (u8*)&s, sizeof s, TYPE);

@@ -1,0 +1,71 @@
+# size 2560x1440
+# fullrate
+# limit 60
+# Time of every lighting pass [graphics card ms, processor ms] at 8x/8x, with the passes as they were (Stats.oldWay(48): lighting and 2D filter) and as they are: a summer day on the title screen (the camera moves), a night standing and walking.
+# The heavy settings are drawn for about 20 seconds in all.
+eval Cfg.snd_mute = true; Cfg.gfx_scale = 1; Cfg.gfx_msaa = 0
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect TestPad.clock(2026,7,15,13,0)
+wait 9000
+eval Cfg.gfx_scale = 8; Cfg.gfx_msaa = 8
+eval Stats.oldWay(48)
+wait 1200
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "day old passes " + JSON.stringify(Stats.passes(false))
+log "day old pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.od = Stats.pacing().fps
+eval Stats.oldWay(0)
+wait 600
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "day new passes " + JSON.stringify(Stats.passes(false))
+log "day new pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.d = Stats.pacing().fps
+eval Cfg.gfx_scale = 1; Cfg.gfx_msaa = 0
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+wait 1000
+eval Cfg.gfx_scale = 8; Cfg.gfx_msaa = 8
+eval Stats.oldWay(48)
+wait 1200
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "night old passes " + JSON.stringify(Stats.passes(false))
+log "night old pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.on = Stats.pacing().fps
+eval Stats.oldWay(0)
+wait 600
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "night new passes " + JSON.stringify(Stats.passes(false))
+log "night new pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.n = Stats.pacing().fps
+key Right down
+eval Stats.oldWay(0)
+wait 400
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "walk new passes " + JSON.stringify(Stats.passes(false))
+log "walk new pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.w = Stats.pacing().fps
+key Right up
+key Left down
+eval Stats.oldWay(48)
+wait 500
+eval Stats.passes(true); Stats.restart()
+wait 1700
+log "walk old passes " + JSON.stringify(Stats.passes(false))
+log "walk old pacing " + JSON.stringify(Stats.pacing()) + " gpu " + Stats.gpuMs.toFixed(2) + " cpu " + Stats.cpuMs.toFixed(2) + " " + JSON.stringify(Stats.parts()) + " " + Stats.sceneW + "x" + Stats.sceneH
+eval gameInfo.ow = Stats.pacing().fps
+key Left up
+eval Stats.oldWay(0); Cfg.gfx_scale = 1; Cfg.gfx_msaa = 0
+# How fast it is in all depends on what else uses the graphics card, so new and old are compared in the same run (10 % is far below what was measured: 28 to 45 %)
+expect gameInfo.d > gameInfo.od * 1.1 && gameInfo.n > gameInfo.on * 1.1 && gameInfo.w > gameInfo.ow * 1.1
+log "old and new fps " + [gameInfo.od, gameInfo.d, gameInfo.on, gameInfo.n, gameInfo.ow, gameInfo.w].join(" ")
+quit

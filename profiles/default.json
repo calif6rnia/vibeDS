@@ -2,7 +2,7 @@
   "format": 1,
   "id": "default",
   "name": "Automatic",
-  "author": "Duolume",
+  "author": "vibeDS",
   "version": "1.0",
   "summary": "Used for every game without its own profile. Finds pictures that face the camera, smooth models and flat interface layers by itself.",
   "features": ["Automatic model smoothing", "Automatic solid models for flat pictures", "Wide view where the scene is 3D"],

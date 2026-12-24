@@ -38,7 +38,7 @@ Scroll {
     Card {
         visible: !page.has
         EmptyState { icon: "profile"; anchors.horizontalCenter: parent.horizontalCenter; title: Ui.inGame ? "No profile for this game" : "No game running"
-            text: Ui.inGame ? "The remaster settings still work. A profile adds models, fonts and fixes made for one game." : "A profile tunes Duolume for one game: controls, camera, models, fonts and fixes." }
+            text: Ui.inGame ? "The remaster settings still work. A profile adds models, fonts and fixes made for one game." : "A profile tunes vibeDS for one game: controls, camera, models, fonts and fixes." }
     }
     Card {
         title: "Installed profiles"

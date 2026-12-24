@@ -2,7 +2,10 @@
 #pragma once
 #include "shared/RenderScene.h"
 #include "shared/Settings.h"
+#include <atomic>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <functional>
 #include <string>
 #include <vector>
@@ -47,6 +50,9 @@ public:
     // every effect is off (bit-exact identity). Changes GL state: program, VAO, FBO (restored), viewport (restored),
     // texture units 0..9, image units 0..3; leaves blend/depth/cull/scissor DISABLED.
     unsigned int apply(const GBuffer& g, const RenderScene& scene, const Settings& s, const Mat4& proj, const Mat4& view=Mat4());
+    // Optional, before apply() of the same picture (size w x h): returns the look at the scene (up vector, scale, sun) as a job without GL calls for another
+    // thread, or nothing. It must be finished before apply(); `scene` must not change meanwhile.
+    std::function<void()> prepare(const RenderScene& scene, const Settings& s, const Mat4& proj, const Mat4& view, int w, int h, bool skipReplaced);
     // Picture effects (bloom, exposure, contrast, saturation, vignette, sharpen, user shader) on a finished opaque picture.
     // `tex` is the colour attachment of `fbo` and receives the result; slot 0/1 = screen; topDown = row 0 is the top.
     // Use apply(..., lightingOnly(s), ...) for the scene then. Nothing happens when all of them are off.
@@ -69,6 +75,9 @@ public:
     struct PassTime{ std::string name; double ms; };
     bool profile=false;                                  // per-pass GL timer queries (read back with glFinish, tests only)
     std::vector<PassTime> passTimes() const;
+    struct LiveTime{ double gpu=0,cpu=0; int n=0; };     // sums per pass while `timing` is on, without waiting for the graphics card
+    static inline std::atomic<bool> timing{false}; static inline std::mutex liveLock; static inline std::map<std::string,LiveTime> liveSum;
+    static inline std::atomic<bool> reference{false};    // tests: the passes as they were before they were made cheaper, to compare the pictures
     Vec3 worldUp() const;  Vec3 sunDirection() const;    // view space (RenderScene space), sunDirection points TO the sun
 
     // --- gfx_vertex_ao: removing the baked low-frequency vertex shading (use it for unlit, non-ortho draws) ---
@@ -78,6 +87,7 @@ public:
     static const char* glslFlattenVertexColour();
     static float drawWhite(const RenderScene&, const RDraw&);
 private:
+    void newView(const RenderScene& scene, int w, int h);
     struct Impl; std::unique_ptr<Impl> d;
 };
 }

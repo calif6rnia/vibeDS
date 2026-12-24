@@ -11,7 +11,7 @@ eval States.importState("file:///STATE/town.mln")
 wait 500
 eval States.load(States.count - 1)
 wait 900
-eval Cfg.disp_pip = true
+eval CfgStore.choose("disp_pip", true)
 wait 500
 expect Layout.hasSecond
 eval probe = Layout.secondRect

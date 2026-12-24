@@ -1,3 +1,4 @@
+# needs 30_record
 # Seeking must give the same state as playing straight. Needs the clip of 30_record (same NAME).
 size 1280 800
 wait 300

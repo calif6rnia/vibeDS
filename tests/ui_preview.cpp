@@ -1,6 +1,6 @@
 // LINK: uires
 // Renders the interface with mock context objects to a PNG. Never activates, never appears on the desktop.
-// ui_preview <duolume dir> <compiled shader dir> <out.png> <w> <h> [Obj.prop=value | wait=ms | js=code on root | pic=path | pic2=path] ...
+// ui_preview <vibeDS dir> <compiled shader dir> <out.png> <w> <h> [Obj.prop=value | wait=ms | js=code on root | pic=path | pic2=path] ...
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -33,7 +33,7 @@ int main(int c, char** v) {
   DUO_SETTINGS(X)
 #undef X
   cx->setContextProperty("Cfg", &cfg); cx->setContextProperty("mockPicture", ""); cx->setContextProperty("mockSecond", "");
-  qmlRegisterType(QUrl::fromLocalFile(r.root + "/tests/ui_mock/GameViewMock.qml"), "Duolume", 1, 0, "GameView");
+  qmlRegisterType(QUrl::fromLocalFile(r.root + "/tests/ui_mock/GameViewMock.qml"), "vibeDS", 1, 0, "GameView");
   QQmlComponent mc(&e, QUrl::fromLocalFile(r.root + "/tests/ui_mock/Mock.qml")); QObject* mock = mc.create(); if (!mock) { fprintf(stderr, "%s\n", qPrintable(mc.errorString())); return 1; }
   const auto* mo = mock->metaObject(); for (int i = mo->propertyOffset(); i < mo->propertyCount(); ++i) { auto p = mo->property(i); if (auto* o = p.read(mock).value<QObject*>()) cx->setContextProperty(QString(p.name()).mid(1), o); }
   int wait = 900; QStringList js;

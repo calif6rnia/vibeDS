@@ -1,5 +1,5 @@
 // Rules of the "Flex font" for every glyph of the ROM's fonts. No window, no OpenGL, no Qt.
-// Build: g++ -O2 -std=c++20 duolume/tests/test_font.cpp duolume/src/profile/Nitro.cpp -o test_font.exe      Usage: test_font <rom>
+// Build: g++ -O2 -std=c++20 vibeDS/tests/test_font.cpp vibeDS/src/profile/Nitro.cpp -o test_font.exe      Usage: test_font <rom>
 #include "../src/profile/FlexGlyph.h"
 #include "../src/profile/Nitro.h"
 #include <cstdio>

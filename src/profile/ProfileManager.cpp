@@ -80,7 +80,7 @@ std::shared_ptr<ProfileRuntime> ProfileManager::Impl::make(const QJsonObject& o,
 }
 ProfileManager::ProfileManager(const QString& dir,QObject* p):QObject(p),d(new Impl)
 {
-    d->data=dir; const QString exe=QCoreApplication::applicationDirPath(); d->shipped={exe+"/profiles"}; QDir u(exe); for(int i=0;i<5;i++){ d->shipped<<u.absoluteFilePath("duolume/profiles"); if(!u.cdUp()) break; } d->shipped<<":/profiles"; QDir().mkpath(dir+"/profiles"); d->scan();
+    d->data=dir; const QString exe=QCoreApplication::applicationDirPath(); d->shipped={exe+"/profiles"}; QDir u(exe); for(int i=0;i<5;i++){ d->shipped<<u.absoluteFilePath("vibeDS/profiles"); if(!u.cdUp()) break; } d->shipped<<":/profiles"; QDir().mkpath(dir+"/profiles"); d->scan();
 }
 ProfileManager::~ProfileManager(){ if(d->worker.joinable()) d->worker.join(); }
 void ProfileManager::setShippedDirs(const QStringList& l){ d->shipped=l; reload(); }

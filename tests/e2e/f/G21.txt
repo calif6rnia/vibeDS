@@ -2,6 +2,8 @@
 # limit 120
 # G21: the settings that used to come back only within one colour step of 255 (the stray pixels were in the "Paused" pill, which sat in the middle of the picture).
 eval Cfg.snd_mute = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

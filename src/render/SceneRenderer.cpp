@@ -78,10 +78,10 @@ struct GeometryUpload {
         used[k]=glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0); return true; } };
 
 struct SceneRenderer::Impl {
-    SideJob side; bool compBusy=false; GeometryUpload geo; bool split=false; GLuint fGeo=0; float shiftX=0,shiftY=0;
+    SideJob side,look; bool compBusy=false; GeometryUpload geo; bool split=false; GLuint fGeo=0; float shiftX=0,shiftY=0;
     bool ok=false; std::string error;
     SceneProcessor proc; TexturePipeline tex; PostPipeline post;
-    Prog pScene, pResolve, pComp, pSpr, pRear, pLine; GLuint rearTex[2]{}; uint64_t rearScene=~0ull,rearGen=~0ull; int resolveSamples=-1;
+    Prog pScene, pResolve, pComp, pLayer, pJoin, pSpr, pRear, pLine; GLuint rearTex[2]{}; uint64_t rearScene=~0ull,rearGen=~0ull; int resolveSamples=-1;
     GLuint vao=0,vbo=0,ibo=0,evao=0,svao=0,svbo=0;
     // targets
     int w=0,h=0,ms=0; GLuint fMs=0, tMs[7]{}, fRes=0, tRes[5]{}, tOut[3]{}; // tOut: outlines, colour of the first surface, colour and distance of the rest
@@ -96,7 +96,7 @@ struct SceneRenderer::Impl {
             if(aMs<std::max(budget*0.8,aGap*0.75)) aSlow=t; if(aNow>=want||next>std::max(budget*0.6,aGap*0.65)||(aNow+1>=aBad&&t-aBadAt<aWait)) aFast=t;
             if(t-aLast>4){ if(aNow>2&&t-aSlow>1.2){ if(aNow==aBad) aWait=std::min(aWait*2,900.0); /* tried again in vain: longer pauses, no swinging to and fro */ aCap=aNow-1; aBad=aNow; aBadAt=t; } else if(aCap<want&&t-aFast>4) aCap=aNow+1; } } else aSlow=aFast=t;
         const int to=std::min(want,std::max(aCap,2)); if(to!=aNow&&t-aLast>4){ aNow=to; aLast=t; aMs=-1; } return aNow; }
-    struct Screen { GLuint above=0,below=0,side=0; uint64_t frame=~0ull,gen=~0ull; const void* pkt=nullptr; const void* ov=nullptr; int kind=-1; std::shared_ptr<const Overlay2D> overlay; std::vector<float> lines;
+    struct Screen { GLuint above=0,below=0,side=0; uint64_t frame=~0ull,gen=~0ull; const void* pkt=nullptr; const void* ov=nullptr; int kind=-1; std::shared_ptr<const Overlay2D> overlay; std::vector<float> lines; std::vector<uint32_t> hadA,hadB; int hadKind=-1; uint32_t version=0; /* the uploaded layers, counted up when they change */ int dx0=0,dx1=256,dy0=0,dy1=192; /* DS pixels that changed since lay was drawn */ GLuint lay[2]{},layFbo=0; int lw=0,lh=0; struct LayKey{ uint32_t v=0; float wide=0,top=0; int f=-1,has3D=-1; bool operator==(const LayKey&) const=default; } layKey; /* the layers in output size */
                     GLuint out=0,fbo=0; int ow=0,oh=0; float aspect=4.f/3; bool hiresValid=false; std::vector<uint32_t> lastFinal; uint64_t hiresFrame=0; } scr[2];
     GLuint compTex=0; int compW=0,compH=0; ComposeLayer comp; const void* compPkt=nullptr; uint64_t compFrame=~0ull; GLuint skyTex=0; const void* skyPkt=nullptr; uint64_t skyFrame=~0ull; // joined upper screen
     static constexpr int kP=Output::kParts,kQ=kP+1; GLuint queries[4*kQ]{}; int qi=0; bool qUsed[4]{}; double gpuMs=0, cpuPart[kP]{}, gpuPart[kP]{}; std::chrono::steady_clock::time_point tMark; int lastMark=0; uint32_t qMask[4]{};
@@ -114,7 +114,7 @@ struct SceneRenderer::Impl {
         if(ok) return true; if(!gladLoadGL()){ error="OpenGL functions could not be loaded"; return false; }
         if(!GLAD_GL_VERSION_4_3){ error="OpenGL 4.3 is required"; return false; }
         std::string fs=rsh::kSceneFS; const char* mark="//FLATTEN//"; fs.replace(fs.find(mark),strlen(mark),PostPipeline::glslFlattenVertexColour());
-        link(pScene,rsh::kSceneVS,fs); link(pComp,rsh::kFullVS,rsh::kCompFS); link(pSpr,rsh::kSprVS,rsh::kSprFS); link(pRear,rsh::kFullVS,rsh::kRearFS); link(pLine,rsh::kLineVS,rsh::kLineFS); gOverlaySpriteTextures=true; // HiSprite::tex is drawn below
+        link(pScene,rsh::kSceneVS,fs); for(auto [p,v]:{std::pair{&pComp,"#define LAYERS 0\n"},std::pair{&pLayer,"#define LAYERS 1\n"},std::pair{&pJoin,"#define LAYERS 2\n"}}) link(*p,rsh::kFullVS,std::string(v)+rsh::kCompFS); link(pSpr,rsh::kSprVS,rsh::kSprFS); link(pRear,rsh::kFullVS,rsh::kRearFS); link(pLine,rsh::kLineVS,rsh::kLineFS); gOverlaySpriteTextures=true; // HiSprite::tex is drawn below
         if(!error.empty()) return false;
         glGetIntegerv(GL_MAX_SAMPLES,&maxSamples); GLint m2=4; glGetIntegerv(GL_MAX_INTEGER_SAMPLES,&m2); maxSamples=std::min(maxSamples,m2); glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES,&m2); maxSamples=std::min(maxSamples,m2); glGetIntegerv(GL_MAX_TEXTURE_SIZE,&maxTex);
         glGenVertexArrays(1,&vao); glGenVertexArrays(1,&evao); glGenVertexArrays(1,&svao); glGenBuffers(1,&vbo); glGenBuffers(1,&ibo); glGenBuffers(1,&svbo);
@@ -129,8 +129,8 @@ struct SceneRenderer::Impl {
     }
     static void attribs(GLuint b){ glBindBuffer(GL_ARRAY_BUFFER,b); const int n[5]={3,3,3,2,4}; const size_t off[5]={offsetof(RVertex,pos),offsetof(RVertex,prev),offsetof(RVertex,normal),offsetof(RVertex,uv),offsetof(RVertex,color)}; for(int i=0;i<5;i++) glVertexAttribPointer(i,n[i],GL_FLOAT,GL_FALSE,sizeof(RVertex),(void*)off[i]); }
     static void flt(GLenum f){ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,f); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE); }
-    ~Impl(){ side.wait(); if(!ok) return; geo.drop(); glDeleteTextures(2,rearTex); if(heldMot) glDeleteTextures(1,&heldMot); if(atlasTex) glDeleteTextures(1,&atlasTex); for(auto& e:icons) glDeleteTextures(1,&e.second); for(Prog* p:{&pScene,&pResolve,&pComp,&pSpr,&pRear,&pLine}) if(p->id) glDeleteProgram(p->id); GLuint va[3]={vao,evao,svao},b[3]={vbo,ibo,svbo}; glDeleteVertexArrays(3,va); glDeleteBuffers(3,b); glDeleteQueries(4*kQ,queries); freeTargets();
-        for(auto& s:scr){ GLuint t[4]={s.above,s.below,s.side,s.out}; glDeleteTextures(4,t); if(s.fbo) glDeleteFramebuffers(1,&s.fbo); } if(compTex) glDeleteTextures(1,&compTex); if(skyTex) glDeleteTextures(1,&skyTex); }
+    ~Impl(){ side.wait(); look.wait(); if(!ok) return; geo.drop(); glDeleteTextures(2,rearTex); if(heldMot) glDeleteTextures(1,&heldMot); if(atlasTex) glDeleteTextures(1,&atlasTex); for(auto& e:icons) glDeleteTextures(1,&e.second); for(Prog* p:{&pScene,&pResolve,&pComp,&pLayer,&pJoin,&pSpr,&pRear,&pLine}) if(p->id) glDeleteProgram(p->id); GLuint va[3]={vao,evao,svao},b[3]={vbo,ibo,svbo}; glDeleteVertexArrays(3,va); glDeleteBuffers(3,b); glDeleteQueries(4*kQ,queries); freeTargets();
+        for(auto& s:scr){ GLuint t[6]={s.above,s.below,s.side,s.out,s.lay[0],s.lay[1]}; glDeleteTextures(6,t); if(s.fbo) glDeleteFramebuffers(1,&s.fbo); if(s.layFbo) glDeleteFramebuffers(1,&s.layFbo); } if(compTex) glDeleteTextures(1,&compTex); if(skyTex) glDeleteTextures(1,&skyTex); }
     void freeTargets(){ glDeleteTextures(7,tMs); glDeleteTextures(5,tRes); glDeleteTextures(3,tOut); memset(tOut,0,sizeof tOut); if(fMs) glDeleteFramebuffers(1,&fMs); if(fRes) glDeleteFramebuffers(1,&fRes); if(fGeo) glDeleteFramebuffers(1,&fGeo); fGeo=0; memset(tMs,0,sizeof tMs); memset(tRes,0,sizeof tRes); fMs=fRes=0; w=h=0; }
     // With many samples only colour, fog depth and edge id are drawn multisampled. Normals, motion, attributes and depth, of which the effects read
     // one sample, get their own pass with one sample per pixel at the place of sample 0. That saves half the memory and most of the write work.
@@ -203,6 +203,8 @@ struct SceneRenderer::Impl {
             bool full=d.viewport[2]>=256&&d.viewport[0]<=0; bool ps=d.proj>=0&&d.proj<(int)np&&fr.persp[d.proj]&&!(d.flags&RD_Ortho); fr.wide[i]=ps&&full;
             if(!ps&&full&&(d.flags&RD_Sky||!d.texture)&&d.indexCount<=600&&d.proj<(int)np){ // full-width plain quads (fades, skies) cover the sides too
                 const float* m=S.projections[d.proj].m; float lo=9,hi=-9; for(uint32_t q=d.firstIndex;q<d.firstIndex+d.indexCount;q++){ const float* p=S.vertices[S.indices[q]].pos; float w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]; float x=(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/(w!=0?w:1); lo=std::min(lo,x);hi=std::max(hi,x);} if(lo<=-0.985f&&hi>=0.985f) fr.wide[i]=1; } }
+        // The look at the scene for the lighting (ground, scale, sun) runs beside the drawing.
+        static const bool fullAnalysis=getenv("DUO_FX_FULL"); Mat4 lightK; if(np){ lightK=fr.K[mainProj]; if(fr.persp[mainProj]) { for(int j=0;j<4;j++) lightK.m[j*4]*=widen; raise(lightK); } if(auto job=post.prepare(S,s,lightK,fr.view[mainProj],W,H,!fullAnalysis)) look.start(std::move(job)); }
         mark(1);
         const bool hl=cs.dispCnt&2, atest=cs.dispCnt&4, blend=cs.dispCnt&8, fog=cs.dispCnt&0x80, edge=cs.dispCnt&0x20; const float hs=H0/192.f; bool samePrev=!cut&&prevVP.size()==np; curVP.assign(np*2,Mat4()); prevVP.resize(np);
         for(int pass=split?0:1;pass<2;pass++){ const bool geoPass=pass==0; const float sx=geoPass?shiftX:0,sy=geoPass?shiftY:0;
@@ -278,13 +280,13 @@ struct SceneRenderer::Impl {
         GBuffer g; g.color=tRes[0]; g.normal=tRes[1]; g.motion=tRes[2]; g.attr=tRes[3]; g.depth=tRes[4]; g.w=W; g.h=H; g.nearColor=tOut[0]; g.farColor=tOut[1]; g.farDist=tOut[2]; edgeMask=0; if(!np) return tRes[0];
         if(s.gfx_view==1){ if(!heldMot||heldW!=W||heldH!=H){ if(heldMot) glDeleteTextures(1,&heldMot); glGenTextures(1,&heldMot); glBindTexture(GL_TEXTURE_2D,heldMot); glTexStorage2D(GL_TEXTURE_2D,1,GL_RG16F,W,H); flt(GL_NEAREST); glBindTexture(GL_TEXTURE_2D,0); heldW=W; heldH=H; held=false; }
             if(fresh||!held){ glCopyImageSubData(tRes[2],GL_TEXTURE_2D,0,0,0,0,heldMot,GL_TEXTURE_2D,0,0,0,0,W,H,1); held=true; } g.motion=heldMot; } else held=false;
-        Mat4 K=fr.K[mainProj]; if(fr.persp[mainProj]) { for(int j=0;j<4;j++) K.m[j*4]*=widen; raise(K); }
+        const Mat4 K=lightK;
         const Settings* ps=&s; const ProfileRuntime* pr=r.profile; post.casterTexture=[this,ps,pr](const RDraw& d){ return d.texture?tex.get(d.texture,d.texParam,*ps,pr):0u; };
         auto t1=std::chrono::steady_clock::now(); subMs=std::chrono::duration<double,std::milli>(t1-t0).count()-buildMs; 
         // Dense replacement models (about 130k of 158k triangles in Wild World) tell the scene analysis in fx little about ground, up
         // vector or scale but dominate its CPU time. "Translucent with depth write" makes it skip them while they still cast shadows.
         // The scene belongs to `proc` and is not a const object; the flags are put back right after the call.
-        auto& dr=const_cast<std::vector<RDraw>&>(S.draws); keep.clear(); static const bool fullAnalysis=getenv("DUO_FX_FULL");
+        look.wait(); auto& dr=const_cast<std::vector<RDraw>&>(S.draws); keep.clear();
         if(!fullAnalysis) for(size_t i=0;i<dr.size();i++) if((dr[i].flags&RD_Replaced)&&!(dr[i].flags&RD_Translucent)){ keep.push_back({i,dr[i].flags}); dr[i].flags|=RD_Translucent|RD_TransDepthWrite; }
         post.sceneVbo=useV; post.sceneIbo=useI; GLuint o=post.apply(g,S,PostPipeline::lightingOnly(s),K,fr.view[mainProj]); for(auto& k:keep) dr[k.first].flags=k.second; postMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t1).count(); post.casterTexture=nullptr; if(smp) edgeMask=post.edgeMask; mark(4); return o?o:tRes[0];
     }
@@ -325,6 +327,12 @@ struct SceneRenderer::Impl {
         if(overlays&&r.profile&&r.profile->enabled&&r.profile->text&&(r.s->gfx_hires_font||r.s->gfx_hires_icons)){ ov=r.profile->overlay(c,r.s->gfx_hires_font,r.s->gfx_hires_icons); if(ov&&(!ov->changed||ov->above.size()<256*192)) ov=nullptr; }
         if(s.pkt==pk.get()&&s.frame==pk->frame&&s.gen==pk->generation&&s.kind==kind&&s.overlay==ov) return;
         s.pkt=pk.get(); s.frame=pk->frame; s.gen=pk->generation; s.kind=kind; s.overlay=ov; const uint32_t* a=ov?ov->above.data():kind?c.above.data():c.final.data(); if(kind==2&&openRim(a,rim)) a=rim.data(); s.lines.clear(); if(kind&&r.s->gfx_uifilter==2&&takeLines(a,noLines,s.lines)) a=noLines.data();
+        // Most frames of a game bring the same 2D picture again.
+        const size_t n=256*192; auto same=[&](const std::vector<uint32_t>& v,const uint32_t* p){ return v.size()==n&&!memcmp(v.data(),p,n*4); }; if(s.version&&s.hadKind==kind&&same(s.hadA,a)&&(!kind||same(s.hadB,c.below.data()))) return;
+        if(!s.version||s.hadKind!=kind){ s.dx0=s.dy0=0; s.dx1=256; s.dy1=192; }
+        else for(int y=0;y<192;y++){ const size_t o=y*256; const uint32_t *p=a+o,*h=s.hadA.data()+o; const bool b=kind&&memcmp(s.hadB.data()+o,c.below.data()+o,1024); if(!b&&!memcmp(p,h,1024)) continue; s.dy0=std::min(s.dy0,y); s.dy1=std::max(s.dy1,y+1);
+            int l=0,e=256; if(!b){ while(p[l]==h[l]) l++; while(p[e-1]==h[e-1]) e--; } /* the lower layer is mirrored at the sides: the whole width */ s.dx0=std::min(s.dx0,l); s.dx1=std::max(s.dx1,e); }
+        s.version++; s.hadKind=kind; s.hadA.assign(a,a+n); if(kind) s.hadB.assign(c.below.data(),c.below.data()+n);
         glActiveTexture(GL_TEXTURE0); glPixelStorei(GL_UNPACK_ALIGNMENT,4); glPixelStorei(GL_UNPACK_ROW_LENGTH,0); glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
         glBindTexture(GL_TEXTURE_2D,s.above); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,256,192,GL_RGBA,GL_UNSIGNED_BYTE,a); if(!kind) return;
         glBindTexture(GL_TEXTURE_2D,s.below); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,256,192,GL_RGBA,GL_UNSIGNED_BYTE,c.below.data());
@@ -334,14 +342,22 @@ struct SceneRenderer::Impl {
     void composite(int idx,const PacketPtr& pk,const Request& r,int W,int H,float aspect,GLuint scene,bool has3D,int above=0){
         Screen& s=scr[idx]; const CapScreen& c=idx==0?pk->top:pk->bottom; const Settings& st=*r.s;
         if(s.ow!=W||s.oh!=H||!s.out){ if(s.out) glDeleteTextures(1,&s.out); glGenTextures(1,&s.out); glBindTexture(GL_TEXTURE_2D,s.out); glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,W,H); flt(GL_LINEAR); if(!s.fbo) glGenFramebuffers(1,&s.fbo); glBindFramebuffer(GL_FRAMEBUFFER,s.fbo); glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,s.out,0); s.ow=W; s.oh=H; }
-        s.aspect=aspect; glBindFramebuffer(GL_FRAMEBUFFER,s.fbo); glViewport(0,0,W,H); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST); Prog& P=pComp; glUseProgram(P.id);
+        s.aspect=aspect; glViewport(0,0,W,H); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST);
         // Joined screens: the upper screen on the lines above; its stars are then not copied into the lower sky as well.
         const int top=above>0?(int)std::lround(H*above/(192.0+above)):0; if(above>0){ const CapScreen& u=idx==0?pk->bottom:pk->top; if(!skyTex){ glGenTextures(1,&skyTex); glBindTexture(GL_TEXTURE_2D,skyTex); glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,768,192); flt(GL_LINEAR); }
             if(skyPkt!=pk.get()||skyFrame!=pk->frame){ skyPkt=pk.get(); skyFrame=pk->frame; auto px=ProfileRuntime::wideSky(u); glBindTexture(GL_TEXTURE_2D,skyTex); glPixelStorei(GL_UNPACK_ALIGNMENT,4); glPixelStorei(GL_UNPACK_ROW_LENGTH,0); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,768,192,GL_RGBA,GL_UNSIGNED_BYTE,px.data()); } }
         bool doComp=false; if(has3D&&!above&&st.disp_compose&&r.profile&&r.profile->enabled&&!r.profile->compose.empty()){ if(compPkt!=pk.get()||compFrame!=pk->frame||compBusy){ if(compBusy){ side.wait(); compBusy=false; } else comp=r.profile->composeLayer(idx==0?pk->bottom:pk->top); compPkt=pk.get(); compFrame=pk->frame; if(comp.any&&comp.w>0&&comp.h>0){ if(compTex&&(compW!=comp.w||compH!=comp.h)){ glDeleteTextures(1,&compTex); compTex=0; } if(!compTex){ glGenTextures(1,&compTex); glBindTexture(GL_TEXTURE_2D,compTex); compW=comp.w; compH=comp.h; glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,compW,compH); flt(GL_LINEAR); } glBindTexture(GL_TEXTURE_2D,compTex); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,compW,compH,GL_RGBA,GL_UNSIGNED_BYTE,comp.rgba.data()); } } doComp=comp.any; }
+        const float wide=aspect/(4.f/3)*H/float(H-top); int f=st.gfx_uifilter; if(!st.gfx_remaster) f=f==1?1:0;
+        // The costly filter of the 2D layers runs only when they change; every picture then reads the result.
+        const bool kept=f==2&&!(oldWay&8); if(kept){ if(s.lw!=W||s.lh!=H||!s.layFbo){ if(s.lay[0]) glDeleteTextures(2,s.lay); if(!s.layFbo) glGenFramebuffers(1,&s.layFbo); glGenTextures(2,s.lay); glBindFramebuffer(GL_FRAMEBUFFER,s.layFbo); glActiveTexture(GL_TEXTURE0); for(int i=0;i<2;i++){ glBindTexture(GL_TEXTURE_2D,s.lay[i]); glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,W,H); flt(GL_NEAREST); glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0+i,GL_TEXTURE_2D,s.lay[i],0); } const GLenum b[2]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1}; glDrawBuffers(2,b); s.lw=W; s.lh=H; s.layKey={}; }
+            const Screen::LayKey key{s.version,wide,float(top)/H,f,has3D}; if(!(s.layKey==key)){ // only the part that changed; a pixel looks 3 DS pixels around itself
+                auto old=s.layKey; old.v=key.v; const bool some=s.layKey.v&&old==key; s.layKey=key; if(some&&(s.dx0>0||s.dx1<256||s.dy0>0||s.dy1<192)){ const bool all=s.dx0<=3||s.dx1>=253; auto X=[&](int x){ return ((x/256.f-.5f)/wide+.5f)*W; }; const float k=(H-top)/192.f; const int x0=all?0:std::max(0,int(X(s.dx0-4))-1),x1=all?W:std::min(W,int(X(s.dx1+4))+2),y0=std::max(0,int(top+(s.dy0-4)*k)-1),y1=std::min(H,int(top+(s.dy1+4)*k)+2); glEnable(GL_SCISSOR_TEST); glScissor(x0,y0,std::max(0,x1-x0),std::max(0,y1-y0)); }
+                s.dx0=256; s.dx1=0; s.dy0=192; s.dy1=0; glBindFramebuffer(GL_FRAMEBUFFER,s.layFbo); glUseProgram(pLayer.id); glUniform1f(pLayer.loc("uTop"),key.top); glUniform1i(pLayer.loc("uHas3D"),has3D); glUniform1i(pLayer.loc("uFilter"),f); glUniform1f(pLayer.loc("uWide"),wide); glUniform1f(pLayer.loc("uScale"),(H-top)/192.f);
+                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,s.below); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,s.above); glBindVertexArray(evao); glDrawArrays(GL_TRIANGLES,0,3); glDisable(GL_SCISSOR_TEST); } }
+        glBindFramebuffer(GL_FRAMEBUFFER,s.fbo); Prog& P=kept?pJoin:pComp; glUseProgram(P.id);
         const GLuint soft=scene?edgeMask:0; glUniform1f(P.loc("uSoft"),soft?1.f:0.f);
-        GLuint b[7]={s.above,s.below,scene,s.side,above>0?skyTex:doComp?compTex:0,scene?tRes[3]:0,soft}; for(int i=0;i<7;i++){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,b[i]); }
-        float wide=aspect/(4.f/3)*H/float(H-top); glUniform1f(P.loc("uTop"),float(top)/H); int f=st.gfx_uifilter; if(!st.gfx_remaster) f=f==1?1:0;
+        GLuint b[7]={kept?s.lay[0]:s.above,kept?s.lay[1]:s.below,scene,s.side,above>0?skyTex:doComp?compTex:0,scene?tRes[3]:0,soft}; for(int i=0;i<7;i++){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,b[i]); }
+        glUniform1f(P.loc("uTop"),float(top)/H);
         glUniform1i(P.loc("uHas3D"),has3D); glUniform1i(P.loc("uFilter"),f); glUniform1i(P.loc("uHideUi"),r.hideUi); glUniform1i(P.loc("uHaveScene"),scene!=0); glUniform1f(P.loc("uWide"),wide); glUniform1f(P.loc("uScale"),(H-top)/192.f); glUniform1f(P.loc("uScroll"),(float)c.scrollX); glUniform1i(P.loc("uComp"),doComp); glUniform1i(P.loc("uCompSky"),comp.skyOnly); glUniform4fv(P.loc("uCompRect"),1,comp.dstRect); glUniform2f(P.loc("uOut"),(float)W,(float)H);
         glBindVertexArray(evao); glDrawArrays(GL_TRIANGLES,0,3); for(int i=6;i>=0;i--){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,0); }
         if(!s.lines.empty()&&has3D&&!r.hideUi&&st.gfx_remaster){ glBindVertexArray(svao); glBindBuffer(GL_ARRAY_BUFFER,svbo); glBufferData(GL_ARRAY_BUFFER,s.lines.size()*4,s.lines.data(),GL_STREAM_DRAW); glUseProgram(pLine.id); glUniform1f(pLine.loc("uWide"),wide); glUniform2f(pLine.loc("uOut"),(float)W,(float)(H-top)); if(top) glViewport(0,top,W,H-top);

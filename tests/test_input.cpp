@@ -153,7 +153,7 @@ static void padTests(const QString& dir) {
 static void sdlTests(const QString& dir) {
     InputManager m; m.setDataDir(dir); m.setSettings(Settings());
     CHECK(m.initSdl(), "SDL: %s", SDL_GetError());
-    SDL_VirtualJoystickDesc d; SDL_zero(d); d.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION; d.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER; d.naxes = SDL_CONTROLLER_AXIS_MAX; d.nbuttons = SDL_CONTROLLER_BUTTON_MAX; d.vendor_id = 0x1209; d.product_id = 0xD501; d.name = "Duolume Test Pad";
+    SDL_VirtualJoystickDesc d; SDL_zero(d); d.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION; d.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER; d.naxes = SDL_CONTROLLER_AXIS_MAX; d.nbuttons = SDL_CONTROLLER_BUTTON_MAX; d.vendor_id = 0x1209; d.product_id = 0xD501; d.name = "vibeDS Test Pad";
     d.button_mask = (1u << SDL_CONTROLLER_BUTTON_MAX) - 1; d.axis_mask = 0x3F;
     const int before = SDL_NumJoysticks(), ix = SDL_JoystickAttachVirtualEx(&d);
     if (ix < 0) { std::printf("SDL virtual joystick NOT AVAILABLE: %s\n", SDL_GetError()); g_bad++; return; }

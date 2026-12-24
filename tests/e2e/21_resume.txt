@@ -1,3 +1,4 @@
+# needs 20_states
 # Relaunch with the data folder of 20_states: the states are listed and the session saved on exit resumes.
 size 1280 800
 wait 300

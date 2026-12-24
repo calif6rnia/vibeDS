@@ -172,6 +172,20 @@ clickitem ctl_disp_onscreen_pad
 wait 20
 expect Cfg.disp_onscreen_pad === probe
 eval Cfg.disp_layout = 0
+# the profile of Wild World offers three choices, without a profile it is a switch
+expect showItem("ctl_disp_pip_auto")
+wait 40
+clickitem ctl_disp_pip_auto_on
+wait 20
+expect CfgStore.chosen("disp_pip") && Cfg.disp_pip === true
+clickitem ctl_disp_pip_auto_off
+wait 20
+expect CfgStore.chosen("disp_pip") && Cfg.disp_pip === false
+clickitem ctl_disp_pip_auto_auto
+wait 20
+expect !CfgStore.chosen("disp_pip")
+eval Profiles.enabled = false
+wait 300
 expect showItem("ctl_disp_pip")
 wait 40
 eval probe = Cfg.disp_pip
@@ -181,8 +195,10 @@ expect Cfg.disp_pip === !probe
 clickitem ctl_disp_pip
 wait 20
 expect Cfg.disp_pip === probe
+eval Profiles.enabled = true
+wait 300
 eval Cfg.disp_layout = 0
-eval Cfg.disp_pip = true
+eval CfgStore.choose("disp_pip", true)
 wait 60
 expect showItem("ctl_disp_pip_size")
 wait 40

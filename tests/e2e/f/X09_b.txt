@@ -28,7 +28,7 @@ shot OUT/live8_main.png
 eval Cfg.gfx_msaa = 0
 wait 700
 shot OUT/live0_main.png
-eval Cfg.disp_pip = true; Cfg.disp_pip_size = 0.34; Cfg.disp_pip_opacity = 1; Cfg.disp_main = 1
+eval CfgStore.choose("disp_pip", true); Cfg.disp_pip_size = 0.34; Cfg.disp_pip_opacity = 1; Cfg.disp_main = 1
 wait 500
 expect !Layout.mainIsBottom && Layout.hasSecond
 eval probe = Layout.secondRect

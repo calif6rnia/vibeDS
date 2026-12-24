@@ -1,6 +1,6 @@
 # Every DLL of the package must have the licence text of its MSYS2 package (made fresh by tools/licenses.sh), NOTICES must name each, the README must name each package CMake needs, and the notices sheet must show text.
 import sys, os, re, subprocess, pathlib, glob, shutil
-out,pkg=sys.argv[1:3]; root=pathlib.Path(__file__).resolve().parents[4]; duo=root/'duolume'; bad=0
+out,pkg=sys.argv[1:3]; root=pathlib.Path(__file__).resolve().parents[4]; duo=root/'vibeDS'; bad=0
 def ck(ok,t):
     global bad; bad|=not ok; print('PASS' if ok else 'FAIL',t)
 bash=os.environ.get('BASH_EXE') or 'C:/Program Files/Git/bin/bash.exe'; L=pathlib.Path(out)/'licenses'; shutil.rmtree(L,ignore_errors=True)

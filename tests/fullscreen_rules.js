@@ -1,4 +1,4 @@
-// node duolume/tests/fullscreen_rules.js : checks qml/fullscreen.js against a model of a Windows window, over every order of 7 events.
+// node vibeDS/tests/fullscreen_rules.js : checks qml/fullscreen.js against a model of a Windows window, over every order of 7 events.
 const fs = require("fs"), path = require("path")
 const F = new Function(fs.readFileSync(path.join(__dirname, "../qml/fullscreen.js"), "utf8").replace(".pragma library", "") + "; return {request, setting, escape, Windowed, Minimized, Maximized, Full}")()
 let bad = 0, runs = 0; const fail = (m, h) => { if (bad++ < 5) console.log("FAIL", m, h.join(" ")) }

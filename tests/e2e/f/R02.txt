@@ -1,5 +1,7 @@
 # R02: three frames reached by straight play, backward seek, forward seek, frame steps, an interrupted burst of seeks, a seek during playback and a reopened clip must have the same state (and the same picture, R02.check.py).
 # limit 170
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

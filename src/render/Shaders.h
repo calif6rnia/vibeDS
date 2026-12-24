@@ -134,6 +134,8 @@ void main(){
 #endif
 })";
 // Final composite of one physical screen at output resolution. Output row 0 = top.
+// LAYERS 1: only filters the two 2D layers of a screen, into two pictures of the size of the output; they are kept as long as the layers do not change.
+// LAYERS 2: puts the screen together from them. LAYERS 0: both in one go (filters that cost next to nothing).
 static const char* kCompFS = R"(
 in vec2 vP; out vec4 o;
 layout(binding=0) uniform sampler2D tAbove; layout(binding=1) uniform sampler2D tBelow; layout(binding=2) uniform sampler2D tScene; layout(binding=3) uniform sampler2D tSide; layout(binding=4) uniform sampler2D tComp; layout(binding=5) uniform usampler2D tAttr; layout(binding=6) uniform sampler2D tEdge; uniform float uSoft; // tEdge: 1 beside an outline
@@ -183,7 +185,9 @@ vec4 fitted(sampler2D t, vec2 q){
   return mix(sum[y]/n[y],a,clamp(0.5+0.42*(n[x]-n[y])/(n[x]+n[y])*max(uScale,1.0),0.0,1.0));
 }
 vec4 layer(sampler2D t, vec2 q){          // q in DS pixels, top-left origin
+#if LAYERS!=2
   if(uFilter==2) return fitted(t,q);
+#endif
   vec2 g=q-0.5, b=floor(g), f=g-b;
   if(uFilter==0) f=clamp((f-0.5)*max(uScale,1.0)+0.5,0,1);   // nearest with one output pixel of coverage at texel borders
   return mix(mix(px(t,ivec2(b)),px(t,ivec2(b)+ivec2(1,0)),f.x),mix(px(t,ivec2(b)+ivec2(0,1)),px(t,ivec2(b)+ivec2(1,1)),f.x),f.y);
@@ -204,10 +208,18 @@ vec4 scene(vec2 uv){
   float r=float(textureSize(tScene,0).y)/uOut.y; vec2 d=clamp((r-0.15)/0.7,0.4,1.0)/uOut; const float O[4]=float[4](-1.11,-0.37,0.37,1.11),W[4]=float[4](0.125,0.375,0.375,0.125);
   vec4 a=vec4(0); for(int j=0;j<4;j++) for(int i=0;i<4;i++){ vec4 c=textureLod(tScene,uv+d*vec2(O[i],O[j]),0); a+=vec4(c.rgb*c.a,c.a)*(W[i]*W[j]); } a.rgb=a.a>0.0005?a.rgb/a.a:s.rgb; return mix(s,a,m);
 }
+#if LAYERS==1
+layout(location=1) out vec4 oB;
+#elif LAYERS==2
+#define layer(t,q) texelFetch(t,ivec2(gl_FragCoord.xy),0)
+#endif
 void main(){
   vec2 p=vec2(vP.x,(vP.y-uTop)/(1.0-uTop)); float cx=(p.x-0.5)*uWide+0.5; vec2 q=vec2(cx*256.0,p.y*192.0); bool side=cx<0.0||cx>1.0;
-  if(uHas3D==0){ o=vec4(side?vec3(0):layer(tAbove,q).rgb,1); return; }
   float mxp=q.x<0.0?-q.x:(q.x>256.0?512.0-q.x:q.x); mxp=clamp(mxp,0.0,256.0);
+#if LAYERS==1
+  o=side?vec4(0):layer(tAbove,q); oB=uHas3D==0?vec4(0):layer(tBelow,vec2(mxp,q.y));
+#else
+  if(uHas3D==0){ o=vec4(side?vec3(0):layer(tAbove,q).rgb,1); return; }
   vec3 col=layer(tBelow,vec2(mxp,q.y)).rgb;
   vec2 suv=vec2(p.x+uScroll/(256.0*uWide),1.0-vP.y);
   if(p.y<0.0){                            // joined upper screen: its last line lies on the first line of this one, 3D objects reach into it
@@ -220,6 +232,7 @@ void main(){
   if(uComp==1){ vec2 d=(p-uCompRect.xy)/uCompRect.zw; if(all(greaterThanEqual(d,vec2(0)))&&all(lessThanEqual(d,vec2(1)))&&(uCompSky==0||sky>0.0)){ vec4 c=texture(tComp,d); col=mix(col,c.rgb,uCompSky==0?c.a:c.a*sky); } }
   if(uHideUi==0){ vec4 a=side?texture(tSide,vec2(0.5,p.y)):layer(tAbove,q); col=clamp(a.rgb+a.a*col,0,1); }
   o=vec4(col,1);
+#endif
 })";
 static const char* kSprVS = R"(
 layout(location=0) in vec4 aR; layout(location=1) in vec4 aT; layout(location=2) in vec4 aC; uniform float uWide; out vec2 vT; out vec4 vC;

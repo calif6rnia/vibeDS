@@ -1,4 +1,4 @@
-// melonDS platform layer for Duolume. File, thread and synchronisation wrappers follow melonDS's own Qt frontend
+// melonDS platform layer for vibeDS. File, thread and synchronisation wrappers follow melonDS's own Qt frontend
 // (src/frontend/qt_sdl/Platform.cpp, Copyright 2016-2026 melonDS team, GPLv3 or later).
 #include <cstdarg>
 #include <cstdio>
@@ -127,7 +127,7 @@ std::string GetLocalFilePath(const std::string& filename)
     }
     else
     {
-        fullpath = QDir::tempPath() + "/duolume/" + qpath;
+        fullpath = QDir::tempPath() + "/vibeDS/" + qpath;
     }
 
     return fullpath.toStdString();

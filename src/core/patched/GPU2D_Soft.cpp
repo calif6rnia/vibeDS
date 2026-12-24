@@ -24,7 +24,7 @@
 #include "core/CaptureHooks.h"
 #include <algorithm>
 
-// Duolume layered output. BGOBJLine uses 6 bits per 8-bit channel, so bit 6 of the red byte is free: DrawBG_3D sets it on the
+// vibeDS layered output. BGOBJLine uses 6 bits per 8-bit channel, so bit 6 of the red byte is free: DrawBG_3D sets it on the
 // slot that lies directly above "whatever is under the 3D layer" and DrawPixel pushes it down with the pixel.
 static constexpr melonDS::u32 kCap3D = 0x40;
 #define CAP_ACTIVE() (GPU2D.Num == 0 ? CapFind(GPU) : nullptr)

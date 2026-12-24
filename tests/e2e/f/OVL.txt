@@ -14,7 +14,7 @@ eval App.menuOpen = false
 # probe.hit(rect): names of the on-screen buttons that a rect overlaps; probe.of(name): window rect of an item
 eval probe = { of: function (n) { var i = findItem(n); if (!i) return null; var p = i.mapToItem(null, 0, 0); return Qt.rect(p.x, p.y, i.width, i.height) }, cut: function (a, b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height }, hit: function (r) { var out = [], n = 0; (function walk(i) { if (!i.visible) return; if (i.act !== undefined || i.objectName === "btn_menu") { var p = i.mapToItem(null, 0, 0); ++n; if (probe.cut(r, Qt.rect(p.x, p.y, i.width, i.height))) out.push(i.act || "menu") } for (var c = 0; c < i.children.length; ++c) walk(i.children[c]) })(pad); return n === 13 ? out.join() : "found " + n + " buttons" } }
 # ---- the inset in its default place leaves the arrow button of Wild World (1026..1116, 0..60) alone
-eval Cfg.disp_pip = true
+eval CfgStore.choose("disp_pip", true)
 wait 700
 log "inset " + Layout.secondRect + " cfg " + [Cfg.disp_pip_x, Cfg.disp_pip_y]
 expect Layout.hasSecond === true && Layout.secondRect.width > 250 && !probe.cut(Layout.secondRect, Qt.rect(1020, 0, 100, 64))
@@ -96,7 +96,7 @@ expect findItem("toast").up === true && probe.of("toast").width > 300 && probe.h
 expect probe.of("paused_pill") !== null && probe.hit(probe.of("paused_pill")) === "" && !probe.cut(probe.of("paused_pill"), Qt.rect(320, 144, 640, 432))
 shot OUT/g_wide_buttons.png
 # the pill avoids an inset that was put in its corner
-eval Cfg.disp_pip = true; Cfg.disp_pip_x = 0; Cfg.disp_pip_y = 1
+eval CfgStore.choose("disp_pip", true); Cfg.disp_pip_x = 0; Cfg.disp_pip_y = 1
 wait 500
 expect Layout.hasSecond && !probe.cut(probe.of("paused_pill"), Layout.secondRect) && probe.hit(probe.of("paused_pill")) === ""
 eval Cfg.disp_pip = false

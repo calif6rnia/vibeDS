@@ -10,7 +10,7 @@ eval States.importState("file:///STATE/t7.mln")
 wait 400
 eval States.load(0)
 wait 2000
-eval Cfg.gfx_temporal = false; CfgStore.scope = "game"; Cfg.gfx_shadows = false; Cfg.gfx_ao = 0; Cfg.gfx_smooth_amount = 1.0; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.disp_compose = false; Cfg.gfx_scale = 4
+eval Cfg.gfx_temporal = false; CfgStore.scope = "game"; Cfg.gfx_shadows = false; Cfg.gfx_shading = false; Cfg.gfx_ao = 0; Cfg.gfx_smooth_amount = 1.0; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.disp_compose = false; Cfg.gfx_scale = 4
 eval Session.setPaused(true)
 wait 2500
 eval Cfg.gfx_smooth = false

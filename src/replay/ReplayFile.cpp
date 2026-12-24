@@ -105,9 +105,9 @@ bool loadImpl(const QString& path, ReplayClip& clip, QString* err, bool infoOnly
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) return fail(err, "Cannot open the clip: " + f.errorString());
     char head[12];
-    if (f.read(head, 12) != 12 || memcmp(head, kMagic, 8) != 0) return fail(err, "This is not a Duolume clip.");
+    if (f.read(head, 12) != 12 || memcmp(head, kMagic, 8) != 0) return fail(err, "This is not a vibeDS clip.");
     quint32 ver = qFromLittleEndian<quint32>(head + 8);
-    if (ver == 0 || ver > kVersion) return fail(err, QString("This clip was made by a newer version of Duolume (format %1).").arg(ver));
+    if (ver == 0 || ver > kVersion) return fail(err, QString("This clip was made by a newer version of vibeDS (format %1).").arg(ver));
     ReplayClip c; bool gotHead = false, gotState = false, gotInputs = false, gotEnd = false, gotMics = false; QByteArray inputs, mics;
     while (!f.atEnd()) {
         char h[16];

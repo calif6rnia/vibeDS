@@ -1,7 +1,7 @@
 # Test report, third round, 23 December 2026
 - PC: Ryzen 5 7600, 31 GB RAM, GeForce RTX 4070, Windows 11 Pro 26300. In use by its owner during the tests, CPU often at 100 %.
 - Games: Animal Crossing: Wild World (USA, rev 0, copy) and homebrew programs. No other commercial game.
-- Package tested: `release/next-build/Duolume`, linked 22:13, program SHA-256 starts 676c4b3ae7db7308.
+- Package tested: `release/next-build/vibeDS`, linked 22:13, program SHA-256 starts 676c4b3ae7db7308.
 - Windows Defender flagged the second-round build (Trojan:Win32/Bearfoos.A!ml, a machine learning guess). The owner approved an exception for this one program file, and the tests ran with it.
 
 ## Result

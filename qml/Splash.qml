@@ -7,7 +7,7 @@ Rectangle {
     color: Theme.bg
     Row { anchors.centerIn: parent; spacing: 18
         Logo { id: logo; size: 76; spread: 0 }
-        Txt { id: word; text: "Duolume"; role: "display"; font.pixelSize: 46; font.letterSpacing: -1.2; opacity: 0; anchors.verticalCenter: parent.verticalCenter }
+        Txt { id: word; text: "vibeDS"; role: "display"; font.pixelSize: 46; font.letterSpacing: -1.2; opacity: 0; anchors.verticalCenter: parent.verticalCenter }
     }
     SequentialAnimation {
         running: root.visible

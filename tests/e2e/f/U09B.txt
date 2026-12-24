@@ -105,6 +105,49 @@ eval probe = Cfg.gfx_sun_elevation
 clickitem ctl_gfx_sun_elevation
 wait 20
 expect Cfg.gfx_sun_elevation !== probe
+expect showItem("ctl_gfx_shading")
+wait 40
+eval probe = Cfg.gfx_shading
+clickitem ctl_gfx_shading
+wait 20
+expect Cfg.gfx_shading === !probe
+clickitem ctl_gfx_shading
+wait 20
+expect Cfg.gfx_shading === probe
+expect showItem("ctl_gfx_shading_strength")
+wait 40
+eval probe = Cfg.gfx_shading_strength
+eval findItem("ctl_gfx_shading_strength").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_shading_strength !== probe
+eval probe = Cfg.gfx_shading_strength
+clickitem ctl_gfx_shading_strength
+wait 20
+expect Cfg.gfx_shading_strength !== probe
+expect showItem("ctl_gfx_sun_auto")
+wait 40
+eval probe = Cfg.gfx_sun_auto
+clickitem ctl_gfx_sun_auto
+wait 20
+expect Cfg.gfx_sun_auto === !probe
+clickitem ctl_gfx_sun_auto
+wait 20
+expect Cfg.gfx_sun_auto === probe
+expect showItem("ctl_gfx_rt")
+wait 40
+clickitem ctl_gfx_rt_1
+wait 20
+expect Cfg.gfx_rt === 1
+clickitem ctl_gfx_rt_2
+wait 20
+expect Cfg.gfx_rt === 2
+clickitem ctl_gfx_rt_3
+wait 20
+expect Cfg.gfx_rt === 3
+clickitem ctl_gfx_rt_0
+wait 20
+expect Cfg.gfx_rt === 0
 expect showItem("ctl_gfx_rim")
 wait 40
 eval probe = Cfg.gfx_rim
@@ -226,6 +269,7 @@ expect Cfg.gfx_texscale === 4
 clickitem ctl_gfx_texscale_1
 wait 20
 expect Cfg.gfx_texscale === 1
+eval Cfg.gfx_scale = 4
 expect showItem("ctl_gfx_scale")
 wait 40
 eval probe = Cfg.gfx_scale
@@ -254,6 +298,15 @@ expect Cfg.gfx_msaa === 8
 clickitem ctl_gfx_msaa_0
 wait 20
 expect Cfg.gfx_msaa === 0
+expect showItem("ctl_disp_lowdelay")
+wait 40
+eval probe = Cfg.disp_lowdelay
+clickitem ctl_disp_lowdelay
+wait 20
+expect Cfg.disp_lowdelay === !probe
+clickitem ctl_disp_lowdelay
+wait 20
+expect Cfg.disp_lowdelay === probe
 expect showItem("ctl_gfx_interp")
 wait 40
 eval probe = Cfg.gfx_interp

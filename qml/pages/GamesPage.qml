@@ -20,7 +20,7 @@ Item {
             anchors.centerIn: parent; width: Math.min(460, parent.width); spacing: 14
             Logo { size: 84; anchors.horizontalCenter: parent.horizontalCenter }
             Txt { text: "Add your first game"; role: "display"; font.pixelSize: 28; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
-            Txt { text: "Drop a .nds file anywhere in this window, or choose one. Duolume reads your files where they are and keeps saves in its own folder."; tone: "2"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+            Txt { text: "Drop a .nds file anywhere in this window, or choose one. vibeDS reads your files where they are and keeps saves in its own folder."; tone: "2"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; lineHeight: 1.2 }
             Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 10; topPadding: 8
                 GlassButton { objectName: "btn_import_empty"; kind: "primary"; icon: "plus"; text: "Add a game"; implicitHeight: 42; navPreferred: true; onClicked: Ui.shell.importRom() }
                 GlassButton { objectName: "btn_folder_empty"; icon: "folder"; text: "Add a folder"; implicitHeight: 42; onClicked: Ui.shell.importFolder() } }

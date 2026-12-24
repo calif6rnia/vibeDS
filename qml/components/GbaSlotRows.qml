@@ -31,7 +31,7 @@ Column {
     }
     SettingRow {
         visible: root.game; title: "Save of the GBA game"
-        desc: (root.c.hasSave ? "Kept in Duolume's own folder" : root.c.saveText ? "No save yet" : "This file does not say how it saves. Import a save if you have one.") + (root.c.saveText ? "  \u00b7  " + root.c.saveText : "")
+        desc: (root.c.hasSave ? "Kept in vibeDS's own folder" : root.c.saveText ? "No save yet" : "This file does not say how it saves. Import a save if you have one.") + (root.c.saveText ? "  \u00b7  " + root.c.saveText : "")
         GlassButton { objectName: "btn_gba_save"; icon: "save"; text: "Import save"; onClicked: saveDialog.open() }
     }
     SettingRow {

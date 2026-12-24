@@ -21,7 +21,7 @@ M=dict(E03='E03|touch',D03='D03|touch',D04='D04|touch',D05='D05|pip',P01='P01|ga
  P08='P08|#gfx_replacements',P10='U11',P11='gate',P12='#disp_compose',P13='P13|#gfx_vertex_ao',P17='P17|#gfx_billboards',P18='gate P02',R02='clipsB',R03='record',R04='clipsB',R05='camera',R06='camera',R07='clipsA',R08='clipsA',U03='U03|vis0 vis1',U05='gate',U07='U07|vis0 vis1',U08='U08|vis0 vis1',U09='U09|ctlA ctlB',X01='gate')
 M.update({k:k for k in 'E09 E10 D06 D09 D14 G02 G05 G20 P10 P14 R06 R07 R08 U07 U08'.split()}); M.update(R03='clipsB',R05='clipsA',P11='E08',U09='U09A U09B U09C',D05='D05',E08='E08')   # third round: own scripts
 M.update(RT='RT RTV')   # fourth round
-ids=[l.split('\t')[0] for l in open(R+'/duolume/docs/features.tsv',encoding='utf-8') if l.strip()]
+ids=[l.split('\t')[0] for l in open(R+'/vibeDS/docs/features.tsv',encoding='utf-8') if l.strip()]
 S={}
 for i in ids:
     best=None
@@ -32,5 +32,5 @@ for i in ids:
 bad=[k for k,q in mx.items() if q[4]!='ok']; S['G21']=(['ok' if not bad else 'part',f'{len(mx)-len(bad)} of {len(mx)} settings change the picture and return it with every pixel equal; '+str(sum(q[4]=='NOT REVERSIBLE' and q[3].endswith('/1') for q in mx.values()))+' more return within one colour step of 255'+(': not '+', '.join(bad) if bad else '')]) if mx else ['unv','no pictures']
 try: S.update(json.load(open(R+'/build_logs/verdicts.json',encoding='utf-8')))   # corrections by the judges and by hand
 except OSError: pass
-json.dump(S,open(R+'/duolume/docs/status.json','w',encoding='utf-8'),indent=0) if '--write' in sys.argv else None
+json.dump(S,open(R+'/vibeDS/docs/status.json','w',encoding='utf-8'),indent=0) if '--write' in sys.argv else None
 for s in ('ok','part','fail','unv'): print(s,sum(v[0]==s for v in S.values()),*[k for k,v in S.items() if v[0]==s])

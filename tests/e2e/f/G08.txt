@@ -31,7 +31,7 @@ shot OUT/town_low.png
 eval Cfg.gfx_ao_strength = 1
 wait 350
 shot OUT/town_high.png
-eval Cfg.gfx_ao_strength = 0.42; Cfg.gfx_ao = 1
+eval Cfg.gfx_ao_strength = 0.7; Cfg.gfx_ao = 1
 wait 350
 shot OUT/town_ssao.png
 eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = true
@@ -72,7 +72,7 @@ shot OUT/a_low.png
 eval Cfg.gfx_ao_strength = 1
 wait 350
 shot OUT/a_high.png
-eval Cfg.gfx_ao_strength = 0.42; Cfg.gfx_ao = 1
+eval Cfg.gfx_ao_strength = 0.7; Cfg.gfx_ao = 1
 wait 350
 shot OUT/a_ssao.png
 eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = true

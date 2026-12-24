@@ -16,7 +16,7 @@ for n in ('town', 'a'):
     check(abs(st['both'][0]) <= 10, f'{n}: both together within 10% ({st["both"][0]:+.2f}%)')
     check(st['zero'][3] < .15, f'{n}: strength 0 changes nothing ({st["zero"][3]:.3f})')
     check(st['mxao'][2] > 6 and st['mxao'][1] > 3, f'{n}: MXAO is visible in creases')
-    check(st['high'][3] > st['mxao'][3]*1.25 > st['low'][3]*1.25*1.25, f'{n}: strength slider 0.2 / 0.42 / 1 grows: {st["low"][3]:.2f} / {st["mxao"][3]:.2f} / {st["high"][3]:.2f}')
+    check(st['high'][3] > st['mxao'][3]*1.25 > st['low'][3]*1.25*1.25, f'{n}: strength slider 0.2 / 0.7 / 1 grows: {st["low"][3]:.2f} / {st["mxao"][3]:.2f} / {st["high"][3]:.2f}')
     if n == 'town': check(st['dist'][1] > 3 and st['dist'][2] > 6, 'town: distance occlusion is visible')
     check(np.abs(im(n+'_ssao') - im(n+'_mxao')).mean() > .3, f'{n}: SSAO and MXAO are different')
 sys.exit(bad)

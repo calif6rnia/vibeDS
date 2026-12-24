@@ -1,4 +1,4 @@
-"""Renders duolume.ico and PNGs from the vector geometry in duolume-icon.svg. Usage: python make_icon.py"""
+"""Renders vibeds.ico and PNGs from the vector geometry in vibeds-icon.svg. Usage: python make_icon.py"""
 import os
 from PIL import Image, ImageDraw
 here = os.path.dirname(os.path.abspath(__file__))
@@ -21,5 +21,5 @@ def draw(n, S=8):
     return im.resize((n, n), Image.LANCZOS)
 sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 ims = [draw(n) for n in sizes]
-ims[-1].save(os.path.join(here, "duolume.ico"), sizes=[(n, n) for n in sizes], append_images=ims[:-1])
-ims[-1].save(os.path.join(here, "duolume-256.png")); draw(512, 4).save(os.path.join(here, "duolume-512.png"))
+ims[-1].save(os.path.join(here, "vibeds.ico"), sizes=[(n, n) for n in sizes], append_images=ims[:-1])
+ims[-1].save(os.path.join(here, "vibeds-256.png")); draw(512, 4).save(os.path.join(here, "vibeds-512.png"))

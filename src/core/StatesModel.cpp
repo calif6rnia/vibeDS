@@ -60,7 +60,7 @@ bool StatesModel::write(const QString& path, const QString& name, bool quiet) {
     if (!ran || !ok) { if (!quiet) emit notice(ran ? tr("The state could not be created") : tr("Start a game first")); return false; }
     QDir().mkpath(QFileInfo(path).absolutePath());
     if (!put(path, QByteArray::fromRawData((const char*)b.data(), b.size()))) { if (!quiet) emit notice(tr("The state could not be written")); return false; }
-    put(path + ".json", QJsonDocument(QJsonObject{{"name", name}, {"gameCode", s_->gameCode()}, {"title", s_->title()}, {"frame", (double)frame}, {"app", "Duolume"}}).toJson());
+    put(path + ".json", QJsonDocument(QJsonObject{{"name", name}, {"gameCode", s_->gameCode()}, {"title", s_->title()}, {"frame", (double)frame}, {"app", "vibeDS"}}).toJson());
     if (p) picturePng(p, path);
     return true;
 }

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The Duolume mark: two open panes sharing one light at the hinge.
+// The vibeDS mark: two open panes sharing one light at the hinge.
 Item {
     id: root
     property real size: 40

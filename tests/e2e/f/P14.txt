@@ -2,6 +2,8 @@
 # limit 90
 # P14 Connected screens: the sky of the upper screen and the town of the lower one as one widescreen scene (reference video 2:21).
 eval Cfg.snd_mute = true
+# a fixed resolution (Auto picks the same one, but steps down while other programs use the graphics card)
+eval Cfg.gfx_scale = 4
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

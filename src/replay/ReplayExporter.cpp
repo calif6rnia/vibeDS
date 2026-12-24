@@ -52,7 +52,7 @@ QString clock(double s) { int m = int(s) / 60; return QString("%1:%2").arg(m).ar
 }
 QString ReplayExporter::findFfmpeg() {
     QString d = QCoreApplication::applicationDirPath();
-    for (QString p : {d + "/tools/ffmpeg.exe", d + "/ffmpeg.exe", qEnvironmentVariable("DUOLUME_FFMPEG")}) if (!p.isEmpty() && QFileInfo(p).isFile()) return QFileInfo(p).absoluteFilePath();
+    for (QString p : {d + "/tools/ffmpeg.exe", d + "/ffmpeg.exe", qEnvironmentVariable("VIBEDS_FFMPEG")}) if (!p.isEmpty() && QFileInfo(p).isFile()) return QFileInfo(p).absoluteFilePath();
     return {};
 }
 ExportCheck ReplayExporter::probe(const QString& exe, const QString& file) {
@@ -126,8 +126,8 @@ bool ReplayExporter::work(QString* err) {
     const QString exe = findFfmpeg(); if (exe.isEmpty()) return bad("ffmpeg.exe was not found in the tools folder.");
     QFileInfo oi(m_output); if (!QDir().mkpath(oi.absolutePath())) return bad("The folder " + oi.absolutePath() + " cannot be created.");
     // Work next to the target: same volume, so that the last step is a rename
-    for (auto& d : QDir(oi.absolutePath()).entryInfoList({".duolume-export-*"}, QDir::Dirs | QDir::Hidden)) if (d.lastModified().secsTo(QDateTime::currentDateTime()) > 86400) QDir(d.absoluteFilePath()).removeRecursively();   // left by a crash
-    QTemporaryDir tmp(oi.absolutePath() + "/.duolume-export-XXXXXX"); if (!tmp.isValid()) return bad("The folder " + QDir::toNativeSeparators(oi.absolutePath()) + " is not writable.");
+    for (auto& d : QDir(oi.absolutePath()).entryInfoList({".vibeds-export-*"}, QDir::Dirs | QDir::Hidden)) if (d.lastModified().secsTo(QDateTime::currentDateTime()) > 86400) QDir(d.absoluteFilePath()).removeRecursively();   // left by a crash
+    QTemporaryDir tmp(oi.absolutePath() + "/.vibeds-export-XXXXXX"); if (!tmp.isValid()) return bad("The folder " + QDir::toNativeSeparators(oi.absolutePath()) + " is not writable.");
     const double secs = N / clip.fps;
     { QStorageInfo si(oi.absolutePath()); double need = 60e6 + secs * (double(W) * H * m_opt.fps * 0.2 / 8 * 2 + 400000); if (si.isValid() && double(si.bytesAvailable()) < need) return bad(QString("Not enough free disk space (about %1 MB needed).").arg(need / 1e6, 0, 'f', 0)); }
 
@@ -177,6 +177,7 @@ bool ReplayExporter::work(QString* err) {
         ff.drain(); return ok && ff.p.state() == QProcess::Running;
     };
     QElapsedTimer t; t.start(); qint64 lastUi = -1000; bool plain = false;
+    uint64_t flatFrame = ~0ull; int flatRun = 0;
     for (int j = 0; j < M; j++) {
         if (m_cancel) return false;
         double T = std::min(double(N), (j + 1.0) / m_opt.fps * clip.fps);                                             // emulated time at output frame j
@@ -185,7 +186,7 @@ bool ReplayExporter::work(QString* err) {
         LayoutInput in; in.width = W; in.height = H; in.has3DTop = cur->top.has3D; in.has3DBottom = cur->bottom.has3D;
         if (!m_opt.ui) s.disp_main = in.has3DBottom || !in.has3DTop ? 0 : 1;
         in.skyAbove = s.disp_join > 0 && prof && prof->showsSkyAbove(*cur);
-        if (s.disp_pip_auto && prof) if (const int y = prof->plainSky(*cur); y >= 0) plain = y == 1;
+        if (s.disp_pip_auto && prof) { const int y = prof->plainSky(*cur); if (cur->frame != flatFrame) { flatFrame = cur->frame; flatRun = y < 0 ? flatRun + 1 : 0; } if (y >= 0) plain = y == 1; else if (flatRun >= 50) plain = true; }
         in.plainSky = plain;
         LayoutResult L = computeLayout(s, in);
         SceneRenderer::Request r; r.prev = prev; r.cur = cur; r.t = float(std::max(1e-3, phase)); r.s = &s; r.cam = CameraTrack::eval(clip.camera, std::max(0.0, T - 1)); r.hideUi = !m_opt.ui; r.profile = prof;
