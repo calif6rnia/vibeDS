@@ -22,7 +22,7 @@ FrameAnimation {
     function record(name, control, i, k) { subject = root.findItem(control); shots = []; film = name; return begin(i, k) }
     function save(dir) { stop(); var n = 0; for (var k = 0; k < shots.length; ++k) if (shots[k] && shots[k].saveToFile(dir + "/film_" + film + "_" + (k < 10 ? "0" : "") + k + ".png")) ++n; film = ""; shots = []; return n }
     // The panel of the licence sheet, open or not
-    function sheet() { var s = find(Nav.root, function (i) { return i.sheetWidth === 680 }); return s ? s.children[1] : null }
+    function sheet() { var s = find(root.contentItem, function (i) { return i.sheetWidth === 680 }); return s ? s.children[1] : null }
     // moves = frames with a value strictly between start and end or past it; over = largest distance past the end; settle = ms until it stays within 0.5 % of the end
     function result() {
         stop(); var o = {}

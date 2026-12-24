@@ -75,7 +75,8 @@ eval openTab("graphics")
 wait 700
 expect showItem("ctl_gfx_scale")
 wait 200
-clickitem ctl_gfx_scale_6
+# the slider itself is tested by U09 and D14
+eval Cfg.gfx_scale = 6
 wait 300
 expect Cfg.gfx_scale === 6
 shot OUT/page.png

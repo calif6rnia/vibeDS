@@ -9,7 +9,8 @@ h,w,_=W.shape; x=(w-h*4//3)//2
 # the paused 16:9 frame contains the 4:3 frame unchanged; its sides hold picture that 4:3 does not have
 d=np.abs(W-N).max(2); mid=d[:,x+4:w-x-4]
 ck("centre equals the 4:3 picture (share of pixels off by >24)",(mid>24).mean()<.03,round(float((mid>24).mean()),4))
-bars=np.concatenate([N[:,:x-4],N[:,w-x+4:]],1); ck("4:3 has flat dark bars at the sides",bars.max()<16 and bars.reshape(-1,3).std(0).max()<1,(int(bars.max()),round(float(bars.reshape(-1,3).std(0).max()),2)))
+B=N.copy(); B[670:,:110]=B[5,5]   # the Paused label sits here
+bars=np.concatenate([B[:,:x-4],N[:,w-x+4:]],1); ck("4:3 has flat dark bars at the sides",bars.max()<16 and bars.reshape(-1,3).std(0).max()<1,(int(bars.max()),round(float(bars.reshape(-1,3).std(0).max()),2)))
 for n,s in (("left",W[:,:x-4]),("right",W[:,w-x+4:])):
     ck(f"16:9 {n} side is drawn",(s.max(2)>12).mean()>.97 and s.std()>12,(round(float((s.max(2)>12).mean()),3),round(float(s.std()),1)))
 ph=round(w*9/21); y=(h-ph)//2; s=round(w/2-ph*8/9)-4

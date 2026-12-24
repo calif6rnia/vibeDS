@@ -3,27 +3,26 @@ Most important first.
 
 | # | Issue | Effect | Suggested action |
 |---|---|---|---|
-| 1 | **Windows Defender quarantined the new `Duolume.exe` at 21:47:59 on 23 December 2026 as `Trojan:Win32/Bearfoos.A!ml`, a machine learning guess. The program is built from this source and is not signed; no exclusion was added and the file was not restored.** | The new package cannot start on this PC; about 30 tests never ran on it | Report it to Microsoft as a false positive, or sign the program; the owner of the PC decides |
-| 2 | The last 12 control checks of the settings pages (old expectations) were corrected but not run again. | Settings pages counted as partial | Run `70_ui_ctlA`, `70_ui_ctlB`, `70_ui_btn` |
-| 3 | Real full screen: returning to a maximized window came back as a normal window at 21:07. Changed in Main.qml at 22:00 (normal first, then maximized); not tried on a real screen yet. | Window not maximized after full screen | Run E17 without the full screen block in `dev.sh` |
-| 4 | With the PC at 100 % CPU the 1080p picture reached 58 fps in town and 50 while walking, with hitches. Emulation speed stayed at 0.998. | Less smooth under load | `SceneProcessor::build` is the largest CPU part; measure on a quiet PC |
-| 5 | Villagers in Wild World are created and removed by the game itself about 16 units left or right of the player. The profile leaves this alone because it is game logic, not drawing. Trees, items and buildings are drawn to 34 units and beyond. | A villager could appear near a 16:9 edge | Check whether the spawn window at 0x022261CE and 0x022262C8 can be widened safely |
-| 6 | Clips recorded before the divider-register fix fail the exactness check. | Old clips can differ by a few bytes | Record again |
-| 7 | The 252 item limit of the Wild World draw loop is removed. An artificial town with a tree on every free tile runs at 15 instead of 20 game pictures per second. | None in a town with a flower on every free tile (still 20) | None needed |
-| 8 | Only a simulated controller was tested. | Real pads and rumble unconfirmed | Test with an Xbox and a PlayStation controller |
-| 9 | Nobody has listened to the sound. Sample counts, gaps and drift were measured only. | Unknown audible faults | Listen for 10 minutes on speakers |
-| 10 | Compatibility was tested with Wild World (USA) and small homebrew programs only. | Other games may show unexercised paths: fog, toon, shadow polygons, dual 3D | Test 10 more games |
-| 11 | Ambient occlusion darkens indoor scenes strongly (taxi interior). | Dark interiors | Scale the effect with room size |
-| 12 | Wireless, DS camera and the GBA slot do nothing. (The microphone works: blow key, WAV file, PC microphone.) | Games that need them | Add the melonDS frontends for them |
-| 13 | Stock melonDS states omit the divider registers and key state. | States made elsewhere can differ by a few bytes after loading | Report upstream |
-| 14 | Two launches took 22-30 s while the PC was busy; cause unknown. | Slow start | Time relaunches on a quiet PC |
-| 15 | `tests/test_render_profile.cpp` does not compile. The app does not use it. | One module test missing | Repair the last edit |
-| 16 | The fix for edge smoothing "Off" at launch is in the build but was not tested. | 3D scene could be missing with that setting | Launch with it saved as Off |
-| 17 | Item icons without a larger picture in the ROM are still enlarged from 16x16. | Some icons look stepped | Render them from the 3D item models |
-| 18 | Remastered video export ran at 1 to 7 fps while the PC was busy. | Slow export | Profile on a quiet PC |
-| 19 | Snow-covered trees were brightened; winter was tested on a development build only, daytime, palms and blossom trees never in game. | Unseen variants | Test at other dates |
-| 20 | Eight settings return to the earlier picture within one colour step of 255 instead of exactly. | Not visible | None needed |
-| 21 | Found by the picture review: the "Paused" pill sits over the character, messages can cover the on-screen Start and Select buttons, the inset covers the game's top right button in its default place, and the floating toolbar covers the top edge of the game picture. | Overlaps | Move the pill, messages, inset and toolbar |
-| 22 | Found by the picture review: with solid billboards off, the fruit on one tree disappears instead of turning flat. | Wrong picture with that setting | Check the billboard path together with replacement trees |
-| 23 | Found by the picture review: bloom also brightens the clock panel. A camera perspective change stretches a few leaves near the top edge. | Cosmetic | Exclude 2D layers from bloom; clip leaf cards near the camera |
-| 24 | Found by the picture review: the library card says "Not played yet" after a session, imported states have no thumbnail, and selected but disabled buttons on the Clips page are hard to read. | Cosmetic | Fix in the library, states and clips pages |
+| 1 | Windows Defender flagged the second-round build as `Trojan:Win32/Bearfoos.A!ml`, a machine learning guess. The program is new and not signed. | A copy or a download may be blocked on any PC | Sign releases; report the file to Microsoft as a false positive |
+| 2 | The GBA slot does nothing. Local wireless, internet play and the DS camera do nothing. | Games that need them | `GBACart::ParseROM` and `LoadAddon` exist in the core; the frontend part is missing |
+| 3 | Real full screen was not tried after the fix for returning to a maximized window. | Unconfirmed | Press full screen from a maximized window and back |
+| 4 | With the PC at 100 % CPU the 1080p picture fell to 58 fps in town and 50 walking, with hitches. On a quieter PC it reached 151 and 122. | Less smooth under load | Reduce loading work on the interface thread |
+| 5 | A strong perspective setting still draws the leaves at the top of the nearest tree as spikes. | Wrong look with that setting | Discard edge-on leaf pixels in the scene shader |
+| 6 | Replacement trees in winter are up to 28 % brighter than the originals; summer colours miss the test limit slightly. Palms were never seen in game. | Trees look a little different | Tune `TreeGen.cpp` |
+| 7 | Joining both screens is off by default and was tested with a clear night sky only. The sky's extra width is a mirrored continuation. | Day, clouds and rain unseen | Test with other save states |
+| 8 | Wild World hides the second screen by default. | Upper screen not visible in the taxi and menus | Turn on the second screen or the joined view on the Display page |
+| 9 | Damaged game files are refused on import, but starting one directly shows the message and still opens a blank game. | Confusing | Refuse it in `launch()` too |
+| 10 | The microphone was tested with generated noise and a WAV file only, never with a real microphone or a commercial game. | Unconfirmed | Try a game that uses it |
+| 11 | Only a simulated controller was tested, and nobody has listened to the sound. | Unconfirmed | Test by hand |
+| 12 | Compatibility was tested with Wild World (USA) and small homebrew programs only. | Other games may show problems | Test 10 more games |
+| 13 | The Resume slot on the States page shows "No picture". | Cosmetic | `StatesModel` lacks `resumeThumb` |
+| 14 | On a very busy PC, short injected button presses were sometimes missed in tests. | A very short press could be lost under full load | Read the controller on its own thread |
+| 15 | Villagers in Wild World are created and removed by the game about 16 units left or right of the player. | A villager could appear near a 16:9 edge | None: game logic |
+| 16 | Stock melonDS states omit the divider registers and key state. | States made elsewhere can differ by a few bytes after loading | Report upstream |
+| 17 | Ambient occlusion darkens indoor scenes strongly (taxi). | Dark interiors | Scale with room size |
+| 18 | Remastered video export is slower than real time (6 to 14 fps at 720p on a busy PC). | Slow export | Profile on a quiet PC |
+| 19 | `tests/test_render_profile.cpp` does not compile and `tests/build_stock_compat.sh` probably no longer links. The app uses neither. | Module tests missing | Repair |
+| 20 | Opening the menu while the touch screen is still pressed does not lift the pen. | The press can continue until release | Clear the pointer when the menu opens |
+| 21 | With high-resolution icons on, icons without larger artwork (tyre, shirt, bottle, cap) look blockier than with the option off. | Worse icons | Keep the 2D filter for icons without a redrawn version |
+| 22 | In its default place the inset covers the start of the name bubble in the game menu. In the clip player the camera panel covers part of the game. | Overlaps | Move them |
+| 23 | The test of odd window sizes for text (P09) used a wrong size command, so fractional scaling of the redrawn text was not tested. | Unconfirmed | Correct the script |

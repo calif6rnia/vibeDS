@@ -1,31 +1,25 @@
-# Test report, second round
+# Test report, third round, 23 December 2026
 - PC: Ryzen 5 7600, 31 GB RAM, GeForce RTX 4070, Windows 11 Pro 26300. In use by its owner during the tests, CPU often at 100 %.
-- Games: Animal Crossing: Wild World (USA, rev 0, copy) and homebrew test programs built here. No other commercial game.
-- Package tested: built 21:41:33, program SHA-256 starts 3740e348a6fc0b00, run from a fresh folder with a dummy sound device.
-- **Windows Defender quarantined that program at 21:47:59 (Trojan:Win32/Bearfoos.A!ml). Testing stopped there. The file was not restored and no exclusion was added.**
+- Games: Animal Crossing: Wild World (USA, rev 0, copy) and homebrew programs. No other commercial game.
+- Package tested: `release/next-build/Duolume`, linked 22:13, program SHA-256 starts 676c4b3ae7db7308.
+- Windows Defender flagged the second-round build (Trojan:Win32/Bearfoos.A!ml, a machine learning guess). The owner approved an exception for this one program file, and the tests ran with it.
 
 ## Result
-68 of 102 features verified on this package, 22 partial, 12 unverified. FEATURES.md has every row.
-Before the review 80 counted as verified. Four independent reviewers compared the pictures with each claim: 13 were lowered to partial and one (U03) was raised.
+**97 of 102 features verified, 4 partial (E03, E05, P15, P16), 1 not tested (E17, full screen).** FEATURES.md has every row. The microphone (not one of the 102) also works with generated noise and a WAV file.
 
-## Passed on this package
-Failures are 0 in every run listed.
-- Game start and relaunch 20, controller 27, key settings 18, touch 25, library 15, save 10, states 12
-- Recording 5, replay 21, camera 13, picture in picture 10
-- D01 D02 D10 D19 G03 G04 G22 P02 P03 P04 P05 P06 P07 P15 U06 U10 U11 U12
-- Interpolation on, off and switched: byte-identical states
-- Graphics table: 53 settings. 44 return with every pixel equal, 8 within one colour step of 255, 1 (icons) has no effect on the map page and was shown in the inventory instead (P15)
-- ROM and melonDS source hashes equal before and after
+## How it was tested
+Every feature script ran on the package (about 95 jobs). Three independent reviewers then compared scripts, logs and pictures with the claims of the 31 features that were open or most changed.
+- E01 speed: replay 1.006, 40 s of play within 1 %. E02 sound: passed with the real sound device, muted. Both ran late, when the PC was less busy.
+- X03: 1920x1080, 151 fps in town, 122 walking; the slowest 1 % at 69 and 23 fps. Earlier runs at 100 % CPU: 58 and 50.
+- Graphics table: 53 settings; 46 return with every pixel equal, 6 within one colour step of 255, and the icon setting was shown in the inventory instead.
+- Interpolation on, off and switched gives byte-identical states. The ROM and the melonDS source are unchanged.
 
-## Failed or incomplete on this package
-- Settings controls: 104 of 112, 128 of 131 and 53 of 54 checks. The 12 failures were judged to be outdated test expectations; they were corrected but not run again.
-- Picture tours: the light one took every picture but hit its time limit; the dark one stopped before four pages at 1920.
+## Tests that failed first and were changed or repeated
+- The second screen, the Paused label and the toolbar moved on purpose in this round. `touch`, `layouts`, E03, D02, D03, G22, R09 and U03 expected the old places and were corrected.
+- R01 read the button bits the wrong way round. G01 clicked a control that is now a slider; the value is now set by script. G08 looked at a scene on the hidden second screen. U04 looked for the dialog in a second copy of the interface.
+- `touch`, `pip`, D14, D19 and P14 failed at least once under full CPU load and passed when repeated. Short controller presses can be lost while the interface is blocked.
+- R08 still reports a failure at 60 fps because it counts the sound encoder's padding; a reviewer read equal track lengths from the file, so the feature counts as verified.
+- G21 still reports a failure for the icon setting, which cannot change the map page it uses.
 
-## Never ran on this package (blocked)
-Speed and sound over time (E01, E02), full screen (E17), D18, interpolation in export (G02), rewind (R01), export (R07, R08, R09), start screen, layered glass and motion (U01, U02, U04). Some passed on development builds; those runs do not count here.
-
-## Not reached
-Microphone, GBA slot, local wireless, other commercial games.
-
-## Crash fixed in this round
-Opening Wild World crashed at random (about 5 of 14 launches in the 21:38 package). Several threads read one shared table in a way that modified it. After the fix 8 of 8 launches passed and no crash was seen in the package above.
+## Not done
+GBA slot, local wireless, internet play, DS camera. Real microphone, real controller, real full screen, listening to the sound, other commercial games.

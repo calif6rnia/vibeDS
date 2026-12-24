@@ -50,6 +50,8 @@ eval States.importState("file:///STATE/a.mln")
 wait 400
 eval States.load(1)
 wait 1500
+# the taxi scene is on the upper screen
+eval Cfg.disp_main = 1
 eval Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_texscale = 1
 wait 2500
 eval Session.setPaused(true)

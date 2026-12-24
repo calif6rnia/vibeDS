@@ -6,7 +6,8 @@ o=sys.argv[1]; bad=0
 def load(n): return np.asarray(Image.open(f'{o}/{n}.png').convert('RGB')).astype(int)
 for n,x,y in [('single',200,100),('pip',1035,126),('enlarged',438,248),('stacked',440,450),('side',800,280),('touch_first',160,280),
               ('rot90',490,200),('rot180',200,100),('rot270',490,200),('tap',400,300),('resized',700,500)]:
-    a=load(n); m=(a[...,0]>110)&(a[...,0]-a[...,1]>50)&(a[...,0]-a[...,2]>50); m[:66,a.shape[1]//2-170:a.shape[1]//2+170]=False; ys,xs=np.nonzero(m)  # the toolbar has a red record dot
+    a=load(n); m=(a[...,0]>110)&(a[...,0]-a[...,1]>50)&(a[...,0]-a[...,2]>50); m[:66,a.shape[1]//2-170:a.shape[1]//2+170]=False; ys,xs=np.nonzero(m)  # the toolbar has a small red record dot: keep what lies around the median
+    if len(xs): k=(abs(xs-np.median(xs))<110)&(abs(ys-np.median(ys))<110); xs,ys=xs[k],ys[k]
     if len(xs)<60: print(n,'NO BALL',len(xs)); bad=1; continue
     cx,cy=(xs.min()+xs.max())/2,(ys.min()+ys.max())/2; ok=abs(cx-x)<=7 and abs(cy-y)<=7; bad|=not ok
     print(f'{n}: pointer {x},{y} ball {cx:.0f},{cy:.0f}','ok' if ok else 'BAD')

@@ -1,5 +1,6 @@
 # R01: a clip is the starting state plus every input. Every button, the pen and a pause in the middle are recorded; R01.check.py reads the file.
 # limit 200
+# DS key bits are 0 while pressed
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)
@@ -13,28 +14,28 @@ wait 1200
 eval Replay.startRecording()
 waitfor 3000 Replay.recording && Replay.recordSeconds > 0.3
 eval TestPad.set({"buttons":16384})
-waitfor 5000 TestPad.input().keys & 16
+waitfor 5000 !(TestPad.input().keys & 16)
 wait 1000
 eval TestPad.set({"buttons":8192})
-waitfor 5000 TestPad.input().keys & 32
+waitfor 5000 !(TestPad.input().keys & 32)
 wait 800
 eval TestPad.set({"buttons":2048})
-waitfor 5000 TestPad.input().keys & 64
+waitfor 5000 !(TestPad.input().keys & 64)
 wait 300
 eval TestPad.set({"buttons":4096})
-waitfor 5000 TestPad.input().keys & 128
+waitfor 5000 !(TestPad.input().keys & 128)
 wait 300
 eval TestPad.set({"buttons":1})
-waitfor 5000 TestPad.input().keys & 2
+waitfor 5000 !(TestPad.input().keys & 2)
 wait 200
 eval TestPad.set({"buttons":2})
-waitfor 5000 TestPad.input().keys & 1
+waitfor 5000 !(TestPad.input().keys & 1)
 wait 200
 eval TestPad.set({"buttons":512})
-waitfor 5000 TestPad.input().keys & 512
+waitfor 5000 !(TestPad.input().keys & 512)
 wait 200
 eval TestPad.set({"buttons":1024})
-waitfor 5000 TestPad.input().keys & 256
+waitfor 5000 !(TestPad.input().keys & 256)
 wait 200
 eval TestPad.clear()
 wait 200
@@ -55,16 +56,16 @@ wait 200
 release 760 480
 wait 200
 eval TestPad.set({"buttons":4})
-waitfor 5000 TestPad.input().keys > 0 && !(TestPad.input().keys & 1008)
+waitfor 5000 TestPad.input().keys !== 4095 && (TestPad.input().keys & 1008) === 1008
 wait 200
 eval TestPad.set({"buttons":8})
-waitfor 5000 TestPad.input().keys > 0 && !(TestPad.input().keys & 1008)
+waitfor 5000 TestPad.input().keys !== 4095 && (TestPad.input().keys & 1008) === 1008
 wait 200
 eval TestPad.set({"buttons":64})
-waitfor 5000 TestPad.input().keys > 0 && !(TestPad.input().keys & 1008)
+waitfor 5000 TestPad.input().keys !== 4095 && (TestPad.input().keys & 1008) === 1008
 wait 200
 eval TestPad.set({"buttons":16})
-waitfor 5000 TestPad.input().keys > 0 && !(TestPad.input().keys & 1008)
+waitfor 5000 TestPad.input().keys !== 4095 && (TestPad.input().keys & 1008) === 1008
 wait 200
 eval TestPad.clear()
 wait 700

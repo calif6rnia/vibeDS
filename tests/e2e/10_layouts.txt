@@ -12,7 +12,7 @@ eval Cfg.disp_main = 1; Cfg.disp_layout = 0; Cfg.disp_aspect = 1; Cfg.disp_onscr
 wait 250
 log Layout.mainRect + " pip " + Layout.secondRect
 expect Layout.mainRect.width === 1280 && Layout.mainRect.height === 720 && Layout.mainRect.y === 40
-expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.x - 958) <= 1 && Math.abs(Layout.secondRect.y - 11) <= 1
+expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.x - 15) <= 1 && Math.abs(Layout.secondRect.y - 11) <= 1
 shot OUT/10_single_16x9_pip.png
 eval Cfg.disp_aspect = 0
 wait 250

@@ -17,14 +17,14 @@ shot OUT/game.png
 # floating toolbar over the game
 move 600 300
 wait 60
-move 640 330
+move 640 3
 wait 900
 shot OUT/bar_light.png
 eval Cfg.ui_theme = 1
 wait 500
 move 600 300
 wait 60
-move 640 330
+move 640 3
 wait 700
 expect Theme.dark === true
 shot OUT/bar_dark.png

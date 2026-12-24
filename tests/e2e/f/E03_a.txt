@@ -7,6 +7,8 @@ eval App.menuOpen = false
 waitfor 20000 Session.state === "running"
 eval App.menuOpen = false
 wait 4000
+# the clicks below assume the second screen at the top right
+eval Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02
 eval Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_aspect = 1; Cfg.disp_pip = true
 wait 1500
 expect TestPad.input().touching === false

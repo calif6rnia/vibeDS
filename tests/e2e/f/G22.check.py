@@ -13,7 +13,7 @@ for n,j in re.findall(r'= RECT (\w+) (\{"main".*\})\s*$',log,re.M):
     r=json.loads(j); shot=rgb(f'{out}/{n}.png'); H,W=shot.shape[:2]; own=np.full((H,W),-1)   # who covers which pixel
     items=[('main',r['main'],r['mainBottom'])]+([('second',r['second'],not r['mainBottom'])] if r['z'] else [])
     for i,(k,(x,y,w,h),_) in enumerate(items): own[int(y):int(y+h),int(x):int(x+w)]=i
-    seen=np.ones((H,W),bool); seen[H//2-80:H//2+90,W//2-120:W//2+120]=False; own[~seen]=9     # the "Paused" badge of the interface
+    seen=np.ones((H,W),bool); seen[H-48:,:112]=False; seen[H-48:,W-112:]=False; own[~seen]=9     # the "Paused" badge of the interface
     outside=(own<0)&seen; ext=np.abs(shot[outside]-shot[2,2] if own[2,2]<0 else shot[outside]-shot[-2,-2]).max() if outside.any() else 0
     msg=[f'bars uneven by {ext}']; ok=ext==0
     for i,(k,(x,y,w,h),b) in enumerate(items):
