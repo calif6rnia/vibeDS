@@ -100,3 +100,9 @@ U13	brief	Original name, logo and icon	ui	Assets, exe icon
 X01	brief	Portable package runs from a fresh folder	lead	Launch outside the build tree with a clean PATH
 X02	brief	Licences, source, build instructions	lead	Files present; rebuild documented
 X03	brief	Performance measured	lead	Frame rate, frame time, hardware table
+X05	owner	GBA slot: GBA game, Memory Expansion Pak, Rumble Pak	core/ui	Homebrew program reads each accessory; save written back; bad files refused
+LIGHT	trailer	Low sun with long shadows, shading per pixel, day and night light	fx	Each part off and on again on one frozen frame
+EDGES	trailer	Smooth outlines on every surface, automatic 3D resolution	render	Share of smooth crossings measured; no blank picture on a change
+MOTION	owner	Even motion at the refresh rate of the screen	scene/app	Steps of ground, trees and player measured during a walk
+SPEED	owner	Speed at 2560x1440 with the owner's settings	render	Frame rate and evenness, old and new way in one run
+RT	owner	Ray tracing (experimental, off by default)	fx	Each mode changes the picture, stands still, off returns the same picture

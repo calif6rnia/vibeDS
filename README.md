@@ -9,7 +9,7 @@ This repository holds the source only: no games, no BIOS files, no game artwork 
 
 ## Run
 Build it (below) or unzip a packaged `Duolume-win64.zip`, start `Duolume.exe`, drop a `.nds` file on the window. Settings, saves, states, clips and packs go to `user/` next to the program (delete `portable.txt` to use `%APPDATA%/Duolume`).
-Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop), x64, a GPU with OpenGL 4.3.
+Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop), x64, a GPU with OpenGL 4.3 (GeForce, Radeon or Intel; tested on a GeForce RTX 4070 only). On a PC with two graphics chips the faster one is requested. Ray tracing is experimental and off by default; it uses OpenGL compute shaders, so it does not need an RTX card.
 
 ## Build
 0. Folder layout: this repository as `duolume/`, with the melonDS 1.1 source beside it as `melonDS-master/`: `git clone --branch 1.1 --depth 1 https://github.com/melonDS-emu/melonDS melonDS-master`.
