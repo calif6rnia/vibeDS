@@ -1,5 +1,6 @@
 #undef QT_NEEDS_QMAIN
 #define SDL_MAIN_HANDLED
+#include "shared/LoadGl.h"
 #include "frontend/glad/glad.h"
 #include "../render/SceneRenderer.h"
 #include "GameView.h"
@@ -47,7 +48,7 @@ public:
     void quad(GLuint tex,const ScreenPlacement& p,double sx,double sy,bool top,float radius){ if(!tex) return; const float x=p.rect.x()*sx,y=p.rect.y()*sy,w=p.rect.width()*sx,h=p.rect.height()*sy; const bool sw=(p.rotation%180)!=0; glUniform4f(0,x,y,w,h); glUniform1f(2,p.rotation); glUniform2f(3,sw?h:w,sw?w:h); glUniform1f(4,p.opacity); glUniform1f(5,radius); glUniform1i(6,top); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,tex); glDrawArrays(GL_TRIANGLE_STRIP,0,4); }
     void render() override {
         QElapsedTimer cpu; cpu.start();
-        if(!glReady && !failed){ glReady=true; raiseThreadPriority(); if(!gladLoadGLLoader([](const char* n)->void*{ return (void*)QOpenGLContext::currentContext()->getProcAddress(n); })) failed=true; }
+        if(!glReady && !failed){ glReady=true; raiseThreadPriority(); if(!loadGl()) failed=true; }
         GLint fbo=0; glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&fbo); const QSize fs=framebufferObject()->size();
         auto clear=[&]{ glBindFramebuffer(GL_FRAMEBUFFER,fbo); glViewport(0,0,fs.width(),fs.height()); glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_CULL_FACE); glColorMask(1,1,1,1); glClearColor(0,0,0,0); glClear(GL_COLOR_BUFFER_BIT); };
         waitQueue(); PacketPtr a,b,ahead; double ph=1; auto& src=ViewSources::get(); if(!failed&&src.packets) src.packets(a,b,ph,ahead);
@@ -90,7 +91,7 @@ GameView::GameView(QQuickItem* p):QQuickFramebufferObject(p){ setTextureFollowsI
 void GameView::setLayoutObject(Layout* l){ if(l==lay) return; if(lay) lay->disconnect(this); lay=l; if(l) connect(l,&Layout::changed,this,&QQuickItem::update); emit layoutObjectChanged(); update(); }
 // The driver keeps what it compiled; the real renderer then gets its shaders in a moment instead of holding up the first picture of a game.
 void GameView::prepareShaders(){ auto* sur=new QOffscreenSurface; auto* share=QOpenGLContext::globalShareContext(); if(!share){ delete sur; return; } sur->setFormat(share->format()); sur->create(); auto* cx=new QOpenGLContext; cx->setFormat(share->format()); cx->setShareContext(share); if(!cx->create()||!sur->isValid()){ delete cx; delete sur; return; }
-    auto* th=QThread::create([cx,sur]{ QElapsedTimer t; t.start(); if(cx->makeCurrent(sur)){ if(gladLoadGLLoader([](const char* n)->void*{ return (void*)QOpenGLContext::currentContext()->getProcAddress(n); })){ SceneRenderer w; std::string e; const bool ok=w.init(&e); glFinish(); qInfo("shaders prepared in %lld ms%s",(long long)t.elapsed(),ok?"":" (failed)"); } cx->doneCurrent(); } cx->moveToThread(qApp->thread()); });
+    auto* th=QThread::create([cx,sur]{ QElapsedTimer t; t.start(); if(cx->makeCurrent(sur)){ if(loadGl()){ SceneRenderer w; std::string e; const bool ok=w.init(&e); glFinish(); qInfo("shaders prepared in %lld ms%s",(long long)t.elapsed(),ok?"":" (failed)"); } cx->doneCurrent(); } cx->moveToThread(qApp->thread()); });
     cx->moveToThread(th); QObject::connect(th,&QThread::finished,qApp,[cx,sur,th]{ delete cx; delete sur; th->deleteLater(); }); QObject::connect(qApp,&QCoreApplication::aboutToQuit,th,[th]{ th->wait(5000); },Qt::DirectConnection); th->start(QThread::LowPriority); }
 void GameView::setRunning(bool r){ if(r==running) return; running=r; emit optionsChanged(); update(); }
 QQuickFramebufferObject::Renderer* GameView::createRenderer() const { return new R; }

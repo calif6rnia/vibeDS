@@ -1,3 +1,4 @@
+#include "shared/LoadGl.h"
 #include "../profile/ProfileRuntime.h"
 #include "frontend/glad/glad.h"
 #include "render/SceneRenderer.h"
@@ -136,7 +137,7 @@ bool ReplayExporter::work(QString* err) {
     // ---- GL
     QOpenGLContext ctx; ctx.setFormat(m_surface->format()); if (!ctx.create() || !ctx.makeCurrent(m_surface.get())) return bad("The graphics driver could not create an OpenGL 4.3 context.");
     struct Leave { QOpenGLContext& c; ~Leave() { c.doneCurrent(); } } leave{ctx};
-    if (!gladLoadGLLoader([](const char* n) -> void* { return reinterpret_cast<void*>(QOpenGLContext::currentContext()->getProcAddress(n)); })) return bad("OpenGL functions could not be loaded.");
+    if (!loadGl()) return bad("OpenGL functions could not be loaded.");
     SceneRenderer sr; { std::string e; if (!sr.init(&e)) return bad("Renderer: " + QString::fromStdString(e)); }
     sr.setSynchronous(true);                                        // no asynchronous fallbacks in a video
     QString se; GLuint prog = glCreateProgram(); { GLuint v = shader(GL_VERTEX_SHADER, kVs, &se), f = shader(GL_FRAGMENT_SHADER, kFs, &se); glAttachShader(prog, v); glAttachShader(prog, f); glLinkProgram(prog); glDeleteShader(v); glDeleteShader(f); }

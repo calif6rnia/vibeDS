@@ -1,4 +1,5 @@
 // OWNER: render. See SceneRenderer.h.
+#include "shared/LoadGl.h"
 #include "frontend/glad/glad.h"
 #include "render/SceneRenderer.h"
 #include "render/Shaders.h"
@@ -111,7 +112,7 @@ struct SceneRenderer::Impl {
     void link(Prog& p,const std::string& vs,const std::string& fs){ if(p.id) glDeleteProgram(p.id); p.u.clear(); GLuint a=compile(GL_VERTEX_SHADER,rsh::kHead+vs),b=compile(GL_FRAGMENT_SHADER,rsh::kHead+fs); p.id=glCreateProgram(); glAttachShader(p.id,a); glAttachShader(p.id,b); glLinkProgram(p.id);
         GLint k=0; glGetProgramiv(p.id,GL_LINK_STATUS,&k); if(!k){ char l[4096]; glGetProgramInfoLog(p.id,sizeof l,nullptr,l); error+=l; fprintf(stderr,"[render] link error: %s\n",l); } glDeleteShader(a); glDeleteShader(b); }
     bool init(){
-        if(ok) return true; if(!gladLoadGL()){ error="OpenGL functions could not be loaded"; return false; }
+        if(ok) return true; if(!loadGl()){ error="OpenGL functions could not be loaded"; return false; }
         if(!GLAD_GL_VERSION_4_3){ error="OpenGL 4.3 is required"; return false; }
         std::string fs=rsh::kSceneFS; const char* mark="//FLATTEN//"; fs.replace(fs.find(mark),strlen(mark),PostPipeline::glslFlattenVertexColour());
         link(pScene,rsh::kSceneVS,fs); for(auto [p,v]:{std::pair{&pComp,"#define LAYERS 0\n"},std::pair{&pLayer,"#define LAYERS 1\n"},std::pair{&pJoin,"#define LAYERS 2\n"}}) link(*p,rsh::kFullVS,std::string(v)+rsh::kCompFS); link(pSpr,rsh::kSprVS,rsh::kSprFS); link(pRear,rsh::kFullVS,rsh::kRearFS); link(pLine,rsh::kLineVS,rsh::kLineFS); gOverlaySpriteTextures=true; // HiSprite::tex is drawn below

@@ -1,3 +1,4 @@
+#include "shared/LoadGl.h"
 #include "fx/PostPipeline.h"
 #include "fx/PostShaders.h"
 #include "fx/RayTracer.h"
@@ -36,7 +37,7 @@ struct PostPipeline::Impl {
     static GLuint link(std::initializer_list<GLuint> sh,std::string* e){ GLuint p=glCreateProgram(); for(GLuint s:sh){ if(!s){glDeleteProgram(p);return 0;} glAttachShader(p,s);} glLinkProgram(p); for(GLuint s:sh)glDeleteShader(s); GLint k=0; glGetProgramiv(p,GL_LINK_STATUS,&k); if(!k){ char b[4096]={0}; glGetProgramInfoLog(p,sizeof b,nullptr,b); if(e)*e=b; glDeleteProgram(p); return 0; } return p; }
     static const std::map<std::string,const char*>& passes(){ using namespace fxsh; static const std::map<std::string,const char*> m={{"prep",kPrep},{"mip",kMip},{"ao",kAO},{"half",kHalf},{"blur",kBlur},{"shadow",kShadow},{"jinit",kJfaInit},{"jfa",kJfa},{"dist",kDist},{"light",kLight},{"edge",kEdge},{"temporal",kTemporal},{"view",kView},{"bdown",kBloomDown},{"bup",kBloomUp},{"grade",kGrade}}; return m; }
     std::map<std::string,GLuint> refs; GLuint refProg(const char* n){ auto [i,isNew]=refs.try_emplace(n,0); if(isNew){ std::string e; i->second=link({compile(GL_COMPUTE_SHADER,{fxsh::kCommon,"#define REF 1\n",passes().at(n)},&e)},&e); if(!i->second)fprintf(stderr,"[fx] reference %s: %s\n",n,e.c_str()); } return i->second?i->second:prog[n]; }
-    bool init(std::string* err){ if(ok)return true; if(!initErr.empty()){if(err)*err=initErr;return false;} if(!glad_glDispatchCompute&&!gladLoadGL()){initErr="OpenGL functions are not available";if(err)*err=initErr;return false;}
+    bool init(std::string* err){ if(ok)return true; if(!initErr.empty()){if(err)*err=initErr;return false;} if(!loadGl()){initErr="OpenGL functions are not available";if(err)*err=initErr;return false;}
         using namespace fxsh;
         for(auto&c:passes()){ std::string e; GLuint p=link({compile(GL_COMPUTE_SHADER,{kCommon,"#define REF 0\n",c.second},&e)},&e); if(!p){initErr=std::string("fx shader ")+c.first+": "+e; if(err)*err=initErr; return false;} prog[c.first]=p; }
         std::string e; GLuint p=link({compile(GL_VERTEX_SHADER,{kMapVS},&e),compile(GL_FRAGMENT_SHADER,{kMapFS},&e)},&e); if(!p){initErr="fx shader map: "+e;if(err)*err=initErr;return false;} prog["map"]=p;
