@@ -1,227 +1,227 @@
 {
 "E01": [
-"unv",
-"Final package: E01 not run"
+"ok",
+"Result (program): `E01` (1.0.1) 17/0"
 ],
 "E02": [
-"unv",
-"Final package: E02 not run"
+"ok",
+"Result (program): `E02` (1.0.0) 11/0"
 ],
 "E03": [
 "ok",
-"Final package: `touch` 25/0"
+"Result (program): `E03` (1.0.0) 34/0"
 ],
 "E04": [
 "ok",
-"Final package: `save` 10/0"
+"Result (program): `save` (1.0.1) 10/0"
 ],
 "E05": [
 "ok",
-"Final package: `library` 15/0"
+"Result (program): `E05` (1.0.0) 31/0"
 ],
 "E06": [
 "ok",
-"Final package: `library` 15/0"
+"Result (program): `library` (1.0.0) 15/0"
 ],
 "E07": [
 "ok",
-"Final package: `library` 15/0"
+"Result (program): `library` (1.0.0) 15/0"
 ],
 "E08": [
-"unv",
-"Final package: E08 not run"
+"ok",
+"Result (program): `E08` (1.0.1) 5/0 + 13 measurements"
 ],
 "E09": [
-"unv",
-"Final package: E09 not run"
+"ok",
+"Result (program): `E09` (1.0.0) 4/0 + 4 measurements"
 ],
 "E10": [
 "ok",
-"Final package: `E10` 6/0 + 11 measurements"
+"Result (program): `E10` (07b1f45) 6/0 + 11 measurements"
 ],
 "E11": [
 "ok",
-"Final package: `states` 12/0"
+"Result (program): `states` (1.0.1) 12/0"
 ],
 "E12": [
 "ok",
-"Final package: `gate` 20/0"
+"Result (program): `gate` (1.0.1) 20/0"
 ],
 "E13": [
 "ok",
-"Final package: `E13` 33/0"
+"Result (program): `E13` (07b1f45) 33/0"
 ],
 "E14": [
 "ok",
-"Final package: `pad` 27/0"
+"Result (program): `pad` (07b1f45) 27/0"
 ],
 "E15": [
 "ok",
-"Final package: `keys` 18/0"
+"Result (program): `keys` (07b1f45) 18/0"
 ],
 "E16": [
 "ok",
-"Final package: `keys` 18/0"
+"Result (program): `keys` (07b1f45) 18/0"
 ],
 "E17": [
 "unv",
 "The steps to full screen and back passed on a pretend monitor; Windows really covering a monitor was not tried"
 ],
 "D01": [
-"unv",
-"Final package: D01 not run"
+"ok",
+"Result (program): `D01` (1.0.0) 16/0 + 9 measurements"
 ],
 "D02": [
-"unv",
-"Final package: D02 not run"
+"ok",
+"Result (program): `D02` (1.0.0) 11/0 + 8 measurements"
 ],
 "D03": [
 "ok",
-"Final package: `touch` 25/0"
+"Result (program): `D03` (07b1f45) 26/0 + 2 measurements"
 ],
 "D04": [
 "ok",
-"Final package: `touch` 25/0"
+"Result (program): `touch` (07b1f45) 25/0"
 ],
 "D05": [
-"unv",
-"Final package: D05 not run"
+"ok",
+"Result (program): `D05` (1.0.0) 21/0 + 7 measurements"
 ],
 "D06": [
-"unv",
-"Final package: D06 not run"
+"ok",
+"Result (program): `D06` (1.0.0) 8/0 + 3 measurements"
 ],
 "D07": [
 "ok",
-"Final package: `pip` 10/0"
+"Result (program): `pip` (07b1f45) 10/0"
 ],
 "D08": [
 "ok",
-"Final package: `touch` 25/0"
+"Result (program): `touch` (07b1f45) 25/0"
 ],
 "D09": [
-"unv",
-"Final package: D09 not run"
+"ok",
+"Result (program): `D09` (1.0.0) 11/0 + 4 measurements"
 ],
 "D10": [
-"unv",
-"Final package: D10 not run"
+"ok",
+"Result (program): `D10` (1.0.0) 8/0"
 ],
 "D11": [
 "ok",
-"Final package: `touch` 25/0"
+"Result (program): `touch` (07b1f45) 25/0"
 ],
 "D12": [
 "ok",
-"Final package: `layouts` 22/0"
+"Result (program): `layouts` (07b1f45) 22/0"
 ],
 "D13": [
 "ok",
-"Final package: `pad` 27/0"
+"Result (program): `pad` (07b1f45) 27/0"
 ],
 "D14": [
-"unv",
-"Final package: D14 not run"
+"ok",
+"Result (program): `D14` (1.0.1) 63/0"
 ],
 "D15": [
 "ok",
-"Final package: `pad` 27/0"
+"Result (program): `pad` (07b1f45) 27/0"
 ],
 "D16": [
 "ok",
-"Final package: `pad` 27/0"
+"Result (program): `pad` (07b1f45) 27/0"
 ],
 "D17": [
 "ok",
-"Final package: `pad` 27/0"
+"Result (program): `pad` (07b1f45) 27/0"
 ],
 "D18": [
-"unv",
-"Final package: D18 not run"
+"ok",
+"Result (program): `D18` (1.0.0) 32/0 + 5 measurements"
 ],
 "D19": [
-"unv",
-"Final package: D19 not run"
+"ok",
+"Result (program): `D19` (1.0.0) 18/0 + 6 measurements"
 ],
 "G01": [
 "ok",
-"Final package: `gfx_scale` on/off mean 3.1505, back 0.0000/0"
+"Result (program): `G01` (1.0.0) 23/0 + 7 measurements"
 ],
 "G02": [
-"unv",
-"Final package: G02 not run"
+"ok",
+"Result (program): `G02` (1.0.0) 16/0 + 4 measurements"
 ],
 "G03": [
-"unv",
-"Final package: G03 not run"
+"ok",
+"Result (program): `G03` (1.0.0) 10/0"
 ],
 "G04": [
-"unv",
-"Final package: G04 not run"
+"ok",
+"Result (program): `G04` (1.0.0) 11/0 + 12 measurements"
 ],
 "G05": [
-"unv",
-"Final package: G05 not run"
+"ok",
+"Result (program): `G05` (1.0.0) 3/0 + 8 measurements"
 ],
 "G06": [
-"unv",
-"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `IBIT` 3/0"
+"ok",
+"Result (program): `IBIT` (07b1f45) 3/0"
 ],
 "G07": [
 "ok",
-"Final package: `gfx_ao_ssao` on/off mean 2.9339, back 0.0000/0"
+"Result (program): `gfx_ao_ssao` (07b1f45) on/off mean 2.9339, back 0.0000/0"
 ],
 "G08": [
 "ok",
-"Final package: `G08` 9/0 + 19 measurements"
+"Result (program): `G08` (07b1f45) 9/0 + 19 measurements"
 ],
 "G09": [
 "ok",
-"Final package: `gfx_shadows` on/off mean 5.8790, back 0.0000/0"
+"Result (program): `gfx_shadows` (07b1f45) on/off mean 5.8790, back 0.0000/0"
 ],
 "G10": [
 "ok",
-"Final package: `gfx_rim` on/off mean 0.3099, back 0.0000/0"
+"Result (program): `gfx_rim` (07b1f45) on/off mean 0.3099, back 0.0000/0"
 ],
 "G11": [
 "ok",
-"Final package: `cam_zoom` on/off mean 22.9109, back 0.0000/0"
+"Result (program): `cam_zoom` (07b1f45) on/off mean 22.9109, back 0.0000/0"
 ],
 "G12": [
 "ok",
-"Final package: `cam_perspective` on/off mean 21.7250, back 0.0000/0"
+"Result (program): `cam_perspective` (07b1f45) on/off mean 21.7250, back 0.0000/0"
 ],
 "G13": [
 "ok",
-"Final package: `gfx_subdiv` on/off mean 1.5306, back 0.0000/0"
+"Result (program): `G13` (1.0.0) 7/0 + 11 measurements"
 ],
 "G14": [
 "ok",
-"Final package: `gfx_smooth` on/off mean 0.8697, back 0.0000/0"
+"Result (program): `G14` (1.0.0) 2/0"
 ],
 "G15": [
 "ok",
-"Final package: `gfx_hires_font` on/off mean 0.3893, back 0.0000/0"
+"Result (program): `gfx_hires_font` (07b1f45) on/off mean 0.3893, back 0.0000/0"
 ],
 "G16": [
 "ok",
-"Final package: `G16` 25/0 + 6 measurements"
+"Result (program): `G16` (07b1f45) 25/0 + 6 measurements"
 ],
 "G17": [
 "ok",
-"Final package: `G17` 31/0 + 10 measurements"
+"Result (program): `G17` (07b1f45) 31/0 + 10 measurements"
 ],
 "G18": [
 "ok",
-"Final package: `G18` 25/0 + 10 measurements"
+"Result (program): `G18` (07b1f45) 25/0 + 10 measurements"
 ],
 "G19": [
 "ok",
-"Final package: `G19` 25/0"
+"Result (program): `G19` (07b1f45) 25/0"
 ],
 "G20": [
 "ok",
-"Final package: `G20` 8/0 + 4 measurements"
+"Result (program): `G20` (07b1f45) 8/0 + 4 measurements"
 ],
 "G21": [
 "ok",
@@ -229,79 +229,79 @@
 ],
 "G22": [
 "ok",
-"Final package: `G22` 32/0 + 14 measurements"
+"Result (program): `G22` (07b1f45) 32/0 + 14 measurements"
 ],
 "P01": [
 "ok",
-"Final package: `P01` 31/0"
+"Result (program): `P01` (07b1f45) 31/0"
 ],
 "P02": [
 "ok",
-"Final package: `P02` 11/0"
+"Result (program): `P02` (07b1f45) 11/0"
 ],
 "P03": [
 "ok",
-"Final package: `P03` 2/0 + 3 measurements"
+"Result (program): `P03` (07b1f45) 2/0 + 3 measurements"
 ],
 "P04": [
-"unv",
-"Final package: P04 not run"
+"ok",
+"Result (program): `P04` (1.0.0) 8/0 + 2 measurements"
 ],
 "P05": [
 "ok",
-"Final package: `P05` 3/0 + 7 measurements"
+"Result (program): `P05` (07b1f45) 3/0 + 7 measurements"
 ],
 "P06": [
 "ok",
-"Final package: `P06` 4/0 + 3 measurements"
+"Result (program): `P06` (07b1f45) 4/0 + 3 measurements"
 ],
 "P07": [
 "ok",
-"Final package: `P07` 2/0 + 2 measurements"
+"Result (program): `P07` (07b1f45) 2/0 + 2 measurements"
 ],
 "P08": [
 "ok",
-"Final package: `gfx_replacements` on/off mean 10.3529, back 0.0000/0"
+"Result (program): `gfx_replacements` (07b1f45) on/off mean 10.3529, back 0.0000/0"
 ],
 "P09": [
 "ok",
-"Final package: `gfx_hires_font` on/off mean 0.3893, back 0.0000/0"
+"Result (program): `P09` (1.0.1) 6/0 + 44 measurements"
 ],
 "P10": [
 "ok",
-"Final package: `P10` 5/0 + 4 measurements"
+"Result (program): `P10` (07b1f45) 5/0 + 4 measurements"
 ],
 "P11": [
-"unv",
-"Final package: E08 not run"
+"ok",
+"Result (program): `E08` (1.0.1) 5/0 + 13 measurements"
 ],
 "P12": [
 "ok",
-"Final package: `disp_compose` on/off mean 0.0380, back 0.0000/0"
+"Result (program): `disp_compose` (07b1f45) on/off mean 0.0380, back 0.0000/0"
 ],
 "P13": [
 "ok",
-"Final package: `gfx_vertex_ao` on/off mean 0.8528, back 0.0000/0"
+"Result (program): `gfx_vertex_ao` (07b1f45) on/off mean 0.8528, back 0.0000/0"
 ],
 "P14": [
 "ok",
-"Final package: `P14` 20/0 + 11 measurements"
+"Result (program): `P14` (07b1f45) 20/0 + 11 measurements"
 ],
 "P15": [
 "part",
 "Icons with artwork in the ROM are redrawn and switching back is exact; icons without it look blockier than with the option off"
 ],
 "P16": [
-"unv",
-"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `P16` 15/0"
+"ok",
+"Result (program): `P16` (07b1f45) 15/0"
 ],
 "P17": [
 "ok",
-"Final package: `gfx_billboards` on/off mean 0.9997, back 0.0000/0"
+"Result (program): `gfx_billboards` (07b1f45) on/off mean 0.9997, back 0.0000/0"
 ],
 "P18": [
 "ok",
-"Final package: `gate` 20/0; `P02` 11/0"
+"Result (program): `gate` (1.0.1) 20/0; `P02` (07b1f45) 11/0"
 ],
 "P19": [
 "ok",
@@ -309,7 +309,7 @@
 ],
 "R01": [
 "ok",
-"Final package: `R01` 31/0"
+"Result (program): `R01` (07b1f45) 31/0"
 ],
 "R02": [
 "part",
@@ -317,118 +317,118 @@
 ],
 "R03": [
 "ok",
-"Final package: `replay` 26/0"
+"Result (program): `replay` (1.0.1) 26/0"
 ],
 "R04": [
 "ok",
-"Final package: `replay` 26/0"
+"Result (program): `replay` (1.0.1) 26/0"
 ],
 "R05": [
 "ok",
-"Final package: `export` 9/0"
+"Result (program): `export` (1.0.1) 9/0"
 ],
 "R06": [
 "ok",
-"Final package: `R06` 15/0 + 6 measurements"
+"Result (program): `R06` (07b1f45) 15/0 + 6 measurements"
 ],
 "R07": [
 "ok",
-"Final package: `R07` 19/0 + 14 measurements"
+"Result (program): `R07` (1.0.1) 19/0 + 14 measurements"
 ],
 "R08": [
 "ok",
-"Final package: `R08` 12/0 + 11 measurements"
+"Result (program): `R08` (07b1f45) 12/0 + 11 measurements"
 ],
 "R09": [
 "ok",
-"Final package: `R09` 35/0 + 14 measurements"
+"Result (program): `R09` (07b1f45) 35/0 + 14 measurements"
 ],
 "U01": [
 "ok",
-"Final package: `U01` 12/0 + 5 measurements"
+"Result (program): `U01` (1.0.1) 12/0 + 5 measurements"
 ],
 "U02": [
 "ok",
-"Final package: `U02` 5/0 + 9 measurements"
+"Result (program): `U02` (07b1f45) 5/0 + 9 measurements"
 ],
 "U03": [
 "ok",
-"Final package: `U03` 5/0 + 16 measurements"
+"Result (program): `U03` (07b1f45) 5/0 + 16 measurements"
 ],
 "U04": [
 "ok",
-"Final package: `U04` 82/0 + 4 measurements"
+"Result (program): `U04` (07b1f45) 82/0 + 4 measurements"
 ],
 "U05": [
 "ok",
-"Final package: `gate` 20/0"
+"Result (program): `gate` (1.0.1) 20/0"
 ],
 "U06": [
 "ok",
-"Final package: `U06` 2/0 + 7 measurements"
+"Result (program): `U06` (07b1f45) 2/0 + 7 measurements"
 ],
 "U07": [
 "ok",
-"Final package: `U07` 94/0 + 40 measurements"
+"Result (program): `U07` (07b1f45) 94/0 + 40 measurements"
 ],
 "U08": [
-"unv",
-"Final package: U08 not run"
+"ok",
+"Result (program): `U08` (07b1f45) 159/0"
 ],
 "U09": [
-"unv",
-"Final package: U09A not run; U09B not run; U09C not run"
+"ok",
+"Result (program): `U09A` (07b1f45) 116/0; `U09B` (07b1f45) 148/0; `U09C` (07b1f45) 54/0"
 ],
 "U10": [
-"unv",
-"Final package: U10 not run"
+"ok",
+"Result (program): `U10` (07b1f45) 6/0 + 5 measurements"
 ],
 "U11": [
-"unv",
-"Final package: U11 not run"
+"ok",
+"Result (program): `U11` (07b1f45) 14/0"
 ],
 "U12": [
-"unv",
-"Final package: U12 not run"
+"ok",
+"Result (program): `U12` (07b1f45) 11/0 + 3 measurements"
 ],
 "U13": [
-"unv",
-"Final package: U13 not run"
+"ok",
+"Result (program): `U13` (07b1f45) 0/0 + 11 measurements"
 ],
 "X01": [
 "ok",
-"Final package: `gate` 20/0"
+"Result (program): `gate` (1.0.1) 20/0"
 ],
 "X02": [
-"unv",
-"Final package: X02 not run"
+"ok",
+"Result (program): `X02` (07b1f45) 5/0 + 7 measurements"
 ],
 "X03": [
-"unv",
-"Final package: X03 not run"
+"ok",
+"Result (program): `X03` (07b1f45) 7/0"
 ],
 "X05": [
-"unv",
-"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `X05` 90/0 + 15 measurements"
+"ok",
+"Result (program): `X05` (1.0.1) 90/0 + 15 measurements"
 ],
 "LIGHT": [
 "ok",
-"Final package: `LIGHT` 20/0 + 45 measurements"
+"Result (program): `LIGHT` (1.0.1) 20/0 + 45 measurements"
 ],
 "EDGES": [
-"unv",
-"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `EDGES` 27/0 + 16 measurements"
+"ok",
+"Result (program): `EDGES` (1.0.1) 27/0 + 16 measurements"
 ],
 "MOTION": [
-"unv",
-"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `MOTION` 10/0"
+"ok",
+"Result (program): `MOTION` (1.0.1) 10/0"
 ],
 "SPEED": [
 "part",
-"2560x1440 with 8x resolution and 8x smoothing: 166 to 169 fps standing, 159 walking (before: 112 to 127); below the target of 178. 180 fps with 4x and 4x. Hidden test window"
+"2560x1440 with 8x resolution and 8x smoothing, standing: 177.7 fps in 1.0.1, 177.3 in 1.0.0, 166 to 169 in three earlier runs; walking 171, 173 and 159. The target of 178 was not reached. 180 fps with 4x and 4x. Hidden test window"
 ],
 "RT": [
-"unv",
-"Final package: RT not run; RTV not run"
+"ok",
+"Result (program): `RT` (1.0.1) 12/0 + 52 measurements; `RTV` (1.0.1) 7/0"
 ]
 }
