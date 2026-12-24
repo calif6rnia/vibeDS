@@ -13,6 +13,7 @@ struct LayoutInput {
     bool secondExpanded = false;
     bool standard = false;                     // hold-to-compare shows the original picture: same shapes as Standard mode
     bool skyAbove = false;                     // the other screen shows the sky right above the main one (profile), see disp_join
+    bool plainSky = false;                     // the upper screen shows nothing but the sky, see disp_pip_auto
     double insetLeft = 0, insetTop = 0, insetRight = 0, insetBottom = 0;
 };
 struct ScreenPlacement {
@@ -55,6 +56,7 @@ class Layout : public QObject {
     Q_PROPERTY(bool joined READ joined NOTIFY changed)
     Q_PROPERTY(int joinedLines READ joinedLines NOTIFY changed)
     Q_PROPERTY(bool skyAbove READ skyAbove NOTIFY inputChanged)
+    Q_PROPERTY(bool plainSky READ plainSky NOTIFY inputChanged)
     Q_PROPERTY(int rotation READ rotation NOTIFY changed)
     Q_PROPERTY(double mainAspect READ mainAspect NOTIFY changed)
     Q_PROPERTY(double secondAspect READ secondAspect NOTIFY changed)
@@ -74,6 +76,7 @@ public:
     bool mainIsBottom() const { return r_.main.bottom; } int rotation() const { return r_.main.rotation; }
     bool joined() const { return r_.joined; } int joinedLines() const { return r_.main.above; }
     bool skyAbove() const { return in_.skyAbove; } void setSkyAbove(bool);
+    bool plainSky() const { return in_.plainSky; } void setPlainSky(bool);
     double mainAspect() const { return r_.main.aspect; } double secondAspect() const { return r_.second.aspect; }
     double secondOpacity() const { return r_.second.opacity; }
     bool secondExpanded() const { return in_.secondExpanded; } void setSecondExpanded(bool);

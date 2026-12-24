@@ -1,0 +1,153 @@
+# size 1280x800
+# limit 100
+# KNOWN_ISSUES 13 and 22, and small ones: picture of the Resume slot, "Resume" on the details of the running game, visible pressed buttons, clip panels beside the picture.
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+expect Library.info(0).title.length > 3
+wait 700
+clickitem btn_info_0
+wait 700
+expect findItem("btn_sheet_play") && findItem("btn_sheet_play").text === "Play"
+key Esc
+wait 400
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+# resume slot
+expect States.hasResume === false && States.resumeThumb === ""
+eval States.saveResume()
+expect States.hasResume === true && /^file:.*resume\.mln\.png\?t=\d+$/.test(States.resumeThumb) && Math.abs(States.resumeTime - Date.now()) < 5000
+eval openTab("states"); App.menuOpen = true
+wait 1200
+shot OUT/resume_slot.png
+# details of the running game
+eval openTab("games")
+wait 700
+clickitem btn_info_0
+wait 700
+expect findItem("btn_sheet_play").text === "Resume"
+shot OUT/details.png
+eval probe.launches = 0; Session.titleChanged.connect(function() { probe.launches++ })
+clickitem btn_sheet_play
+wait 700
+expect App.menuOpen === false && Session.state === "running" && probe.launches === 0
+# buttons: normal, hover, pressed (light and dark), measured by the check
+eval App.menuOpen = true
+wait 900
+eval probe.at = function(n) { var i = findItem(n), p = i.mapToItem(null, 0, 0); return [Math.round(p.x), Math.round(p.y), Math.round(i.width), Math.round(i.height)] }
+log "RECT resume " + probe.at("btn_resume") + " reset " + probe.at("btn_reset") + " folder " + probe.at("btn_folder")
+move 5 5
+wait 400
+shot OUT/light_normal.png
+hoveritem btn_resume
+wait 350
+shot OUT/light_btn_resume_hover.png
+pressitem btn_resume
+wait 350
+shot OUT/light_btn_resume_press.png
+move 5 795
+release 5 795
+wait 150
+hoveritem btn_reset
+wait 350
+shot OUT/light_btn_reset_hover.png
+pressitem btn_reset
+wait 350
+shot OUT/light_btn_reset_press.png
+move 5 795
+release 5 795
+wait 150
+hoveritem btn_folder
+wait 350
+shot OUT/light_btn_folder_hover.png
+pressitem btn_folder
+wait 350
+shot OUT/light_btn_folder_press.png
+move 5 795
+release 5 795
+wait 150
+eval Cfg.ui_theme = 1
+wait 700
+move 5 5
+wait 400
+shot OUT/dark_normal.png
+hoveritem btn_resume
+wait 350
+shot OUT/dark_btn_resume_hover.png
+pressitem btn_resume
+wait 350
+shot OUT/dark_btn_resume_press.png
+move 5 795
+release 5 795
+wait 150
+hoveritem btn_reset
+wait 350
+shot OUT/dark_btn_reset_hover.png
+pressitem btn_reset
+wait 350
+shot OUT/dark_btn_reset_press.png
+move 5 795
+release 5 795
+wait 150
+hoveritem btn_folder
+wait 350
+shot OUT/dark_btn_folder_hover.png
+pressitem btn_folder
+wait 350
+shot OUT/dark_btn_folder_press.png
+move 5 795
+release 5 795
+wait 150
+eval Cfg.ui_theme = 0
+expect App.menuOpen === true && Session.state === "paused"
+eval App.menuOpen = false
+wait 500
+# the clip player: the panels lie beside the picture
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+waitfor 20000 Replay.recordSeconds >= 1.2
+eval Replay.stopRecording("Panels")
+waitfor 8000 Replay.count === 1
+eval App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+wait 1200
+eval probe.panel = function(n) { var i = findItem(n), p = i.mapToItem(null, 0, 0); return Qt.rect(p.x, p.y, i.width, i.height) }
+eval probe.clear = function(n) { var a = Layout.mainRect, b = probe.panel(n); return a.x >= b.x + b.width || a.x + a.width <= b.x || a.y >= b.y + b.height || a.y + a.height <= b.y }
+log "clip " + Layout.mainRect + " camera " + probe.panel("clip_camera") + " bar " + probe.panel("clip_bar")
+expect probe.clear("clip_camera") && probe.clear("clip_bar") && Layout.mainRect.width > 850
+shot OUT/clip_camera.png
+key C
+wait 900
+log "closed " + Layout.mainRect
+expect probe.clear("clip_bar") && Layout.mainRect.width > 1100
+shot OUT/clip_wide.png
+# Alt+Enter reaches full screen from the clip player too (a test window only stores the setting)
+key Alt+Return
+wait 200
+expect Cfg.disp_fullscreen === true && Replay.playing === false
+key Alt+Return
+wait 200
+expect Cfg.disp_fullscreen === false
+size 640 780
+wait 900
+key C
+wait 1000
+log "narrow " + Layout.mainRect + " camera " + probe.panel("clip_camera") + " bar " + probe.panel("clip_bar")
+expect probe.clear("clip_camera") && probe.clear("clip_bar") && Layout.mainRect.width >= 300
+shot OUT/clip_narrow.png
+size 1280 800
+wait 500
+key Esc
+waitfor 4000 !Replay.active
+wait 500
+# back in the game nothing is reserved any more
+eval App.menuOpen = false
+wait 500
+expect Layout.mainRect.width === 1280
+quit

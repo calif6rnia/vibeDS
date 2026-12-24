@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Dialogs
 import Duolume 1.0
 import "components"
+import "fullscreen.js" as Full
 
 Window {
     id: root
@@ -31,9 +32,10 @@ Window {
     // ---- commands (also used by automation scripts)
     function openTab(id) { for (var i = 0; i < tabs.length; ++i) if (tabs[i].id === id) { tabIndex = i; return true } return false }
     function launch(path) {
+        if (!Session.launch(path)) return false     // damaged or missing: the message was shown, whatever was running goes on
         lastPath = path; Ui.gamePath = path
         gameInfo = typeof Library.infoForPath === "function" ? (Library.infoForPath(path) || {}) : {}
-        Session.launch(path); App.menuOpen = false
+        App.menuOpen = false; return true
     }
     // An explicit pause or resume overrides what the menu would do on close.
     function userPause() { if (wantsPause) { menuPaused = !menuPaused } else Session.togglePause() }
@@ -80,28 +82,43 @@ Window {
         }
     }
 
-    Component.onCompleted: { Nav.root = content; Nav.primary = menu.body; Ui.shell = root; Ui.gameView = view; content.forceActiveFocus(); if (startMaximized) visibility = Window.Maximized; applyFullscreen() }
+    Component.onCompleted: { Nav.root = content; Nav.primary = menu.body; Ui.shell = root; Ui.gameView = view; content.forceActiveFocus(); if (startMaximized) show(Full.Maximized); applyFullscreen() }
     // A game can also start from the command line or a script: look its details up again once it runs.
     onStateChanged: {
         if (state === "idle" || state === "error") menuPaused = false
         if (state === "running" && gameInfo.gameCode !== Session.gameCode)
             for (var i = 0; i < (Library.count || 0); ++i) { var m = Library.info(i); if (m && m.gameCode === Session.gameCode) { gameInfo = m; lastPath = m.path || ""; Ui.gamePath = lastPath; break } }
     }
-    // ---- full screen follows the setting, including the one saved last time
+    // ---- full screen follows the setting, including the one saved last time. The rules are in fullscreen.js
     property int restoreVisibility: Window.Windowed
     readonly property bool wantFullscreen: Cfg.disp_fullscreen === true
     property bool realWindow: App.testMode !== true      // main.cpp: a test keeps a plain window unless its script asks for the real one
     property bool startMaximized: false
-    function applyFullscreen() {
-        if (!realWindow) return
-        if (wantFullscreen && visibility !== Window.FullScreen) { restoreVisibility = visibility === Window.Maximized ? Window.Maximized : Window.Windowed; visibility = Window.FullScreen }
-        else if (!wantFullscreen && visibility === Window.FullScreen) {
-            // Windows drops "maximized" when a window leaves full screen in one step: go back to the normal window first, then maximize it
-            visibility = Window.Windowed
-            if (restoreVisibility === Window.Maximized) Qt.callLater(function () { if (!root.wantFullscreen) root.visibility = Window.Maximized })
-        }
+    // Tests only (script line "# window area WxH"): this rectangle plays the monitor and shownMode the state of the window, so nothing on the PC is covered.
+    property rect testScreen: Qt.rect(0, 0, 0, 0)
+    readonly property bool pretend: testScreen.width > 0
+    property int pretendMode: Full.Windowed
+    property rect pretendPlace: Qt.rect(0, 0, 0, 0)
+    readonly property int shownMode: pretend ? pretendMode : visibility
+    property bool maximizePending: false
+    function show(mode) {
+        if (!pretend) { visibility = mode; return }
+        if (pretendMode === Full.Windowed) pretendPlace = Qt.rect(x, y, width, height)
+        pretendMode = mode
+        var r = mode === Full.Windowed ? pretendPlace : testScreen
+        x = r.x; y = r.y; width = r.width; height = mode === Full.Maximized ? r.height - 40 : r.height     // 40: a pretend taskbar
     }
+    function applyFullscreen() {
+        if (!realWindow && !pretend) return
+        var r = Full.request({ restore: restoreVisibility, pending: maximizePending }, wantFullscreen, shownMode)
+        restoreVisibility = r.restore; maximizePending = r.show.length > 1
+        if (r.show.length) show(r.show[0])
+        if (maximizePending) Qt.callLater(finishRestore)
+    }
+    function finishRestore() { if (!maximizePending) return; maximizePending = false; show(Full.Maximized) }
     onWantFullscreenChanged: applyFullscreen()
+    onShownModeChanged: modeSettled.restart()
+    Timer { id: modeSettled; interval: 300; onTriggered: if ((root.realWindow || root.pretend) && !root.maximizePending && Full.setting(root.wantFullscreen, root.shownMode) !== root.wantFullscreen) Cfg.disp_fullscreen = false }
     onInReplayChanged: if (inReplay) App.menuOpen = true     // keeps the controller on the editor; closing it returns to Clips
     onShowMenuChanged: { if (showMenu) Qt.callLater(function () { if (Nav.showFocus) Nav.focusFirst(menu.body) }); else content.forceActiveFocus() }
     Binding { target: Layout; property: "windowWidth"; value: view.width; when: Layout.windowWidth !== undefined; restoreMode: Binding.RestoreNone }
@@ -139,7 +156,10 @@ Window {
         Keys.onPressed: function (e) {
             if (Pad.capturing) { if (typeof Pad.handleKey === "function") Pad.handleKey(e.key, true, e.modifiers, e.isAutoRepeat); e.accepted = true; return }
             if (e.key === Qt.Key_Return && (e.modifiers & Qt.AltModifier)) { if (!e.isAutoRepeat) root.toggleFullscreen(); e.accepted = true; return }
-            if (e.key === Qt.Key_Escape) { if (Nav.modals.length || root.state === "error" || root.inReplay) root.goBack(); else root.toggleMenu(); e.accepted = true; return }
+            if (e.key === Qt.Key_Escape) {
+                var what = Full.escape({ closable: Nav.modals.length > 0 || root.state === "error" || root.inReplay, inGame: Ui.inGame, full: root.wantFullscreen })
+                if (what === "back") root.goBack(); else if (what === "leave") Cfg.disp_fullscreen = false; else root.toggleMenu()
+                e.accepted = true; return }
             if (wantsMenuKeys()) {
                 var d = e.key === Qt.Key_Left ? "left" : e.key === Qt.Key_Right ? "right" : e.key === Qt.Key_Up ? "up" : e.key === Qt.Key_Down ? "down" : ""
                 if (d) { Nav.move(d); e.accepted = true; return }
@@ -198,7 +218,11 @@ Window {
             onPressed: function (m) { Nav.showFocus = false; if (m.button !== Qt.LeftButton) { if (!bound(m.button, true, m.modifiers) && m.button === Qt.MiddleButton) Layout.toggleSecond(); return } content.forceActiveFocus(); touching = send(m.x, m.y, true, false) }
             onPositionChanged: function (m) { if (touching) send(m.x, m.y, true, true) }
             onReleased: function (m) { if (m.button !== Qt.LeftButton) { bound(m.button, false, m.modifiers); return } if (touching) { send(m.x, m.y, false, true); touching = false } }
-            onCanceled: { if (touching) Pad.setPointer(0, 0, false); touching = false; [Qt.RightButton, Qt.MiddleButton, Qt.BackButton, Qt.ForwardButton].forEach(function (b) { bound(b, false, 0) }) }
+            // The pen goes up when the menu opens over a press; the rest of that press is ignored, whichever item gets it
+            function lift() { if (touching) Pad.setPointer(0, 0, false); touching = false }
+            onEnabledChanged: if (!enabled) lift()
+            Connections { target: App; function onMenuOpenChanged() { stageMouse.lift() } }
+            onCanceled: { lift(); [Qt.RightButton, Qt.MiddleButton, Qt.BackButton, Qt.ForwardButton].forEach(function (b) { bound(b, false, 0) }) }
         }
         HoverHandler { id: stageHover; onPointChanged: Theme.light = Qt.point(point.position.x / Math.max(1, content.width), point.position.y / Math.max(1, content.height)) }
 

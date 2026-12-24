@@ -1,0 +1,57 @@
+# size 2560x1440
+# fullrate
+# limit 60
+# Frame rate, evenness and where the time goes at 2560x1440, before and after in the same run (Stats.oldWay(15) draws and paces like the version before).
+# "users": 8x resolution with 8x edge smoothing; "default": 4x and 4x. The program itself holds the rate to 1.03 x the refresh rate of the screen (about 185 at 180 Hz), so spare power shows in the parts. Drawing lasts about 22 seconds.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+eval Cfg.gfx_scale = 8; Cfg.gfx_msaa = 8; Stats.oldWay(15)
+wait 3000
+eval Stats.restart()
+wait 2500
+log "users before pacing " + JSON.stringify(Stats.pacing()) + " scene " + Stats.sceneW + "x" + Stats.sceneH + " emu " + Session.speed.toFixed(3)
+log "users before parts " + JSON.stringify(Stats.parts())
+eval gameInfo.b8 = Stats.pacing().fps; Stats.oldWay(0)
+wait 900
+eval Stats.restart()
+wait 2500
+log "users after pacing " + JSON.stringify(Stats.pacing()) + " scene " + Stats.sceneW + "x" + Stats.sceneH + " emu " + Session.speed.toFixed(3)
+log "users after parts " + JSON.stringify(Stats.parts())
+log "users after worst " + JSON.stringify(Stats.worst())
+eval gameInfo.a8 = Stats.pacing().fps; gameInfo.d8 = Stats.pacing().deviationMs
+key Right down
+wait 300
+eval Stats.restart()
+wait 2500
+log "users walking pacing " + JSON.stringify(Stats.pacing()) + " emu " + Session.speed.toFixed(3)
+log "users walking worst " + JSON.stringify(Stats.worst())
+key Right up
+eval Cfg.gfx_scale = 4; Cfg.gfx_msaa = 4; Stats.oldWay(15)
+wait 1200
+eval Stats.restart()
+wait 2500
+log "default before pacing " + JSON.stringify(Stats.pacing()) + " scene " + Stats.sceneW + "x" + Stats.sceneH
+log "default before parts " + JSON.stringify(Stats.parts())
+eval gameInfo.b4 = Stats.pacing().fps; Stats.oldWay(0)
+wait 900
+eval Stats.restart()
+wait 2500
+log "default after pacing " + JSON.stringify(Stats.pacing()) + " emu " + Session.speed.toFixed(3)
+log "default after parts " + JSON.stringify(Stats.parts())
+log "default after worst " + JSON.stringify(Stats.worst())
+eval gameInfo.a4 = Stats.pacing().fps
+eval Cfg.gfx_scale = 1; Cfg.gfx_msaa = 0
+expect Session.speed > 0.97 && Session.speed < 1.03
+expect gameInfo.a8 > gameInfo.b8 * 1.2
+expect gameInfo.a4 >= 178
+expect gameInfo.a8 >= 178
+expect gameInfo.d8 < 2
+log "result " + gameInfo.b8 + " -> " + gameInfo.a8 + " fps at 8x/8x, " + gameInfo.b4 + " -> " + gameInfo.a4 + " fps at 4x/4x"
+quit

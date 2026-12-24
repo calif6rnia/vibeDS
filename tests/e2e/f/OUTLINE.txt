@@ -1,0 +1,47 @@
+# size 1920x1080
+# limit 100
+# OUTLINE: the shapes of the player, the boulder, the small roof and the bus in frozen frames, smoothing off (0) and on (1), with the game's profile, default look. Compared by eye.
+eval Cfg.disp_pip = false; Cfg.gfx_temporal = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1800
+eval Session.setPaused(true)
+wait 300
+eval Cfg.gfx_smooth = false
+wait 500
+shot OUT/t7_0.png
+eval Cfg.gfx_smooth = true
+wait 500
+shot OUT/t7_1.png
+expect Cfg.gfx_smooth_amount > 0.5
+eval Session.setPaused(false); States.importState("file:///STATE/town.mln")
+wait 400
+expect States.count === 2 && States.data(States.index(1, 0), 258) === "town"
+eval States.load(1)
+wait 1800
+eval Session.setPaused(true)
+wait 300
+eval Cfg.gfx_smooth = false
+wait 500
+shot OUT/town_0.png
+eval Cfg.gfx_smooth = true
+wait 500
+shot OUT/town_1.png
+eval Session.setPaused(false); States.importState("file:///STATE/a.mln")
+wait 400
+eval for (var i = 0; i < States.count; i++) if (States.data(States.index(i, 0), 258) === "a") States.load(i)
+wait 1800
+eval Session.setPaused(true)
+wait 300
+eval Cfg.gfx_smooth = false
+wait 500
+shot OUT/a_0.png
+eval Cfg.gfx_smooth = true
+wait 500
+shot OUT/a_1.png
+quit

@@ -1,3 +1,4 @@
+#include "core/ScenePacer.h"
 #include "SessionController.h"
 #include <QDateTime>
 #include <QDir>
@@ -87,7 +88,7 @@ struct MmBoost {
 enum { Idle, Loading, Running, Paused, Error };
 }
 struct SessionController::Impl {
-    SessionController* q; QString dataDir, rom, save, title, subtitle, icon, code, stage, error; // strings guarded by tm
+    SessionController* q; QString dataDir, rom, save, title, subtitle, icon, code, stage, error; GbaCard card; // guarded by tm
     std::atomic<int> st{Idle}; std::atomic<double> prog{0};
     std::thread th; std::atomic<bool> quit{false}, ff{false}, paused{false}; std::atomic<int> steps{0};
     std::mutex qm; std::condition_variable cv; std::deque<std::function<void(EmuSession&)>> jobs;
@@ -96,6 +97,20 @@ struct SessionController::Impl {
     std::mutex pm; PacketPtr prev, cur; Clock::time_point curAt; double interval = 1 / 30.; std::function<bool(PacketPtr&, PacketPtr&, double&)> source;
     std::atomic<double> emuFps{0}, fps{0}, sceneFps{0}; std::atomic<int> presented{0};
     std::atomic<bool> smooth{true}; double picAge = 0, picGap = 0; long picCount = 0; Clock::time_point picLast; // guarded by pm: how old the shown moment is, time between shown pictures (s)
+    // Scenes one frame ahead of the console, see latestPackets(). Guarded by pm.
+    PacketPtr to; ScenePacer pacer; int calm = 0, screens = -1; // which moment is shown: ScenePacer.h
+    std::atomic<bool> lowDelay{false}; std::vector<std::shared_ptr<FramePacket>> spare;
+    Clock::time_point shown, asked; double gap = 1 / 60.;
+    void lookAhead(const PacketPtr& p, bool discont, Clock::time_point now) {
+        const int f = (p->top.has3D ? 1 : 0) | (p->bottom.has3D ? 2 : 0) | (p->top.bitmapDisplay ? 4 : 0) | (p->bottom.bitmapDisplay ? 8 : 0);
+        if (discont || !p->scene || (to && to->generation != p->generation)) { to = nullptr; pacer.reset(); calm = 0; }
+        calm = f == screens && (f == 1 || f == 2) ? calm + 1 : 0; screens = f; // both screens in turn, or a captured picture: scene and screen belong together
+        pacer.frame(std::chrono::duration<double>(now.time_since_epoch()).count()); // every emulated frame is a tick of its clock
+        const auto& s = p->next ? p->next : p->scene; if (discont || !s || (to && to->scene->sceneId == s->sceneId)) return;
+        std::shared_ptr<FramePacket> c; for (auto& x : spare) if (x.use_count() == 1) { c = x; break; }
+        if (!c) { c = std::make_shared<FramePacket>(); if (spare.size() < 12) spare.push_back(c); }
+        c->frame = p->frame; c->generation = p->generation; c->scene = s; to = c; pacer.scene(c);
+    }
     AudioRing ring; SDL_AudioDeviceID dev = 0; std::mutex tm, am; Clock::time_point fpsT = Clock::now();
 
     void setState(int s) { st = s; QMetaObject::invokeMethod(q, [this] { emit q->stateChanged(); }, Qt::QueuedConnection); }
@@ -108,7 +123,7 @@ struct SessionController::Impl {
     }
     void publish(const PacketPtr& p, bool discont) {
         auto now = Clock::now(); std::lock_guard l(pm);
-        auto id = [](const PacketPtr& x) { return x && x->scene ? x->scene->sceneId : 0; };
+        auto id = [](const PacketPtr& x) { return x && x->scene ? x->scene->sceneId : 0; }; lookAhead(p, discont, now);
         if (discont || !cur || cur->generation != p->generation || !id(cur) || !id(p)) { prev = cur = p; curAt = now; return; }
         if (id(cur) != id(p)) {
             double dt = std::chrono::duration<double>(now - curAt).count();
@@ -178,7 +193,7 @@ struct SessionController::Impl {
             for (auto* s : {&p->top, &p->bottom}) for (auto v : s->final) if (v != s->final[0]) return;
         }
     }
-    void run(QString romPath, QString savePath) {
+    void run(QString romPath, QString savePath, GbaCard want) {
 #ifdef _WIN32
         timeBeginPeriod(1); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
 #endif
@@ -189,11 +204,12 @@ struct SessionController::Impl {
             if (hook) e.beforeBoot = [&, this] { return q->beforeBoot(romPath, [this](float f, const char* t) { progress(0.12 + 0.76 * std::clamp(f, 0.f, 1.f), t); }); };
             // load() reports 0..0.55 before the hook and 0.65..1 after it. Building the pack is most of the work of a first launch; the last part belongs to booting
             auto map = [hook](double f) { return !hook ? f : f < 0.6 ? f / 0.55 * 0.12 : 0.88 + (f - 0.65) / 0.35 * 0.05; };
-            std::string err;
+            std::string err; e.setGbaCard(want);
             if (!e.load(romPath.toStdString(), savePath.toStdString(), [&, this](float f, const char* t) { progress(map(f), t); }, &err)) {
                 { std::lock_guard l(tm); error = QString::fromStdString(err); } setState(Error);
             } else {
-                { std::lock_guard l(tm); code = QString::fromStdString(e.info().gameCode); if (title.isEmpty()) title = QString::fromStdString(e.info().title); }
+                { std::lock_guard l(tm); code = QString::fromStdString(e.info().gameCode); if (title.isEmpty()) title = QString::fromStdString(e.info().title); card = e.gbaCard(); }
+                if (const QString t = QString::fromStdString(e.note()); !t.isEmpty()) QMetaObject::invokeMethod(q, [this, t] { emit q->notice(t); }, Qt::QueuedConnection);
                 { std::lock_guard l(sm); if (!patches.empty()) patchDirty = true; }
                 ring.clear(); openAudio(s);
                 bootFrames(e); progress(1, "Ready");
@@ -201,7 +217,7 @@ struct SessionController::Impl {
                 loop(e, s); if (!quit) setState(Error);
             }
         }
-        { std::lock_guard l(pm); prev = cur = nullptr; } ring.clear();
+        { std::lock_guard l(pm); prev = cur = to = nullptr; pacer.reset(); spare.clear(); } ring.clear();
 #ifdef _WIN32
         timeEndPeriod(1);
 #endif
@@ -219,6 +235,7 @@ QString SessionController::subtitle() const { std::lock_guard l(d->tm); return d
 QString SessionController::gameCode() const { std::lock_guard l(d->tm); return d->code; }
 QString SessionController::icon() const { std::lock_guard l(d->tm); return d->icon; }
 QString SessionController::romPath() const { std::lock_guard l(d->tm); return d->rom; }
+GbaCard SessionController::gbaCard() const { std::lock_guard l(d->tm); return d->card; }
 QString SessionController::savePath() const { std::lock_guard l(d->tm); return d->save; }
 QString SessionController::dataDir() const { return d->dataDir; }
 QString SessionController::statesDir() const { QString c = gameCode(); return d->dataDir + "/states/" + (c.isEmpty() ? QString("none") : c); }
@@ -230,8 +247,9 @@ bool SessionController::running() const { return d->st == Running || d->st == Pa
 bool SessionController::fastForward() const { return d->ff; }
 void SessionController::setFastForward(bool b) { if (d->ff.exchange(b) != b) emit fastForwardChanged(); }
 void SessionController::setMeta(const QString& t, const QString& s, const QString& i) { { std::lock_guard l(d->tm); d->title = t; d->subtitle = s; d->icon = i; } emit titleChanged(); }
-void SessionController::launch(const QString& path0) {
+bool SessionController::launch(const QString& path0) {
     const QString path = path0.startsWith("file:") ? QUrl(path0).toLocalFile() : path0;
+    if (romCheck) if (const QString why = romCheck(path); !why.isEmpty()) { emit notice(why); return false; }
     const bool had = running(); if (had) emit aboutToStop();
     d->join(); d->st = Idle; if (had) emit stopped();
     QString save;
@@ -241,10 +259,11 @@ void SessionController::launch(const QString& path0) {
         QDir().mkpath(d->dataDir + "/saves"); save = d->dataDir + "/saves/" + key + ".sav";
         if (!QFile::exists(save) && QFile::exists(side)) QFile::copy(side, save);
     }
-    { std::lock_guard l(d->tm); if (d->rom != path && had) { d->title.clear(); d->subtitle.clear(); d->icon.clear(); } d->rom = path; d->save = save; d->error.clear(); d->stage = "Opening the game"; d->code.clear(); }
+    const GbaCard card = gbaCardProvider ? gbaCardProvider(path) : GbaCard{};
+    { std::lock_guard l(d->tm); d->card = {}; if (d->rom != path && had) { d->title.clear(); d->subtitle.clear(); d->icon.clear(); } d->rom = path; d->save = save; d->error.clear(); d->stage = "Opening the game"; d->code.clear(); }
     d->paused = false; d->steps = 0; d->ff = false; d->prog = 0; d->st = Loading;
     emit titleChanged(); emit loadChanged(); emit fastForwardChanged(); emit stateChanged();
-    d->th = std::thread([this, path, save] { d->run(path, save); });
+    d->th = std::thread([this, path, save, card] { d->run(path, save, card); }); return true;
 }
 void SessionController::stop() {
     if (d->st == Idle) return;
@@ -267,17 +286,29 @@ QString SessionController::screenshot() {
     const QString dir = d->dataDir + "/screenshots"; QDir().mkpath(dir);
     const QString f = dir + "/" + gameCode() + "_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + ".png"; return im.save(f) ? f : QString();
 }
-void SessionController::setSettings(const Settings& s) { d->smooth = s.gfx_interp; std::lock_guard l(d->sm); d->set = s; d->setDirty = true; }
+void SessionController::setSettings(const Settings& s) { d->lowDelay = s.disp_lowdelay; d->smooth = s.gfx_interp && !s.disp_lowdelay; std::lock_guard l(d->sm); d->set = s; d->setDirty = true; }
 void SessionController::setPatches(const std::vector<std::array<uint32_t, 2>>& c) { std::lock_guard l(d->sm); d->patches = c; d->patchDirty = true; }
 void SessionController::setInput(const InputFrame& i) { std::lock_guard l(d->im); d->input = i; }
 void SessionController::setInputProvider(std::function<InputFrame()> f) { std::lock_guard l(d->im); d->provider = std::move(f); }
 void SessionController::setOnFrame(std::function<void(EmuSession&, const InputFrame&, const PacketPtr&)> f) { std::lock_guard l(d->im); d->after = std::move(f); }
 void SessionController::setPacketSource(std::function<bool(PacketPtr&, PacketPtr&, double&)> f) { std::lock_guard l(d->pm); d->source = std::move(f); }
-void SessionController::latestPackets(PacketPtr& a, PacketPtr& b, double& ph) {
+void SessionController::latestPackets(PacketPtr& a, PacketPtr& b, double& ph, PacketPtr* ahead) {
     std::function<bool(PacketPtr&, PacketPtr&, double&)> src; { std::lock_guard l(d->pm); src = d->source; }
     if (src && src(a, b, ph)) return;
     std::lock_guard l(d->pm); a = d->prev; b = d->cur; ph = 1; if (!a || a == b || d->paused) { d->picLast = {}; return; }
-    const auto now = Clock::now(); const double since = std::chrono::duration<double>(now - d->curAt).count(); ph = std::clamp(since / d->interval, 0.0, 1.0);
+    auto now = Clock::now(); auto sec = [](Clock::duration t) { return std::chrono::duration<double>(t).count(); };
+    if (!oldPacing) { // The render thread asks at slightly uneven times while the monitor shows the pictures evenly: use an even clock that follows the real one
+        const double g = sec(now - d->asked); d->asked = now; if (g > 0.001 && g < 0.05) d->gap += (g - d->gap) * 0.05;
+        const auto even = d->shown + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(d->gap)); const double off = sec(now - even);
+        d->shown = std::abs(off) < 0.5 * d->gap ? even + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(0.15 * off)) : now; now = d->shown;
+    }
+    double since = sec(now - d->curAt); ph = std::clamp(since / d->interval, 0.0, 1.0);
+    if (ahead && !oldPacing && d->calm >= 8 && d->to && d->pacer.ready() && d->to->generation == b->generation && b->scene && d->to->scene->sceneId >= b->scene->sceneId) {
+        PacketPtr c; const double t = sec(now.time_since_epoch()); d->pacer.at(t, a, c, ph); if (!d->smooth) { a = c = d->to; ph = 1; } *ahead = c; since = d->pacer.sinceScene(t); if (d->picCount && since >= 0.15) d->picLast = {};
+        if (since < 0.15) { const double k = d->picCount++ < 20 ? 0.2 : 0.02, age = std::max(0.0, (d->smooth ? d->pacer.age(t) : since) - 1 / kFps); d->picAge += (age - d->picAge) * k;
+            if (d->picLast != Clock::time_point{}) { const double g = sec(now - d->picLast); if (g < 0.2) d->picGap += (g - d->picGap) * k; } d->picLast = now; }
+        return;
+    }
     if (since < 0.1) { // moving 3D: the shown moment lies (1 - phase) of a scene interval before the newest scene
         const double k = d->picCount++ < 20 ? 0.2 : 0.02, age = since + (d->smooth ? (1 - ph) * d->interval : 0); d->picAge += (age - d->picAge) * k;
         if (d->picLast != Clock::time_point{}) { const double g = std::chrono::duration<double>(now - d->picLast).count(); if (g < 0.2) d->picGap += (g - d->picGap) * k; } d->picLast = now;

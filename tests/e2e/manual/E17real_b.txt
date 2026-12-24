@@ -1,0 +1,16 @@
+# MANUAL: covers a whole monitor. Copy to tests/e2e/f/E17real_b.txt and run 'dev.sh feat E17real' only while nobody uses the PC.
+# window real
+# size 700x500
+# second start: full screen is remembered, and leaving it gives the old window back
+waitfor 8000 root.visibility === 5
+wait 800
+expect Cfg.disp_fullscreen === true && root.visibility === 5
+expect root.width === root.screen.width && Math.abs(root.height - root.screen.height) <= 1
+shot OUT/full_restart.png
+key F11
+waitfor 4000 root.visibility === 2
+wait 800
+log [root.x, root.y, root.width, root.height]
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+eval root.x = root.screen.virtualX + 200; root.y = root.screen.virtualY + 160; root.width = 800; root.height = 560
+wait 700

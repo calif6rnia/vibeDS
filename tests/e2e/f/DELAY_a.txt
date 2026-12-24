@@ -1,0 +1,25 @@
+# size 2560x1440
+# fullrate
+# limit 60
+# Button press to the first changed picture, version before: smoothing on and off. See TestPad.delayRun in main.cpp.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+wait 1500
+eval Cfg.gfx_interp = true
+eval Stats.oldWay(15); TestPad.delayRun(8)
+waitfor 20000 TestPad.delayResult().done
+log "before, smoothing on " + JSON.stringify(TestPad.delayResult())
+expect TestPad.delayResult().presses >= 6
+eval Cfg.gfx_interp = false
+eval TestPad.delayRun(7)
+waitfor 20000 TestPad.delayResult().done
+log "before, smoothing off " + JSON.stringify(TestPad.delayResult())
+expect TestPad.delayResult().presses >= 5
+quit

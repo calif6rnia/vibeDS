@@ -176,7 +176,7 @@ bool ReplayExporter::work(QString* err) {
         while (ok && ff.p.bytesToWrite() > fb * 2) { if (m_cancel) return false; if (!ff.p.waitForBytesWritten(200) && ff.p.state() != QProcess::Running) ok = false; }   // back pressure
         ff.drain(); return ok && ff.p.state() == QProcess::Running;
     };
-    QElapsedTimer t; t.start(); qint64 lastUi = -1000;
+    QElapsedTimer t; t.start(); qint64 lastUi = -1000; bool plain = false;
     for (int j = 0; j < M; j++) {
         if (m_cancel) return false;
         double T = std::min(double(N), (j + 1.0) / m_opt.fps * clip.fps);                                             // emulated time at output frame j
@@ -185,6 +185,8 @@ bool ReplayExporter::work(QString* err) {
         LayoutInput in; in.width = W; in.height = H; in.has3DTop = cur->top.has3D; in.has3DBottom = cur->bottom.has3D;
         if (!m_opt.ui) s.disp_main = in.has3DBottom || !in.has3DTop ? 0 : 1;
         in.skyAbove = s.disp_join > 0 && prof && prof->showsSkyAbove(*cur);
+        if (s.disp_pip_auto && prof) if (const int y = prof->plainSky(*cur); y >= 0) plain = y == 1;
+        in.plainSky = plain;
         LayoutResult L = computeLayout(s, in);
         SceneRenderer::Request r; r.prev = prev; r.cur = cur; r.t = float(std::max(1e-3, phase)); r.s = &s; r.cam = CameraTrack::eval(clip.camera, std::max(0.0, T - 1)); r.hideUi = !m_opt.ui; r.profile = prof;
         r.width = std::max(1, int(std::lround(L.main.rect.width()))); r.height = std::max(1, int(std::lround(L.main.rect.height()))); r.aspect = float(L.main.aspect); r.linesAbove = L.main.above; r.bottomIsMain = L.main.bottom;

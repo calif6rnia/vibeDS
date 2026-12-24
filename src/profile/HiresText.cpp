@@ -1,4 +1,5 @@
 #include "HiresText.h"
+#include "FlexGlyph.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -26,41 +27,47 @@ std::vector<uint32_t> smoothUpscale(const uint32_t* s,int w,int h,int sc,bool wr
         uint32_t o=0; if(A>0){ for(int k=0;k<3;k++) o|=(uint32_t)std::clamp(C[k]/A+.5f,0.f,255.f)<<(8*k); } o|=(uint32_t)(A/(SS*SS)*255+.5f)<<24; out[(size_t)oy*w*sc+ox]=o; }
     return out;
 }
-std::vector<float> renderGlyph(const uint16_t* rows,int w,int h,int sc,int pad)
+// Pixel picture -> outlines -> picture. Pixels of like colour are joined (diagonals too), the borders between unlike ones become closed curves that are relaxed
+// and drawn at the new size. Unlike a filter this has no memory of the pixel grid: lines keep their width and curves stay curves.
+std::vector<uint32_t> vectorUpscale(const uint32_t* s,int w,int h,int sc)
 {
-    const int W=(w+2*pad)*sc,H=(h+2*pad)*sc; std::vector<float> out((size_t)W*H,0.f);
-    auto on=[&](int x,int y){return x>=0&&y>=0&&x<w&&y<h&&(rows[y]>>x&1);};
-    auto blk=[&](int x,int y){return on(x,y)&&on(x+1,y)&&on(x,y+1)&&on(x+1,y+1);};
-    int px=0,solid=0; for(int y=0;y<h;y++)for(int x=0;x<w;x++) if(on(x,y)){px++; if(blk(x,y)||blk(x-1,y)||blk(x,y-1)||blk(x-1,y-1))solid++;}
-    if(solid*100>px*45){ // bold or pictographic glyph: area-preserving smooth contour
-        const float S=1/(2*0.55f*0.55f);
-        for(int oy=0;oy<H;oy++)for(int ox=0;ox<W;ox++){ float fx=(ox+.5f)/sc-pad-.5f,fy=(oy+.5f)/sc-pad-.5f; int bx=(int)std::floor(fx),by=(int)std::floor(fy); float a=0,t=0; for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){ float g=std::exp(-(sq(bx+i-fx)+sq(by+j-fy))*S); t+=g; if(on(bx+i,by+j))a+=g; }
-            out[(size_t)oy*W+ox]=std::clamp((a/t-.47f)*sc*0.75f+.5f,0.f,1.f); }
-        return out; }
-    // stroke font: rebuild the pen path through the pixel centres, relax staircases, keep true corners and ends, draw round strokes
-    struct N{float x,y,ox,oy; std::vector<int> e; bool fix=false;}; std::vector<N> n; std::vector<int> id((size_t)w*h,-1);
-    for(int y=0;y<h;y++)for(int x=0;x<w;x++) if(on(x,y)){ id[y*w+x]=(int)n.size(); n.push_back({float(x),float(y),float(x),float(y),{},false}); }
-    auto link=[&](int a,int b){n[a].e.push_back(b);n[b].e.push_back(a);};
-    for(int y=0;y<h;y++)for(int x=0;x<w;x++) if(on(x,y)){ int a=id[y*w+x]; if(on(x+1,y))link(a,id[y*w+x+1]); if(on(x,y+1))link(a,id[(y+1)*w+x]);
-        if(on(x+1,y+1)&&!on(x+1,y)&&!on(x,y+1))link(a,id[(y+1)*w+x+1]); if(on(x-1,y+1)&&!on(x-1,y)&&!on(x,y+1))link(a,id[(y+1)*w+x-1]); }
-    for(auto& p:n){ if(p.e.size()!=2){p.fix=true;continue;} auto&a=n[p.e[0]];auto&b=n[p.e[1]]; float ax=a.ox-p.ox,ay=a.oy-p.oy,bx=b.ox-p.ox,by=b.oy-p.oy; if(ax*bx+ay*by==0&&(ax==0||ay==0)) p.fix=true; }  // right angle
-    // junctions may still slide a little: only ends and corners are pinned hard
-    for(int it=0;it<24;it++){ const float l=it&1?-0.53f:0.5f; std::vector<std::pair<float,float>> d(n.size()); for(size_t i=0;i<n.size();i++){ auto&p=n[i]; if(p.fix)continue; auto&a=n[p.e[0]];auto&b=n[p.e[1]]; d[i]={((a.x+b.x)/2-p.x)*l,((a.y+b.y)/2-p.y)*l}; }
-        for(size_t i=0;i<n.size();i++){ auto&p=n[i]; if(p.fix)continue; p.x=std::clamp(p.x+d[i].first,p.ox-.5f,p.ox+.5f); p.y=std::clamp(p.y+d[i].second,p.oy-.5f,p.oy+.5f);} }
-    struct Seg{float ax,ay,bx,by;}; std::vector<Seg> segs;
-    auto other=[&](int p,int from){ return n[p].fix||n[p].e.size()!=2?-1:(n[p].e[0]==from?n[p].e[1]:n[p].e[0]); };
-    for(int i=0;i<(int)n.size();i++){ if(n[i].e.empty()) segs.push_back({n[i].x,n[i].y,n[i].x,n[i].y});
-        for(int j:n[i].e) if(j>i){ int p0=other(i,j),p3=other(j,i); auto P=[&](int k,int alt,int alt2,bool xx){ return k>=0?(xx?n[k].x:n[k].y):(xx?2*n[alt].x-n[alt2].x:2*n[alt].y-n[alt2].y); };
-            float x0=P(p0,i,j,true),y0=P(p0,i,j,false),x3=P(p3,j,i,true),y3=P(p3,j,i,false),x1=n[i].x,y1=n[i].y,x2=n[j].x,y2=n[j].y; float lx=x1,ly=y1;
-            for(int k=1;k<=5;k++){ float t=k/5.f,t2=t*t,t3=t2*t; auto cr=[&](float a,float b,float c,float d){return .5f*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);}; float x=cr(x0,x1,x2,x3),y=cr(y0,y1,y2,y3); segs.push_back({lx,ly,x,y}); lx=x;ly=y; } } }
-    const float r=0.56f; std::vector<float> D((size_t)W*H,9.f);
-    auto splat=[&](const Seg& s){ int x0=std::max(0,int((std::min(s.ax,s.bx)+pad-1)*sc)),x1=std::min(W-1,int((std::max(s.ax,s.bx)+pad+2)*sc)),y0=std::max(0,int((std::min(s.ay,s.by)+pad-1)*sc)),y1=std::min(H-1,int((std::max(s.ay,s.by)+pad+2)*sc));
-        float dx=s.bx-s.ax,dy=s.by-s.ay,L=dx*dx+dy*dy; for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){ float fx=(x+.5f)/sc-pad-.5f-s.ax,fy=(y+.5f)/sc-pad-.5f-s.ay; float t=L>0?std::clamp((fx*dx+fy*dy)/L,0.f,1.f):0; float d=std::sqrt(sq(fx-t*dx)+sq(fy-t*dy)); float& q=D[(size_t)y*W+x]; if(d<q)q=d; } };
-    for(auto&s:segs) splat(s);
-    for(int y=0;y<h;y++)for(int x=0;x<w;x++) if(blk(x,y)) for(int k=0;k<=4;k++) splat({x+0.f,y+k/4.f,x+1.f,y+k/4.f});
-    for(size_t i=0;i<out.size();i++) out[i]=std::clamp((r-D[i])*sc+.5f,0.f,1.f);
+    auto at=[&](int x,int y)->uint32_t{ if(x<0||y<0||x>=w||y>=h) return 0; uint32_t c=s[y*w+x]; return c>>24?c:0; };
+    auto dist=[](uint32_t a,uint32_t b){ if((a>>24==0)!=(b>>24==0)) return 1000; int d=0; for(int k=0;k<24;k+=8) d+=std::abs(int(a>>k&255)-int(b>>k&255)); return d; }; const int T=60;
+    auto rim=[&](int x,int y){ const uint32_t c=at(x,y); return c&&(c&255)+(c>>8&255)+(c>>16&255)<345&&(!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1)); }; // dark pixels of the drawn outline are one line, also where the artist mixed two tones
+    auto sim=[&](int x,int y,int X,int Y){ const int d=dist(at(x,y),at(X,Y)); return d<=T||(d<=190&&rim(x,y)&&rim(X,Y)); };
+    const int cw=w+1,ch=h+1; std::vector<uint8_t> L((size_t)cw*ch,0); // corner links: 1 = top left with bottom right, 2 = top right with bottom left
+    auto valence=[&](int x,int y){ int n=0; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++) if((i||j)&&sim(x,y,x+i,y+j)) n++; return n; };
+    auto curve=[&](int x,int y,int X,int Y){ int len=1; for(int e=0;e<2;e++){ int px=e?X:x,py=e?Y:y,cx=e?x:X,cy=e?y:Y; for(int k=0;k<12;k++){ if(valence(cx,cy)!=2) break; int nx=0,ny=0; bool f=false; for(int j=-1;j<=1&&!f;j++)for(int i=-1;i<=1;i++) if((i||j)&&!(cx+i==px&&cy+j==py)&&sim(cx,cy,cx+i,cy+j)){nx=cx+i;ny=cy+j;f=true;break;} if(!f) break; px=cx;py=cy;cx=nx;cy=ny;len++; } } return len; };
+    auto area=[&](int x,int y){ std::vector<uint8_t> v(64,0); std::vector<std::pair<int,int>> q{{x,y}}; v[3*8+3]=1; const int ox=x-3,oy=y-3; for(size_t i=0;i<q.size();i++) for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){ int X=q[i].first+k,Y=q[i].second+j; if(X<ox||Y<oy||X>=ox+8||Y>=oy+8||v[(Y-oy)*8+X-ox]||!sim(q[i].first,q[i].second,X,Y)) continue; v[(Y-oy)*8+X-ox]=1; q.push_back({X,Y}); } return (int)q.size(); };
+    for(int y=0;y<ch;y++)for(int x=0;x<cw;x++){ const bool a=sim(x-1,y-1,x,y),b=sim(x,y-1,x-1,y); if(a!=b){ auto dot1=[&](int X,int Y){ if(!at(X,Y)) return false; int m=0; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++) if((i||j)&&at(X+i,Y+j)&&dist(at(X,Y),at(X+i,Y+j))>=220) m++; return m>=6; }; if(a?dot1(x,y-1)||dot1(x-1,y):dot1(x-1,y-1)||dot1(x,y)) continue; /* a single dot keeps its size */ L[y*cw+x]=a?1:2; continue; } if(!a||sim(x-1,y-1,x,y-1)) continue; // two crossing lines: keep the longer, thinner one together
+        int wa=curve(x-1,y-1,x,y)-curve(x,y-1,x-1,y)+area(x,y-1)-area(x-1,y-1); if(valence(x-1,y-1)==1||valence(x,y)==1) wa+=5; if(valence(x,y-1)==1||valence(x-1,y)==1) wa-=5; if(!(at(x,y)>>24)) wa-=20; if(!(at(x-1,y)>>24)) wa+=20; L[y*cw+x]=wa>=0?1:2; }
+    struct N{ float x,y,ox,oy; int e[4]={-1,-1,-1,-1},n=0; }; std::vector<N> n((size_t)cw*ch*2+(size_t)cw*ch*2); const int V0=cw*ch*2,H0=V0+cw*ch; // corner nodes, middles of vertical and of horizontal borders
+    for(int y=0;y<ch;y++)for(int x=0;x<cw;x++){ const int l=L[y*cw+x]; const float q=l?.25f:0; for(int k=0;k<2;k++){ N& p=n[(y*cw+x)*2+k]; p.ox=x+(l==1?q:-q)*(k?-1:1); p.oy=y-q*(k?-1:1); p.x=p.ox;p.y=p.oy; } }
+    auto node=[&](int x,int y,int k){ return (y*cw+x)*2+(L[y*cw+x]?k:0); }; std::vector<uint8_t> vis(n.size(),0);
+    auto join=[&](int m,int a,int b){ N& p=n[m]; p.ox=p.x=(n[a].ox+n[b].ox)/2; p.oy=p.y=(n[a].oy+n[b].oy)/2; vis[m]=1; for(int q:{a,b}){ if(n[q].n<4) n[q].e[n[q].n++]=m; p.e[p.n++]=q; } };
+    for(int y=0;y<h;y++)for(int x=0;x<=w;x++) if(!sim(x-1,y,x,y)) join(V0+y*cw+x,node(x,y,1),node(x,y+1,0)); // left/right neighbours: k of the lower pair at the upper corner, of the upper pair at the lower one
+    for(int y=0;y<=h;y++)for(int x=0;x<w;x++) if(!sim(x,y-1,x,y)) join(H0+y*cw+x,node(x,y,L[y*cw+x]==1?0:1),node(x+1,y,L[y*cw+x+1]==1?1:0));
+    std::vector<int> con(n.size(),0); for(int y=0;y<=h;y++)for(int x=0;x<=w;x++){ con[V0+y*cw+x]=dist(at(x-1,y),at(x,y)); con[H0+y*cw+x]=dist(at(x,y-1),at(x,y)); } // where three colours meet the strongest border runs on, the weak one ends there
+    std::vector<float> lim(n.size(),.52f); for(size_t i=0;i<n.size();i++) if(n[i].n==2){ int run[2]={0,0}; float dx[2],dy[2]; for(int k=0;k<2;k++){ int a=(int)i,b=n[i].e[k]; dx[k]=n[b].ox-n[a].ox;dy[k]=n[b].oy-n[a].oy; for(;run[k]<5;){ run[k]++; if(n[b].n!=2) break; const int c=n[b].e[0]==a?n[b].e[1]:n[b].e[0]; if(std::fabs((n[c].ox-n[b].ox)*dy[k]-(n[c].oy-n[b].oy)*dx[k])>1e-4f) break; a=b;b=c; } } if(run[0]>=4&&run[1]>=4&&std::fabs(dx[0]*dx[1]+dy[0]*dy[1])<1e-4f) lim[i]=.07f; } for(int y=0;y<h;y++)for(int x=0;x<w;x++) if(at(x,y)&&valence(x,y)<=1) for(int k=0;k<8;k++){ float& l=lim[((y+(k>>1&1))*cw+x+(k&1))*2+(k>>2)]; l=std::min(l,.17f); if(k<2) lim[V0+y*cw+x+k]=std::min(lim[V0+y*cw+x+k],.17f); else if(k<4) lim[H0+(y+k-2)*cw+x]=std::min(lim[H0+(y+k-2)*cw+x],.17f); } // single dots and line ends do not shrink away; true corners of boxes and digits stay
+    for(int it=0;it<140;it++){ const float l=it&1?-.505f:.5f; std::vector<std::pair<float,float>> d(n.size(),{0.f,0.f}); for(size_t i=0;i<n.size();i++){ N& p=n[i]; if(p.n<2||p.n>4) continue; int a=p.e[0],b=p.e[1]; if(p.n>2){ int u=0,v=1,z=-1; for(int k=2;k<p.n;k++){ if(con[p.e[k]]>con[p.e[u]]){z=std::max(z,con[p.e[v]]);v=u;u=k;} else if(con[p.e[k]]>con[p.e[v]]){z=std::max(z,con[p.e[v]]);v=k;} else z=std::max(z,con[p.e[k]]); } if(con[p.e[v]]<con[p.e[u]]) std::swap(u,v); a=p.e[u];b=p.e[v]; z=0; const int lo=std::min(con[a],con[b]); for(int k=0;k<p.n;k++) if(k!=u&&k!=v) z=std::max(z,con[p.e[k]]); if(p.n==4&&lo<z*3/2) continue; if(p.n==3&&lo<z*3/2){ float best=2; for(int u=0;u<3;u++)for(int v=u+1;v<3;v++){ float ax=n[p.e[u]].x-p.x,ay=n[p.e[u]].y-p.y,bx=n[p.e[v]].x-p.x,by=n[p.e[v]].y-p.y,c=(ax*bx+ay*by)/std::sqrt((ax*ax+ay*ay)*(bx*bx+by*by)+1e-9f); if(c<best){best=c;a=p.e[u];b=p.e[v];} } } } d[i]={((n[a].x+n[b].x)/2-p.x)*l,((n[a].y+n[b].y)/2-p.y)*l}; }
+        for(size_t i=0;i<n.size();i++){ N& p=n[i]; p.x=std::clamp(p.x+d[i].first,p.ox-lim[i],p.ox+lim[i]); p.y=std::clamp(p.y+d[i].second,p.oy-lim[i],p.oy+lim[i]); } }
+    const int SS=4,W=w*sc,H=h*sc; std::vector<float> A((size_t)W*H,0),C((size_t)W*H*3,0); std::vector<std::pair<float,float>> P; std::vector<float> xs;
+    for(int y=0;y<h;y++)for(int x=0;x<w;x++){ const uint32_t c=at(x,y); if(!(c>>24)) continue; P.clear(); auto add=[&](int i){ P.push_back({n[i].x,n[i].y}); };
+        // clockwise; a cell that takes part in the diagonal link of a corner owns both split points, the others one
+        { int l=L[y*cw+x],b=(y*cw+x)*2; if(!l)add(b); else if(l==1){add(b+1);add(b);} else add(b+1); } if(vis[H0+y*cw+x]) add(H0+y*cw+x);
+        { int l=L[y*cw+x+1],b=(y*cw+x+1)*2; if(!l)add(b); else if(l==2){add(b);add(b+1);} else add(b+1); } if(vis[V0+y*cw+x+1]) add(V0+y*cw+x+1);
+        { int l=L[(y+1)*cw+x+1],b=((y+1)*cw+x+1)*2; if(!l)add(b); else if(l==1){add(b);add(b+1);} else add(b); } if(vis[H0+(y+1)*cw+x]) add(H0+(y+1)*cw+x);
+        { int l=L[(y+1)*cw+x],b=((y+1)*cw+x)*2; if(!l)add(b); else if(l==2){add(b+1);add(b);} else add(b); } if(vis[V0+y*cw+x]) add(V0+y*cw+x);
+        float y0=1e9f,y1=-1e9f; for(auto&p:P){y0=std::min(y0,p.second);y1=std::max(y1,p.second);} const int F=sc*SS; const int r0=std::max(0,(int)std::ceil(y0*F-.5f)),r1=std::min(H*SS-1,(int)std::floor(y1*F-.5f));
+        for(int r=r0;r<=r1;r++){ const float fy=(r+.5f)/F; xs.clear(); for(size_t i=0;i<P.size();i++){ auto&a=P[i];auto&b=P[(i+1)%P.size()]; if((a.second<=fy)!=(b.second<=fy)) xs.push_back(a.first+(fy-a.second)*(b.first-a.first)/(b.second-a.second)); } std::sort(xs.begin(),xs.end());
+            for(size_t i=0;i+1<xs.size();i+=2) for(int q=std::max(0,(int)std::ceil(xs[i]*F-.5f));q<=std::min(W*SS-1,(int)std::ceil(xs[i+1]*F-.5f)-1);q++){ const float fx=(q+.5f)/F; float cw2=0,c3[3]={0,0,0}; for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){ const uint32_t e=at(x+k,y+j); if(!e||!sim(x,y,x+k,y+j)) continue; float g=std::exp(-(sq(x+k+.5f-fx)+sq(y+j+.5f-fy))*1.9f); if(dist(c,e)>T) g*=(e&255)+(e>>8&255)+(e>>16&255)<(c&255)+(c>>8&255)+(c>>16&255)?6.f:.12f; /* the darker tone carries the outline */ cw2+=g; const float ink=rim(x+k,y+j)?g*.75f:g; for(int z=0;z<3;z++) c3[z]+=ink*(e>>(8*z)&255); } // the outline is drawn a little darker: it is thin and loses contrast when the picture is made smaller
+                    const size_t o=(size_t)(r/SS)*W+q/SS; A[o]++; for(int z=0;z<3;z++) C[o*3+z]+=c3[z]/cw2; } } }
+    std::vector<uint32_t> out((size_t)W*H,0); for(size_t i=0;i<out.size();i++) if(A[i]>0){ uint32_t o=(uint32_t)(std::min(1.f,A[i]/(SS*SS))*255+.5f)<<24; for(int z=0;z<3;z++) o|=(uint32_t)std::clamp(C[i*3+z]/A[i]+.5f,0.f,255.f)<<(8*z); out[i]=o; }
+    for(int pass=0;pass<sc;pass++){ auto q=out; for(int y=0;y<H;y++)for(int x=0;x<W;x++){ if(q[(size_t)y*W+x]) continue; int m=0,c3[3]={0,0,0}; for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){ const int X=x+k,Y=y+j; if(X<0||Y<0||X>=W||Y>=H) continue; const uint32_t e=q[(size_t)Y*W+X]; if(e){ m++; for(int z=0;z<3;z++)c3[z]+=e>>(8*z)&255; } } if(m) out[(size_t)y*W+x]=(uint32_t)(c3[0]/m)|(uint32_t)(c3[1]/m)<<8|(uint32_t)(c3[2]/m)<<16; } } // colour under the transparent border: no dark seam when the picture is made smaller
+    { auto q=out; const int R=std::max(1,sc/4); for(int y=0;y<H;y++)for(int x=0;x<W;x++){ const uint32_t c=q[(size_t)y*W+x]; if(!(c>>24)) continue; int m=0,b[3]={0,0,0}; for(int j=-R;j<=R;j++)for(int k=-R;k<=R;k++){ const int X=std::clamp(x+k,0,W-1),Y=std::clamp(y+j,0,H-1); const uint32_t e=q[(size_t)Y*W+X]; m++; for(int z=0;z<3;z++)b[z]+=e>>(8*z)&255; } uint32_t o=c&0xFF000000u; for(int z=0;z<3;z++){ const float v=float(c>>(8*z)&255); o|=(uint32_t)std::clamp(v+(v-b[z]/float(m))*.6f+.5f,0.f,255.f)<<(8*z); } out[(size_t)y*W+x]=o; } } // makes up for the softness of drawing it smaller
     return out;
 }
+std::vector<float> renderGlyph(const uint16_t* rows,int w,int h,int sc,int pad){ return flexDraw(rows,w,h,sc,pad); }
 static inline uint16_t c15(uint32_t c){ return (c>>3&31)|((c>>11&31)<<5)|((c>>19&31)<<10); }
 void HiresText::finish()
 {
@@ -69,23 +76,26 @@ void HiresText::finish()
         for(int k=0;k<64;k++){ int a=k&7,b=k>>3,known=(1<<std::min(3,g.w+1))-1; if((a&known)!=(int)(r0&known)) continue; if(k1&&(b&known)!=(int)(r1&known)) continue; buckets[k].push_back((uint16_t)i); } }
     iconKeys.clear();
     for(size_t i=0;i<icons.size();i++){ auto&ic=icons[i]; // most varied run of 6 opaque pixels
-        int bs=0,bx=0,by=0; for(int y=0;y<ic.h;y++)for(int x=0;x+6<=ic.w;x++){ int v=1; bool ok=true; for(int k=0;k<6;k++){ int c=ic.idx[y*ic.w+x+k]; if(!c){ok=false;break;} if(k&&c!=ic.idx[y*ic.w+x+k-1])v+=2; } if(ok&&v>bs){bs=v;bx=x;by=y;} }
+        int bs=0,bx=0,by=0; for(int y=0;y<ic.h;y++)for(int x=0;x+6<=ic.w;x++){ int v=1; bool ok=true; for(int k=0;k<6;k++){ int c=ic.idx[y*ic.w+x+k]; if(!c){ok=false;break;} if(k&&c!=ic.idx[y*ic.w+x+k-1])v+=2; } if(ok&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+1]&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+2]&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+3]) ok=false; /* findIcons skips plain runs */ if(ok&&v>bs){bs=v;bx=x;by=y;} }
         if(bs<5) continue;
-        for(size_t p=0;p<palettes.size();p++){ uint64_t key=0; for(int k=0;k<6;k++) key=key*0x100000001b3ull^c15(palettes[p][ic.idx[by*ic.w+bx+k]]); auto&v=iconKeys[key]; bool dup=false; for(auto&e:v) if(e.icon==i) dup=true; if(!dup) v.push_back({(uint16_t)i,(uint8_t)p,(uint8_t)bx,(uint8_t)by}); } }
+        for(size_t p=0;p<palettes.size();p++){ uint64_t key=0; for(int k=0;k<6;k++) key=key*0x100000001b3ull^c15(palettes[p][ic.idx[by*ic.w+bx+k]]); auto&v=iconKeys[key]; bool dup=false; for(auto&e:v) if(e.icon==i&&palettes[e.pal]==palettes[p]) dup=true; /* other palettes can share the colours of this run */ if(!dup) v.push_back({(uint16_t)i,(uint8_t)p,(uint8_t)bx,(uint8_t)by}); } }
 }
 std::vector<HiresText::Found> HiresText::findText(const uint32_t* img,int w,int h) const
 {
     std::vector<Found> res; if(glyphs.empty()||w<4||h<6||w>1024) return res;
     std::unordered_map<uint32_t,int> cnt; for(int i=0,n=w*h;i<n;){ uint32_t c=img[i]; int j=i+1; while(j<n&&img[j]==c)j++; cnt[c]+=j-i; i=j; if(cnt.size()>1500) return res; }
-    struct Cand{int g,x,y; bool dead=false;}; const int stride=(w+63+64)/64+1; std::vector<uint64_t> bits; std::vector<uint8_t> used;
-    for(auto&[c,n]:cnt){ if(n<10||n>w*h*2/5) continue;
-        bits.assign((size_t)stride*(h+34),0); auto row=[&](int y){return &bits[(size_t)(y+17)*stride];}; // 32 columns / 17 rows of margin
-        for(int y=0;y<h;y++){ auto*r=row(y); for(int x=0;x<w;x++) if(img[y*w+x]==c) r[(x+32)>>6]|=1ull<<((x+32)&63); }
+    struct Cand{int g,x,y; bool dead=false;}; const int stride=(w+63+64)/64+1; std::vector<uint8_t> used;
+    // Every colour only visits its own runs of pixels: a night sky with snow has a hundred colours and changes in every frame.
+    struct Run{ int x,y,n; }; std::unordered_map<uint32_t,std::vector<Run>> runs; for(auto&[c,n]:cnt) if(n>=10&&n<=w*h*2/5) runs[c].reserve(n/2+1); { std::vector<Run>* to=nullptr; uint32_t last=0; bool any=false; for(int y=0;y<h;y++) for(int x=0;x<w;){ const uint32_t c=img[y*w+x]; int j=x+1; while(j<w&&img[y*w+j]==c)j++; if(!any||c!=last){ auto i=runs.find(c); to=i==runs.end()?nullptr:&i->second; last=c; any=true; } if(to) to->push_back({x,y,j-x}); x=j; } }
+    std::vector<uint64_t> bits((size_t)stride*(h+34),0); const std::vector<Run>* before=nullptr;
+    for(auto&[c,n]:cnt){ if(n<10||n>w*h*2/5) continue; const auto& own=runs[c];
+        auto row=[&](int y){return &bits[(size_t)(y+17)*stride];}; // 32 columns / 17 rows of margin
+        if(before) for(auto&u:*before) std::fill_n(row(u.y),stride,0ull); before=&own; for(auto&u:own){ auto*r=row(u.y); for(int x=u.x;x<u.x+u.n;x++) r[(x+32)>>6]|=1ull<<((x+32)&63); }
         auto get=[&](int x,int y)->uint32_t{ x+=32; const uint64_t* r=row(y)+(x>>6); int s=x&63; uint64_t v=r[0]>>s; if(s>40) v|=r[1]<<(64-s); return (uint32_t)v; };
         std::vector<Cand> cand;
-        for(int y=0;y<h;y++) for(int x=0;x<w;x++){ uint32_t r0; if(img[y*w+x]!=c) continue; if(x&&img[y*w+x-1]==c) continue; r0=get(x,y); uint32_t r1=y+1<h?get(x,y+1):0;
+        for(auto&u:own){ const int x=u.x,y=u.y; uint32_t r0=get(x,y); uint32_t r1=y+1<h?get(x,y+1):0;
             for(int gi:buckets[(r0&7)|(r1&7)<<3]){ auto&g=glyphs[gi]; int ty=y-g.anchor; if(ty<-1||ty+g.h>h+1||x+g.w>w) continue; const uint32_t m=(1u<<(g.w+1))-1; bool ok=true; for(int r=0;r<g.h;r++) if((get(x,ty+r)&m)!=g.rows[r]||(get(x-1,ty+r)&1)){ok=false;break;} if(!ok) continue;
-                uint32_t im=(1u<<g.w)-1; if((get(x,ty-1)&im)||(get(x,ty+g.h)&im)){ if(g.pixels<9) continue; }
+                uint32_t im=(1u<<g.w)-1; if((get(x,ty-1)&im)||(get(x,ty+g.h)&im)){ if(g.pixels<9) continue; } else if(g.pixels<9){ const uint32_t cm=1u|1u<<(g.w+1); if((get(x-1,ty-1)&cm)||(get(x-1,ty+g.h)&cm)) continue; } // a dot or bar that touches ink at a corner is a part of that shape
                 cand.push_back({gi,x,ty}); } }
         if(cand.empty()) continue;
         // marks such as comma and accent share a shape: prefer the reading that sits on a line of clear letters
@@ -122,11 +132,31 @@ TexPtr HiresText::iconImage(int i,int p) const
 {
     auto&ic=icons[i]; if(ic.hires) return ic.hires; std::lock_guard l(mx); auto&slot=iconCache[(uint32_t)i<<8|p]; if(slot) return slot;
     const int P=2; int w=ic.w+2*P,h=ic.h+2*P; std::vector<uint32_t> s((size_t)w*h,0); for(int y=0;y<ic.h;y++)for(int x=0;x<ic.w;x++){ int c=ic.idx[y*ic.w+x]; if(c) s[(y+P)*w+x+P]=palettes[p][c]|0xFF000000u; }
-    auto t=std::make_shared<CapTexture>(); const int S=8; t->rgba=smoothUpscale(s.data(),w,h,S); t->w=w*S; t->h=h*S; t->hasAlpha=t->translucent=true; t->tag="icon:"+ic.name;
-    // soft dark contour so the redrawn icon separates from the background like the original pixel outline does
-    { int W=t->w,H=t->h; std::vector<uint8_t> a((size_t)W*H); for(size_t k=0;k<a.size();k++)a[k]=t->rgba[k]>>24; const int R=4; for(int y=0;y<H;y++)for(int x=0;x<W;x++){ uint32_t&c=t->rgba[(size_t)y*W+x]; int al=c>>24; if(al==255) continue; float best=0; for(int j=-R;j<=R;j++)for(int q=-R;q<=R;q++){ int X=x+q,Y=y+j; if(X<0||Y<0||X>=W||Y>=H) continue; float d=std::sqrt(float(q*q+j*j)); if(d>R) continue; best=std::max(best,a[(size_t)Y*W+X]/255.f*std::clamp(R-d,0.f,1.f)); }
-            float oa=best*0.55f,ca=al/255.f,na=ca+oa*(1-ca); if(na<=0) continue; uint32_t o=0; const float dk[3]={52,38,30}; for(int k=0;k<3;k++) o|=(uint32_t)(((c>>(8*k)&255)*ca+dk[k]*oa*(1-ca))/na+.5f)<<(8*k); c=o|(uint32_t)(na*255+.5f)<<24; } }
+    auto t=std::make_shared<CapTexture>(); const int S=8; t->rgba=vectorUpscale(s.data(),w,h,S); t->w=w*S; t->h=h*S; t->hasAlpha=t->translucent=true; t->tag="icon:"+ic.name;
     t->hash=texHash(t->w,t->h,t->rgba.data()); slot=t; return slot;
+}
+// lettering that belongs to no font: one-coloured shapes on the flat faces of an on-screen keyboard, and shapes of the text colour between two letters of a line (slash, colon)
+struct Shape{ int x,y,w,h; uint32_t color; uint32_t rows[16]; int n; };
+static std::vector<Shape> findShapes(const uint32_t* img,int W,int H,const std::vector<HiresText::Found>& f,const std::vector<Glyph>& glyphs)
+{
+    std::vector<Shape> all,res; std::vector<uint32_t> back; std::vector<uint8_t> tint; std::vector<uint8_t> seen((size_t)W*H,0); std::vector<int> q;
+    for(auto&k:f){ auto&g=glyphs[k.glyph]; for(int y=0;y<g.h;y++)for(int x=0;x<g.w;x++) if((g.rows[y]>>x&1)&&k.y+y>=0&&k.y+y<H&&k.x+x<W) seen[(size_t)(k.y+y)*W+k.x+x]=1; }
+    for(int i=0;i<W*H;i++){ if(seen[i]) continue; const uint32_t c=img[i]; q.assign(1,i); seen[i]=1; int x0=W,x1=0,y0=H,y1=0; for(size_t n=0;n<q.size();n++){ const int X=q[n]%W,Y=q[n]/W; x0=std::min(x0,X);x1=std::max(x1,X);y0=std::min(y0,Y);y1=std::max(y1,Y); for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){ const int U=X+a,V=Y+b; if(U<0||V<0||U>=W||V>=H||seen[V*W+U]||img[V*W+U]!=c) continue; seen[V*W+U]=1; q.push_back(V*W+U); } }
+        if(x1-x0>=20||y1-y0>=14||q.size()>90||x0<1||y0<1||x1>=W-1||y1>=H-1) continue; Shape s{x0,y0,x1-x0+1,y1-y0+1,c,{0},(int)q.size()}; for(int p:q) s.rows[p/W-y0]|=1u<<(p%W-x0);
+        uint32_t bg=0; bool plain=true; std::unordered_map<uint32_t,int> near; int around=0,most=0; for(int y=-1;y<=s.h;y++)for(int x=-1;x<=s.w;x++){ if(x>=0&&y>=0&&x<s.w&&y<s.h&&(s.rows[y]>>x&1)) continue; const uint32_t v=img[(y0+y)*W+x0+x]; around++; if(v!=c) most=std::max(most,++near[v]); if(v==c) continue; if(!bg) bg=v; else if(v!=bg) plain=false; } all.push_back(s); back.push_back(plain?bg:0); tint.push_back(most*10>=around*7); }
+    std::vector<uint8_t> take(all.size(),0); bool keys=false; uint32_t ink=0; int top=H; // a keyboard: many letters of one colour on one face colour
+    for(size_t i=0;i<all.size();i++) if(back[i]&&!take[i]){ int n=0; for(size_t j=0;j<all.size();j++) if(back[j]==back[i]&&all[j].color==all[i].color&&all[j].h>=6&&all[j].h<=11&&all[j].w<=9) n++; if(n<18) continue; keys=true; ink=all[i].color; for(size_t j=0;j<all.size();j++) if(back[j]&&all[j].color==ink){ take[j]=1; if(all[j].h>=6) top=std::min(top,all[j].y); } } // also the arrow on the key of another colour
+    if(keys) for(size_t i=0;i<all.size();i++) if(back[i]&&all[i].h==5&&all[i].w>=3&&all[i].w<=4&&(all[i].x<20||all[i].x+all[i].w>W-20)) take[i]=1; // L and R beside it
+    if(keys) for(size_t i=0;i<all.size();i++){ auto&s=all[i]; if(tint[i]&&s.w>=5&&s.w<=12&&s.h>=7&&s.h<=11&&s.n>=12&&s.n<=50&&s.y+s.h<=top&&s.y>top-26) take[i]=1; } // signs on the shaded round tabs above it
+    for(size_t i=0;i<all.size();i++) if(!take[i]&&all[i].w<=12&&all[i].n<=60){ auto&s=all[i]; bool l=false,r=false; for(auto&k:f){ auto&g=glyphs[k.glyph]; if(k.color!=s.color||g.h<6||s.y+s.h<=k.y||s.y>=k.y+g.h||s.y<k.y-3||s.y+s.h>k.y+g.h+3) continue; if(k.x+g.w<=s.x+1&&s.x-k.x-g.w<=14) l=true; if(k.x>=s.x+s.w-1&&k.x-s.x-s.w<=14) r=true; } take[i]=l&&r; }
+    for(size_t i=0;i<all.size();i++) if(take[i]) res.push_back(all[i]); return res;
+}
+TexPtr HiresText::shapeImage(const uint32_t* rows,int w,int h) const
+{
+    std::string key((const char*)rows,(size_t)h*4); key+=(char)w; std::lock_guard l(mx); if(shapeCache.size()>2048) shapeCache.clear(); auto&slot=shapeCache[key]; if(slot) return slot;
+    const int S=8; const int half=w>16?w-5:w; std::vector<float> cv; // renderGlyph takes 16 columns: a wider shape is drawn as two overlapping parts that meet in its middle
+    for(int x0:{0,w-half}){ if(x0==0&&!cv.empty()) break; uint16_t r16[16]={0}; for(int y=0;y<h;y++) r16[y]=(uint16_t)(rows[y]>>x0&((1u<<half)-1)); auto part=renderGlyph(r16,half,h,S,kPad); if(cv.empty()&&half==w){ cv=std::move(part); break; } const int W=(w+2*kPad)*S,V=(half+2*kPad)*S; if(cv.empty()) cv.assign((size_t)W*(h+2*kPad)*S,0); for(int y=0;y<(h+2*kPad)*S;y++)for(int x=0;x<V;x++){ const int X=x+x0*S; if((X<W/2)==(x0==0)) cv[(size_t)y*W+X]=part[(size_t)y*V+x]; } }
+    auto t=std::make_shared<CapTexture>(); t->w=(w+2*kPad)*S; t->h=(h+2*kPad)*S; t->rgba.resize(cv.size()); for(size_t i=0;i<cv.size();i++) t->rgba[i]=0x00FFFFFFu|(uint32_t)(cv[i]*255+.5f)<<24; t->hasAlpha=t->translucent=true; t->tag="letter"; t->hash=texHash(t->w,t->h,t->rgba.data()); slot=t; return slot;
 }
 static void col4(uint32_t c,float* o){ for(int k=0;k<3;k++) o[k]=(c>>(8*k)&255)/255.f; o[3]=1; }
 std::shared_ptr<const Overlay2D> HiresText::process(const CapScreen& s,bool text,bool icn) const
@@ -138,6 +168,7 @@ std::shared_ptr<const Overlay2D> HiresText::process(const CapScreen& s,bool text
     if(!f.empty()||!fi.empty()){ mask.assign(W*H,0); o->changed=true;
         for(auto&k:fi){ auto&ic=icons[k.icon]; for(int y=0;y<ic.h;y++)for(int x=0;x<ic.w;x++) if(ic.idx[y*ic.w+x]&&k.x+x>=0&&k.x+x<W&&k.y+y>=0&&k.y+y<H) mask[(k.y+y)*W+k.x+x]=1; HiSprite sp; sp.tex=iconImage(k.icon,k.palette); const float P=ic.hires?0:2; sp.x=k.x-P;sp.y=k.y-P;sp.w=ic.w+2*P;sp.h=ic.h+2*P;sp.u1=sp.v1=1; o->sprites.push_back(sp); o->icons++; }
         for(auto&k:f){ auto&g=glyphs[k.glyph]; bool covered=false; for(int y=0;y<g.h;y++)for(int x=0;x<g.w;x++) if(g.rows[y]>>x&1){ int Y=k.y+y; if(Y<0||Y>=H) continue; mask[Y*W+k.x+x]=1; } (void)covered; HiSprite sp; sp.glyph=true; sp.x=k.x-kPad;sp.y=k.y-kPad;sp.w=g.w+2*kPad;sp.h=g.h+2*kPad;sp.u0=g.u0;sp.v0=g.v0;sp.u1=g.u1;sp.v1=g.v1; col4(k.color,sp.color); o->sprites.push_back(sp); o->glyphs++; }
+        if(!f.empty()) for(auto&k:findShapes(src.data(),W,H,f,glyphs)){ for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.rows[y]>>x&1) mask[(k.y+y)*W+k.x+x]=1; HiSprite sp; sp.glyph=true; sp.tex=shapeImage(k.rows,k.w,k.h); sp.x=k.x-kPad;sp.y=k.y-kPad;sp.w=k.w+2*kPad;sp.h=k.h+2*kPad;sp.u1=sp.v1=1; col4(k.color,sp.color); o->sprites.push_back(sp); }
         o->above.assign(src.begin(),src.end()); erase(o->above,W,H,mask); }
     std::lock_guard l(mx); if(cache.size()>=6) cache.erase(cache.begin()); cache.push_back({key,o}); return o;
 }

@@ -1,0 +1,45 @@
+# MOTION: every picture of a walk shows a new, evenly spaced place of the ground, the trees and the player.
+# TestPad.motion() steps the emulator, the real pacing and the real scene builder with a made-up display clock (180 and 60 pictures per second), so the load of the PC does not matter;
+# MOTION.check.py measures the steps of every object. The last part looks at the pictures really shown.
+# size 1280x720
+# limit 110
+eval Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_interp === true
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval Session.setPaused(true)
+wait 300
+eval States.load(0)
+wait 1500
+eval gameInfo.a = TestPad.motion("OUT/t7_180.txt", [4079], 135, 180); console.info(JSON.stringify(gameInfo.a))
+expect gameInfo.a.error === "" && gameInfo.a.pictures > 350
+eval gameInfo.b = TestPad.motion("OUT/t7_60.txt", [4079], 135, 60)
+expect gameInfo.b.error === ""
+eval gameInfo.c = TestPad.motion("OUT/turn_180.txt", [4079, 4031, 4063, 4095], 50, 180)
+expect gameInfo.c.error === ""
+eval States.importState("file:///STATE/town.mln")
+wait 300
+expect States.count === 2 && States.data(States.index(1, 0), 258) === "town"
+eval States.load(1)
+wait 1500
+eval gameInfo.d = TestPad.motion("OUT/town_180.txt", [4063], 165, 180)
+expect gameInfo.d.error === ""
+eval gameInfo.e = TestPad.motion("OUT/town_60.txt", [4063], 165, 60)
+expect gameInfo.e.error === ""
+eval gameInfo.f = TestPad.motion("OUT/idle_180.txt", [4095], 100, 180)
+expect gameInfo.f.error === ""
+eval Session.setPaused(false)
+eval TestPad.set({"buttons":8192})
+wait 900
+eval TestPad.shownStart()
+shot OUT/walk0.png
+wait 1500
+shot OUT/walk1.png
+log JSON.stringify(TestPad.shownStop())
+log JSON.stringify(Session.audioStats())
+eval TestPad.clear()
+quit

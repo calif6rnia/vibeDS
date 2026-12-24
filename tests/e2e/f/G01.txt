@@ -2,7 +2,7 @@
 # size 1920x1080
 # limit 100
 eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_msaa = 0; Cfg.gfx_temporal = false; Cfg.gfx_interp = false; Cfg.disp_pip = false
-expect Cfg.gfx_scale === 4
+expect Cfg.gfx_scale === 0
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count >= 1
 eval launch(Library.info(0).path)

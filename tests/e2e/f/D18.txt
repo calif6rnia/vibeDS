@@ -10,7 +10,7 @@ eval States.importState("file:///STATE/town.mln")
 wait 300
 eval States.load(0)
 wait 1500
-eval App.menuOpen = false; Cfg.disp_show_fps = false; Cfg.disp_pip = true; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24
+eval App.menuOpen = false; Cfg.disp_show_fps = false; CfgStore.choose("disp_pip", true); Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24
 # contrast: the full menu pauses the game
 eval App.menuOpen = true; openTab("display")
 waitfor 3000 Session.state === "paused"
@@ -57,15 +57,15 @@ expect Cfg.gfx_saturation === 1
 # the second screen, on the far side from the panel, follows its settings
 eval openTab("display")
 wait 500
-waitfor 3000 showItem("set_pip")
+waitfor 3000 showItem("set_pip_auto")
 wait 400
 expect Layout.hasSecond === true && Layout.secondRect.x > 460
 shot OUT/7_pip.png
-clickitem ctl_disp_pip
+clickitem ctl_disp_pip_auto_off
 waitfor 2000 Cfg.disp_pip === false
 wait 500
 shot OUT/8_nopip.png
-clickitem ctl_disp_pip
+clickitem ctl_disp_pip_auto_on
 waitfor 2000 Cfg.disp_pip === true
 # the game beside the panel is not covered: a click on its touch screen reaches it
 press 760 500
@@ -106,9 +106,9 @@ wait 400
 key F3
 wait 600
 expect findItem("btn_overlay").mapToItem(null, 0, 0).x > 900
-waitfor 3000 showItem("ctl_disp_pip")
+waitfor 3000 showItem("ctl_disp_pip_auto")
 wait 400
-clickitem ctl_disp_pip
+clickitem ctl_disp_pip_auto_on
 wait 900
 expect Cfg.disp_pip === true && findItem("btn_overlay").mapToItem(null, 0, 0).x < 640 && Session.state === "running"
 shot OUT/a_aside.png

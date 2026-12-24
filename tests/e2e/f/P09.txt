@@ -1,6 +1,7 @@
 # size 1280x720
-# limit 75
-# Hi-res lettering made from the ROM's own font: map menu, dialogue, a second save, an odd window size, and the switch in the settings.
+# limit 120
+# "Flex font": letters redrawn from the ROM's own pixels. Map, name entry, dialogue, typed-out text; screen scales 3, 3.75, 4, 5.6 and an odd window size; the switch.
+# P09.check.py measures weight, straight stems, crisp edges, place and stability on these pictures; tests/test_font.cpp checks every glyph of the ROM.
 eval Cfg.snd_mute = true
 eval Cfg.ui_reduce_motion = true
 eval Library.importRom("file:///ROM")
@@ -9,11 +10,12 @@ eval launch(Library.info(0).path)
 waitfor 60000 Session.state === "running"
 eval CfgStore.scope = "game"
 eval Cfg.gfx_temporal = false
+eval Cfg.gfx_uifilter = 0
 eval Cfg.disp_pip = false
 expect Cfg.gfx_hires_font === true
 eval States.importState("file:///STATE/menu.mln")
 wait 300
-eval States.load(0)
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "menu") { States.load(i); break }
 wait 1800
 eval Session.setPaused(true)
 wait 700
@@ -25,29 +27,125 @@ eval Cfg.gfx_hires_font = true
 eval Session.setPaused(false)
 eval States.importState("file:///STATE/a.mln")
 wait 300
-eval States.load(0)
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "a") { States.load(i); break }
 wait 1800
+eval Session.setPaused(true)
+wait 700
+shot OUT/name_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/name_off.png
+eval Cfg.gfx_hires_font = true
+eval Cfg.gfx_uifilter = 2
+wait 400
+shot OUT/name_def.png
+eval Cfg.gfx_uifilter = 0
+eval Session.setPaused(false)
+# text that is being typed out: letters already there must not change
+eval States.importState("file:///STATE/d.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "d") { States.load(i); break }
+wait 100
+shot OUT/type_1.png
+wait 120
+shot OUT/type_2.png
+wait 120
+shot OUT/type_3.png
+wait 120
+shot OUT/type_4.png
+wait 120
+shot OUT/type_5.png
+wait 120
+shot OUT/type_6.png
+wait 120
+shot OUT/type_7.png
+wait 120
+eval States.importState("file:///STATE/b.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "b") { States.load(i); break }
+wait 3500
 eval Session.setPaused(true)
 wait 700
 shot OUT/dlg_on.png
 eval Cfg.gfx_hires_font = false
 wait 400
 shot OUT/dlg_off.png
+eval Cfg.gfx_hires_font = true
 eval Cfg.gfx_remaster = false
 wait 400
 shot OUT/dlg_std.png
 eval Cfg.gfx_remaster = true
+# whole and broken screen scales
+eval Cfg.disp_aspect = 0
+size 768 576
+wait 900
+shot OUT/s30_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/s30_off.png
 eval Cfg.gfx_hires_font = true
-# extra case: a window whose scale is not a whole number
-size 1003x611
+size 1024 768
+wait 900
+shot OUT/s40_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/s40_off.png
+eval Cfg.gfx_hires_font = true
+size 1434 1075
+wait 900
+shot OUT/s56_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/s56_off.png
+eval Cfg.gfx_hires_font = true
+size 1003 611
 wait 900
 shot OUT/odd_on.png
 eval Cfg.gfx_hires_font = false
 wait 400
 shot OUT/odd_off.png
 eval Cfg.gfx_hires_font = true
-size 1280x720
+size 1280 720
+eval Cfg.disp_aspect = 1
+eval Cfg.gfx_uifilter = 2
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/e.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "e") { States.load(i); break }
+wait 2500
+shot OUT/hall.png
+eval States.importState("file:///STATE/f.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "f") { States.load(i); break }
+wait 2500
+shot OUT/clock.png
+# the clock at a whole scale: day badge, slash and colon
+eval Cfg.disp_aspect = 0
+size 1024 768
+eval Session.setPaused(true)
+wait 900
+shot OUT/clk_on.png
+eval Cfg.gfx_hires_font = false
+eval Cfg.gfx_uifilter = 0
+wait 400
+shot OUT/clk_off.png
+eval Cfg.gfx_hires_font = true
+eval Cfg.gfx_uifilter = 2
+# the colon blinks: a second pair half a second later
+eval Session.setPaused(false)
 wait 500
+eval Session.setPaused(true)
+wait 500
+shot OUT/clk2_on.png
+eval Cfg.gfx_hires_font = false
+eval Cfg.gfx_uifilter = 0
+wait 400
+shot OUT/clk2_off.png
+eval Cfg.gfx_hires_font = true
+eval Session.setPaused(false)
+eval Cfg.gfx_uifilter = 2
+eval Cfg.disp_aspect = 1
+size 1280 720
 # the real switch
 eval App.menuOpen = true
 wait 200

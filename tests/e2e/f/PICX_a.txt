@@ -1,0 +1,31 @@
+# size 1920x1080
+# limit 85
+# PICX: 3D resolution and card time in every season (the picture must not fall below the window height on a fast card), pictures of rain, snow and panels
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect TestPad.clock(2026,7,15,13,0)
+wait 10500
+log "summer " + Stats.sceneW + "x" + Stats.sceneH + " gpu " + Stats.gpuMs + " fps " + Stats.presentFps + " tris " + Stats.triangles
+eval Session.setPaused(true)
+wait 900
+shot OUT/summer.png
+log "summer paused " + Stats.sceneH + " gpu " + Stats.gpuMs
+expect Stats.sceneH >= 1080
+eval Session.setPaused(false)
+expect TestPad.clock(2026,12,24,20,0)
+wait 4000
+log "winter 4s " + Stats.sceneH + " gpu " + Stats.gpuMs + " fps " + Stats.presentFps + " tris " + Stats.triangles
+wait 3000
+log "winter 7s " + Stats.sceneH + " gpu " + Stats.gpuMs + " fps " + Stats.presentFps + " tris " + Stats.triangles
+wait 3000
+log "winter 10s " + Stats.sceneH + " gpu " + Stats.gpuMs + " fps " + Stats.presentFps + " tris " + Stats.triangles
+wait 3000
+log "winter 13s " + Stats.sceneH + " gpu " + Stats.gpuMs + " fps " + Stats.presentFps + " tris " + Stats.triangles
+expect Stats.sceneH >= 1080
+eval Session.setPaused(true)
+wait 900
+log "winter paused " + Stats.sceneH + " gpu " + Stats.gpuMs
+shot OUT/winter.png

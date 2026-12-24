@@ -1,0 +1,33 @@
+# limit 75
+# a retail DS game on the fast processor core with a GBA game in the slot: old states load, and a clip replays bit for bit
+eval probe = { n: [] }
+eval Session.notice.connect(function (t) { probe.n.push(t) }); States.notice.connect(function (t) { probe.n.push(t) })
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 2
+eval probe.p = Library.infoForPath("ROM").path
+eval GbaSlot.addGame(probe.p, "file:///FIXDIR/x05/one.gba")
+eval launch(probe.p)
+waitfor 60000 Session.state === "running"
+expect GbaSlot.card(probe.p).inserted.indexOf("SLOTTESTONE") > 0 && GbaSlot.card(Library.infoForPath("HOMEBREW/slot_test.nds").path).inserted === ""
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval probe.n = []
+eval States.load(0)
+wait 1200
+log JSON.stringify(probe.n)
+expect probe.n.length === 1 && probe.n[0].indexOf("Loaded town") === 0
+eval Replay.startRecording()
+waitfor 5000 Replay.recordSeconds > 0.3
+eval Pad.press("right", true)
+waitfor 9000 Replay.recordSeconds > 3.2
+eval Pad.press("right", false)
+eval Replay.stopRecording("town with a GBA game")
+waitfor 5000 !Replay.recording
+shot OUT/town.png
+eval Replay.open(0)
+waitfor 30000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.verify()
+waitfor 40000 !Replay.verifying
+log Replay.frameCount + " frames; " + Replay.verifyResult
+expect Replay.verifyResult.indexOf("Identical: ") === 0 && Number(Replay.verifyResult.match(/recording (\d+)\/(\d+)/)[1]) >= 3
+quit

@@ -34,6 +34,8 @@ public:
     Q_INVOKABLE void resetAll(const QString& prefix);
     Q_INVOKABLE void clearOverrides();
     Q_INVOKABLE bool isOverridden(const QString& key) const { return game.contains(key); }
+    Q_INVOKABLE void choose(const QString& k,const QVariant& v){ write(k,v); refresh(k); }   // like Cfg[k] = v, but also counts as the user's choice when the value is already v
+    Q_INVOKABLE bool chosen(const QString& key) const { return game.contains(key)||global.contains(key); }   // the user has set it, for this game or for all
     Q_INVOKABLE bool fromProfile(const QString& key) const { return !game.contains(key)&&prof.contains(key); }
     Q_INVOKABLE QVariant defaultValue(const QString& key) const { return defs.value(key); }
     QVariant write(const QString& key, const QVariant& v);  // from QML

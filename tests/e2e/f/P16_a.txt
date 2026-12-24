@@ -1,5 +1,5 @@
 # size 1280x720
-# limit 75
+# limit 90
 waitfor 8000 true
 eval Cfg.snd_mute = true
 eval Library.importRom("file:///ROM")
@@ -8,9 +8,15 @@ eval launch(Library.info(0).path)
 waitfor 60000 Session.state === "running"
 eval Cfg.gfx_temporal = false
 eval Cfg.disp_pip = false
-wait 13500
+wait 1000
+expect TestPad.clock(2026,12,24,13,0)
+wait 12500
 eval Session.setPaused(true)
 wait 900
+shot OUT/warm.png
+wait 500
+shot OUT/warm.png
+wait 300
 shot OUT/w1_on.png
 eval Cfg.gfx_replacements = false
 wait 350
@@ -24,6 +30,10 @@ eval Session.setPaused(false)
 wait 3500
 eval Session.setPaused(true)
 wait 900
+shot OUT/warm.png
+wait 500
+shot OUT/warm.png
+wait 300
 shot OUT/w2_on.png
 eval Cfg.gfx_replacements = false
 wait 350
@@ -40,6 +50,10 @@ eval States.load(0)
 wait 2000
 eval Session.setPaused(true)
 wait 900
+shot OUT/warm.png
+wait 500
+shot OUT/warm.png
+wait 300
 shot OUT/town_on.png
 eval Cfg.gfx_replacements = false
 wait 350

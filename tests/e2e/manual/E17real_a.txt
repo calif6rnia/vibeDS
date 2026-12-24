@@ -1,0 +1,92 @@
+# MANUAL: covers a whole monitor. Copy to tests/e2e/f/E17real_a.txt and run 'dev.sh feat E17real' only while nobody uses the PC.
+# window real
+# needs "# window real" (dev.sh strips it for E17 while the user is at the PC); without it these checks fail on purpose
+# size 900x600
+# limit 80
+waitfor 8000 true
+expect root.realWindow && root.visibility === 2 && root.width === 900 && root.height === 600
+eval root.x = root.screen.virtualX + 90; root.y = root.screen.virtualY + 110
+wait 600
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110
+shot OUT/windowed.png
+# keyboard: F11 on, Alt+Enter off
+key F11
+waitfor 4000 root.visibility === 5
+wait 500
+log [root.x, root.y, root.width, root.height, root.screen.width, root.screen.height, root.active]
+expect root.width === root.screen.width && Math.abs(root.height - root.screen.height) <= 1
+expect root.active === false
+shot OUT/full_menu.png
+key Alt+Return
+waitfor 4000 root.visibility === 2
+wait 500
+log [root.x, root.y, root.width, root.height]
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+# setting: mouse on, controller off
+eval openTab("display")
+wait 500
+expect showItem("ctl_disp_fullscreen")
+wait 500
+clickitem ctl_disp_fullscreen
+waitfor 4000 root.visibility === 5
+wait 500
+expect showItem("ctl_disp_fullscreen")
+wait 300
+shot OUT/full_setting.png
+eval Nav.showFocus = true; findItem("ctl_disp_fullscreen").forceActiveFocus()
+eval TestPad.set({"buttons":1})
+wait 150
+eval TestPad.clear()
+waitfor 4000 root.visibility === 2
+wait 500
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+# maximized comes back maximized
+eval if (root.realWindow) root.visibility = 4
+wait 700
+key F11
+waitfor 4000 root.visibility === 5
+wait 700
+expect root.width === root.screen.width && Math.abs(root.height - root.screen.height) <= 1
+key F11
+wait 1000
+log [root.visibility, root.restoreVisibility, root.x, root.y, root.width, root.height]
+expect root.visibility === 4
+eval root.visibility = 2
+wait 700
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+# in a game: toolbar button on, controller button off, controller button on again (left on for the next start)
+eval Cfg.disp_aspect = 3
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1200
+move 500 300
+wait 60
+move 540 340
+wait 60
+# the picture fills the window: the toolbar comes when the pointer rests on the top edge
+move 450 4
+wait 400
+clickitem hud_fullscreen
+waitfor 4000 root.visibility === 5
+wait 1000
+expect view.width === root.screen.width && Session.state === "running"
+expect Layout.windowWidth === root.width && Layout.windowHeight === root.height
+shot OUT/full_game.png
+eval Pad.setBinding("fullscreen", "pad", "paddle1")
+eval TestPad.set({"buttons":65536})
+wait 150
+eval TestPad.clear()
+waitfor 4000 root.visibility === 2
+wait 700
+expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+shot OUT/windowed_game.png
+eval TestPad.set({"buttons":65536})
+wait 150
+eval TestPad.clear()
+waitfor 4000 root.visibility === 5
+wait 700

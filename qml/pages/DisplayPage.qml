@@ -33,7 +33,14 @@ PageSplit {
     }
     Card {
         title: "Second screen"; subtitle: "Drag its handle on the game to move it, or its corner to resize it"
-        SwitchRow { objectName: "set_pip"; key: "disp_pip"; title: "Picture-in-picture"; desc: "Shows the second screen over the main one"; reason: page.dual ? "Used by the single layout" : "" }
+        SettingRow {        // games whose upper screen is often only the sky (profile): three choices instead of a switch
+            id: autoPip; objectName: "set_pip_auto"; visible: Cfg.disp_pip_auto === true; key: "disp_pip"; title: "Picture-in-picture"; reason: page.dual ? "Used by the single layout" : ""
+            readonly property string now: { void CfgStore.revision; return !CfgStore.chosen("disp_pip") ? "auto" : Cfg.disp_pip ? "on" : "off" }
+            desc: now === "auto" ? "Shows the second screen unless it is only the plain sky, and beside menus" : now === "on" ? "Always shows the second screen over the main one" : "Never shows the second screen"
+            Segmented { objectName: "ctl_disp_pip_auto"; options: [{ v: "auto", t: "Automatic" }, { v: "on", t: "Always" }, { v: "off", t: "Never" }]; value: autoPip.now
+                onPicked: function (v) { if (v !== "auto") CfgStore.choose("disp_pip", v === "on"); else for (var i = 0; i < 2 && CfgStore.chosen("disp_pip"); ++i) CfgStore.reset("disp_pip") } }
+        }
+        SwitchRow { objectName: "set_pip"; key: "disp_pip"; visible: Cfg.disp_pip_auto !== true; title: "Picture-in-picture"; desc: "Shows the second screen over the main one"; reason: page.dual ? "Used by the single layout" : "" }
         SliderRow { key: "disp_pip_size"; title: "Size"; from: 0.1; to: 0.6; step: 0.01; format: page.pct; reason: page.pipOff }
         SliderRow { key: "disp_pip_opacity"; title: "Opacity"; from: 0.2; to: 1; step: 0.05; format: page.pct; reason: page.pipOff }
         SliderRow { key: "disp_pip_x"; title: "Horizontal position"; from: 0; to: 1; step: 0.01; format: page.pct; reason: page.pipOff }

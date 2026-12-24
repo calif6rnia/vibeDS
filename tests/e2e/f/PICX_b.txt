@@ -1,0 +1,38 @@
+# size 1920x1080
+# limit 85
+# PICX: speech bubble, pines and a tree at night
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/b.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "b") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+log "b " + Stats.sceneH + " gpu " + Stats.gpuMs + " tris " + Stats.triangles
+shot OUT/b.png
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/f.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "f") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+log "f " + Stats.sceneH + " gpu " + Stats.gpuMs + " tris " + Stats.triangles
+shot OUT/f.png
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/town.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+log "town " + Stats.sceneH + " gpu " + Stats.gpuMs + " tris " + Stats.triangles
+shot OUT/town.png
+eval Session.setPaused(false)
+wait 100

@@ -1,0 +1,43 @@
+# size 1920x1080
+# limit 80
+# LIGHT: a spring noon, a snowy night and an autumn evening on the title screen of the game; by day and in the evening also without shadows and without any light, to measure them.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect TestPad.clock(2026,4,6,12,0)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/day.png
+eval Cfg.gfx_shadows = false
+wait 500
+shot OUT/day_noshadow.png
+eval Cfg.gfx_shading = false; Cfg.gfx_rim = false; Cfg.gfx_ao = 0
+wait 500
+shot OUT/day_off.png
+eval Cfg.gfx_shadows = true; Cfg.gfx_shading = true; Cfg.gfx_rim = true; Cfg.gfx_ao = 2
+eval Session.setPaused(false)
+wait 50
+expect TestPad.clock(2026,12,24,20,0)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/winter.png
+eval Session.setPaused(false)
+wait 50
+expect TestPad.clock(2026,10,10,17,20)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/evening.png
+eval Cfg.gfx_shadows = false
+wait 500
+shot OUT/evening_noshadow.png
+eval Cfg.gfx_shading = false; Cfg.gfx_rim = false; Cfg.gfx_ao = 0
+wait 500
+shot OUT/evening_off.png
+eval Cfg.gfx_shadows = true; Cfg.gfx_shading = true; Cfg.gfx_rim = true; Cfg.gfx_ao = 2
+eval Session.setPaused(false)
+wait 50

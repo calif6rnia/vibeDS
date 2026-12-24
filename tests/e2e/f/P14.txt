@@ -10,7 +10,7 @@ eval States.importState("file:///STATE/t7.mln")
 wait 300
 eval States.load(0)
 wait 1500
-eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_aspect = 1; Cfg.disp_pip = true; Cfg.disp_join = 0
+eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_aspect = 1; CfgStore.choose("disp_pip", true); Cfg.disp_join = 0
 wait 1800
 eval Session.setPaused(true)
 wait 500

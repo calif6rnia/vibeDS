@@ -30,3 +30,4 @@ Backdrop 1.0 Backdrop.qml
 singleton Ui 1.0 Ui.qml
 PageSplit 1.0 PageSplit.qml
 ScreenPreview 1.0 ScreenPreview.qml
+GbaSlotRows 1.0 GbaSlotRows.qml

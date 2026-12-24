@@ -60,6 +60,7 @@ public:
     void setGameMap(const QVariantMap& map);
     // --- tests / automation: replaces hardware, runs through the same pipeline ---
     void injectPad(const PadState& s);
+    uint32_t pressesOfA() const { return downs_; }           // how often the game was told that A went down
     void clearInjectedPad();
     void pollHardware();                        // done by the thread
     void step(double dtSeconds);                // done by the thread
@@ -103,7 +104,7 @@ private:
     bool connected_ = false; QString name_;
     PadState hw_, inj_, pad_, prevPad_, sentPad_; bool injected_ = false;
     // state
-    std::set<int> keysDown_; uint32_t uiKeys_ = 0, padKeys_ = 0, latch_ = 0; std::set<int> suppressed_;
+    std::set<int> keysDown_; uint32_t uiKeys_ = 0, padKeys_ = 0, latch_ = 0, held_ = 0; /* held_: second frame of a short tap */ uint32_t injLatch_ = 0; std::atomic<uint32_t> hwLatch_{0}, downs_{0}; uint32_t given_ = 0; /* buttons that went down since the last step(), even if they are up again */ std::set<int> suppressed_;
     std::vector<uint8_t> actPrev_;
     bool kbBlow_ = false, padBlow_ = false, uiBlow_ = false;
     bool ptrDown_ = false, kbStylus_ = false; double ptrX_ = 0, ptrY_ = 0; int ptrLatch_ = 0;

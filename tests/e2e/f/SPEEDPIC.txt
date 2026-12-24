@@ -1,0 +1,46 @@
+# size 2560x1440
+# limit 60
+# The faster way of drawing must give the same picture: the same frozen frame drawn both ways at 8x/8x and 4x/4x, compared by SPEEDPIC.check.py. Also the System page.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+wait 2500
+eval Session.setPaused(true)
+eval Cfg.gfx_scale = 8; Cfg.gfx_msaa = 8; Stats.oldWay(7)
+shot OUT/settle.png
+wait 1800
+shot OUT/a_old.png
+wait 700
+shot OUT/a_old2.png
+eval Stats.oldWay(0)
+wait 1500
+shot OUT/a_new.png
+eval Cfg.gfx_scale = 4; Cfg.gfx_msaa = 4; Stats.oldWay(7)
+wait 1500
+shot OUT/b_old.png
+eval Stats.oldWay(0)
+wait 1500
+shot OUT/b_new.png
+eval Session.setPaused(false)
+eval App.menuOpen = true
+wait 300
+eval root.openTab("system")
+wait 700
+shot OUT/settle.png
+wait 900
+shot OUT/system.png
+wheel 960 700 -2400
+wait 600
+shot OUT/settle.png
+wait 600
+shot OUT/system2.png
+expect App.gpuName.length > 3 && App.gpuDriver.length > 3 && App.gpuProblem === ""
+expect App.explainGl("4.1.0 X 1", "Old card").indexOf("Old card offers only OpenGL 4.1") > 0
+log App.gpuName + " | " + App.gpuDriver
+quit

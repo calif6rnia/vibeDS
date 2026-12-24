@@ -48,7 +48,7 @@ shot OUT/d3_other.png
 key C
 wait 400
 expect Layout.hasSecond === false
-eval Cfg.disp_pip = true
+eval CfgStore.choose("disp_pip", true)
 wait 200
 expect Layout.hasSecond === true
 eval Cfg.disp_pip = false

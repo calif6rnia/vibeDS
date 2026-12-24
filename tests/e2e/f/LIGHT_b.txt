@@ -1,0 +1,152 @@
+# size 1280x720
+# limit 80
+# LIGHT: while walking the shadows stay fixed to the ground (pairs with and without shadows at several places of one walk), and a slow camera movement shows no crawling edges.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.gfx_temporal = false; Cfg.gfx_interp = false
+eval States.importState("file:///STATE/t5.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t5") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 600
+eval Cfg.gfx_temporal = true
+eval Cfg.gfx_shadows = true; Cfg.cam_zoom = 1
+wait 900
+eval Cfg.cam_zoom = 1.000
+wait 17
+shot OUT/zoom_on0.png
+eval Cfg.cam_zoom = 1.002
+wait 17
+shot OUT/zoom_on1.png
+eval Cfg.cam_zoom = 1.004
+wait 17
+shot OUT/zoom_on2.png
+eval Cfg.cam_zoom = 1.006
+wait 17
+shot OUT/zoom_on3.png
+eval Cfg.cam_zoom = 1.008
+wait 17
+shot OUT/zoom_on4.png
+eval Cfg.cam_zoom = 1.010
+wait 17
+shot OUT/zoom_on5.png
+eval Cfg.cam_zoom = 1.012
+wait 17
+shot OUT/zoom_on6.png
+eval Cfg.cam_zoom = 1.014
+wait 17
+shot OUT/zoom_on7.png
+eval Cfg.cam_zoom = 1.016
+wait 17
+shot OUT/zoom_on8.png
+eval Cfg.cam_zoom = 1.018
+wait 17
+shot OUT/zoom_on9.png
+eval Cfg.gfx_shadows = false; Cfg.cam_zoom = 1
+wait 900
+eval Cfg.cam_zoom = 1.000
+wait 17
+shot OUT/zoom_no0.png
+eval Cfg.cam_zoom = 1.002
+wait 17
+shot OUT/zoom_no1.png
+eval Cfg.cam_zoom = 1.004
+wait 17
+shot OUT/zoom_no2.png
+eval Cfg.cam_zoom = 1.006
+wait 17
+shot OUT/zoom_no3.png
+eval Cfg.cam_zoom = 1.008
+wait 17
+shot OUT/zoom_no4.png
+eval Cfg.cam_zoom = 1.010
+wait 17
+shot OUT/zoom_no5.png
+eval Cfg.cam_zoom = 1.012
+wait 17
+shot OUT/zoom_no6.png
+eval Cfg.cam_zoom = 1.014
+wait 17
+shot OUT/zoom_no7.png
+eval Cfg.cam_zoom = 1.016
+wait 17
+shot OUT/zoom_no8.png
+eval Cfg.cam_zoom = 1.018
+wait 17
+shot OUT/zoom_no9.png
+eval Cfg.cam_zoom = 1; Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+eval Cfg.gfx_temporal = false
+eval States.importState("file:///STATE/t7.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1500
+eval Session.setPaused(false)
+eval TestPad.set({"lx":1})
+wait 260
+eval TestPad.clear()
+eval Session.setPaused(true)
+wait 500
+shot OUT/walk0_on.png
+eval Cfg.gfx_shadows = false
+wait 400
+shot OUT/walk0_no.png
+eval Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+wait 30
+eval TestPad.set({"lx":1})
+wait 260
+eval TestPad.clear()
+eval Session.setPaused(true)
+wait 500
+shot OUT/walk1_on.png
+eval Cfg.gfx_shadows = false
+wait 400
+shot OUT/walk1_no.png
+eval Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+wait 30
+eval TestPad.set({"lx":1})
+wait 260
+eval TestPad.clear()
+eval Session.setPaused(true)
+wait 500
+shot OUT/walk2_on.png
+eval Cfg.gfx_shadows = false
+wait 400
+shot OUT/walk2_no.png
+eval Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+wait 30
+eval TestPad.set({"lx":1})
+wait 260
+eval TestPad.clear()
+eval Session.setPaused(true)
+wait 500
+shot OUT/walk3_on.png
+eval Cfg.gfx_shadows = false
+wait 400
+shot OUT/walk3_no.png
+eval Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+wait 30
+eval TestPad.set({"lx":1})
+wait 260
+eval TestPad.clear()
+eval Session.setPaused(true)
+wait 500
+shot OUT/walk4_on.png
+eval Cfg.gfx_shadows = false
+wait 400
+shot OUT/walk4_no.png
+eval Cfg.gfx_shadows = true
+eval Session.setPaused(false)
+wait 30
+eval Session.setPaused(false)
+expect Session.state === "running"

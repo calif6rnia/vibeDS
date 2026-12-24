@@ -15,7 +15,7 @@ eval Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg
 wait 2500
 eval Session.setPaused(true)
 wait 400
-expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.42
+expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.7
 eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
 wait 350
 shot OUT/town_off.png
@@ -56,7 +56,7 @@ eval Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg
 wait 2500
 eval Session.setPaused(true)
 wait 400
-expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.42
+expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.7
 eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
 wait 350
 shot OUT/a_off.png

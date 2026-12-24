@@ -1,0 +1,8 @@
+# rom FIXDIR/bad.nds
+# E05: a damaged file on the command line gets its message; no game starts
+waitfor 8000 findItem("toast") && findItem("toast").up
+wait 500
+shot OUT/command_bad.png
+wait 1500
+expect Session.state === "idle" && Library.count === 0 && App.menuOpen === true
+quit

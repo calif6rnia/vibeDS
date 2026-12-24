@@ -75,6 +75,7 @@ struct FramePacket {
     std::vector<int16_t> audio;               // interleaved stereo produced during this frame (native rate, see SessionInfo)
     uint32_t keys = 0xFFF; bool touching=false; uint8_t touchX=0,touchY=0; // input used for this frame
     double   emuMs = 0;                       // time spent emulating
+    std::shared_ptr<const CapScene> next;     // already finished scene that the console shows one frame later (live play only, not stored); null = none yet
 };
 using PacketPtr = std::shared_ptr<const FramePacket>;
 }

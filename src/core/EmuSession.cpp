@@ -8,6 +8,7 @@
 #include "Args.h"
 #include "CaptureHooks.h"
 #include "FirmwareSetup.h"
+#include "GBACart.h"
 #include "GPU_Soft.h"
 #include "NDS.h"
 #include "NDSCart.h"
@@ -48,8 +49,15 @@ static bool writeAtomic(const fs::path& p, const std::vector<uint8_t>& b) {
 // save them). Without them a loaded state depends on what ran before. They travel in one extra section, which stock melonDS skips.
 // The same holds for the pending-interrupt flags and the timing values the recompiler reads; states before 24 words lack those.
 // Hashes cover the first 12 words only, so clips recorded earlier still check.
+// With a card in the GBA slot a section "DUOG" names it exactly (melonDS itself only compares the header); without one nothing is added.
+struct CardId { uint32_t kind = 0, crc = 0; char title[12]{}; };
+static size_t findSection(const uint8_t* b, size_t n, const char* id, size_t need) { // offset of its data, 0 = not there
+    for (size_t o = 16; o + 16 <= n;) { uint32_t len; memcpy(&len, b + o + 4, 4); if (len < 16 || len > n - o) return 0; if (!memcmp(b + o, id, 4)) return len >= 16 + need ? o + 16 : 0; o += len; }
+    return 0;
+}
 struct DuoNDS final : NDS {
     using NDS::NDS;
+    CardId card;
     static constexpr uint32_t kOldWords = 12, kWords = 24;
     void getExtra(uint32_t* w) const { const uint32_t v[kWords] = {DivNumerator[0], DivNumerator[1], DivDenominator[0], DivDenominator[1], DivQuotient[0], DivQuotient[1], DivRemainder[0], DivRemainder[1], SqrtVal[0], SqrtVal[1], SqrtRes, KeyInput,
         uint32_t(ARM9.IRQ) | uint32_t(ARM7.IRQ) << 8 | uint32_t(ARM9.IdleLoop) << 16 | uint32_t(ARM7.IdleLoop) << 24, (uint32_t)ARM9.RegionCodeCycles, (uint32_t)ARM9.CodeCycles, (uint32_t)ARM7.CodeCycles,
@@ -62,8 +70,8 @@ struct DuoNDS final : NDS {
     bool pack(std::vector<uint8_t>& out, uint32_t words = kWords) {
         const uint32_t kSection = 16 + words * 4;
         Savestate s; if (s.Error || !DoSavestate(&s) || s.Error) return false;
-        auto b = (const uint8_t*)s.Buffer(); const uint32_t n = s.Length(), total = n + kSection, len = kSection; uint32_t w[kWords]; getExtra(w);
-        out.assign(total, 0); memcpy(out.data(), b, n); memcpy(&out[n], "DUOX", 4); memcpy(&out[n + 4], &len, 4); memcpy(&out[n + 16], w, words * 4); memcpy(&out[8], &total, 4);
+        auto b = (const uint8_t*)s.Buffer(); const uint32_t g = card.kind ? 16 + sizeof(CardId) : 0, n0 = s.Length(), n = n0 + g, total = n + kSection, len = kSection; uint32_t w[kWords]; getExtra(w);
+        out.assign(total, 0); memcpy(out.data(), b, n0); if (g) { memcpy(&out[n0], "DUOG", 4); memcpy(&out[n0 + 4], &g, 4); memcpy(&out[n0 + 16], &card, sizeof card); } memcpy(&out[n], "DUOX", 4); memcpy(&out[n + 4], &len, 4); memcpy(&out[n + 16], w, words * 4); memcpy(&out[8], &total, 4);
         canonicalizeState(out.data(), out.size()); return true;
     }
     bool unpack(std::vector<uint8_t>& b) {
@@ -82,6 +90,40 @@ struct EmuSession::Impl {
     std::array<int, 6> rtc{2006, 6, 15, 10, 0, 0};
     std::vector<uint8_t> save; bool dirty = false; int sinceWrite = 0; mutable std::mutex saveMx;
     uint64_t frame = 0, gen = 1; PacketPtr last; bool lid = false;
+    GbaCard want, card; bool cardRequired = false, gbaDirty = false, gbaBak = false; GbaRomInfo gbaRom; std::vector<uint8_t> gbaSave; int gbaSince = 0, kicks = 0; std::string note;
+    // Puts the chosen card into the slot. A problem leaves the slot empty; the save file is never touched by a failed attempt
+    bool insertCard(void* user, std::string* err) {
+        card = {}; gbaRom = {}; nds->card = {}; std::unique_ptr<GBACart::CartCommon> c;
+        { std::lock_guard l(saveMx); gbaSave.clear(); gbaDirty = gbaBak = false; }
+        if (want.kind == GbaCard::MemoryPak || want.kind == GbaCard::RumblePak) c = GBACart::LoadAddon(want.kind == GbaCard::MemoryPak ? GBAAddon_RAMExpansion : GBAAddon_RumblePak, user);
+        else if (want.kind == GbaCard::Game) {
+            std::vector<uint8_t> r, s; if (!readGbaFile(want.rom, r, err) || !checkGbaRom(r, gbaRom, err)) return false;
+            if (want.crc && want.crc != gbaRom.crc) { if (err) *err = "The GBA game file has changed."; return false; }
+            std::error_code ec; const fs::path p = u8p(want.save);
+            if (!want.save.empty() && fs::exists(p, ec)) {
+                std::string why; if (!readAll(p, s)) { if (err) *err = "The save of the GBA game cannot be read."; return false; }
+                if (!fitGbaSave(s, gbaRom, &why)) { fs::path q = p; q += L".unusable"; fs::rename(p, q, ec); if (ec) { if (err) *err = "The save of the GBA game is damaged."; return false; } note = "The save of the GBA game had a wrong size. It was set aside as " + std::string((const char*)q.filename().u8string().c_str()) + "."; s.clear(); }
+            }
+            if (s.empty()) s.assign(size_t(gbaRom.saveSize), 0xFF);
+            auto rc = std::make_unique<u8[]>(r.size()); memcpy(rc.get(), r.data(), r.size()); std::unique_ptr<u8[]> sc; if (!s.empty()) { sc = std::make_unique<u8[]>(s.size()); memcpy(sc.get(), s.data(), s.size()); }
+            c = GBACart::ParseROM(std::move(rc), (u32)r.size(), std::move(sc), (u32)s.size(), user); std::lock_guard l(saveMx); gbaSave = std::move(s);
+        } else return true;
+        if (!c) { if (err) *err = "The card could not be inserted."; return false; }
+        card = want; if (card.kind == GbaCard::Game) { card.crc = gbaRom.crc; card.title = gbaRom.title; card.code = gbaRom.code; }
+        nds->card.kind = uint32_t(card.kind); nds->card.crc = card.kind == GbaCard::Game ? card.crc : 0; memcpy(nds->card.title, card.title.data(), std::min<size_t>(12, card.title.size()));
+        nds->SetGBACart(std::move(c)); return true;
+    }
+    // Compares the card a state was made with to the inserted one. A state made with an empty slot loads with any card
+    bool checkCard(const std::vector<uint8_t>& b, std::string* err) {
+        const size_t at = findSection(b.data(), b.size(), "GBAC", 8), id = findSection(b.data(), b.size(), "DUOG", sizeof(CardId)); if (!at) return true;
+        uint32_t type, chk; memcpy(&type, &b[at], 4); memcpy(&chk, &b[at + 4], 4); CardId s; if (id) memcpy(&s, &b[id], sizeof s);
+        auto* cur = nds->GetGBACart(); const uint32_t t = cur ? cur->Type() : 0, k = cur ? cur->Checksum() : 0;
+        if (!type) { if (t) { nds->GBACartSlot.Reset(); note = "This state was made with an empty GBA slot; " + card.name() + " is in it now."; } return true; }
+        if (type == t && chk == k && (!id || s.crc == nds->card.crc)) return true;
+        GbaCard was; was.kind = type == GBACart::RAMExpansion ? GbaCard::MemoryPak : type == GBACart::RumblePak ? GbaCard::RumblePak : GbaCard::Game; was.title.assign(s.title, strnlen(s.title, 12));
+        const std::string w = was.kind == GbaCard::Game && was.title.empty() ? "another GBA card" : was.name(), n = card.name();
+        if (err) *err = "This state was made with " + w + " in the GBA slot, but " + (t ? n + (was.kind == card.kind && was.name() == n ? " in another version" : "") + " is in it now" : std::string("it is empty now")) + ". Choose that card, start the game again and load the state then."; return false;
+    }
     uint64_t lastSceneId = 0;
     std::shared_ptr<const std::vector<int16_t>> mic; size_t micPos = 0; uint32_t micRnd = 0; double micLow = 0; int micRoom = 0; // restarts with every frame, so states and replays need nothing extra
     void applyClock() {
@@ -97,7 +139,8 @@ struct EmuSession::Impl {
         if (!nds) return;
         nds->SPU.SetInterpolation((AudioInterpolation)std::clamp(set.snd_interp, 0, 4));
     }
-    bool writeSave() {
+    bool writeSave() { const bool a = writeOne(save, dirty, sinceWrite, savePath, bakDone), b = writeOne(gbaSave, gbaDirty, gbaSince, card.save, gbaBak); return a && b; }
+    bool writeOne(const std::vector<uint8_t>& save, bool& dirty, int& sinceWrite, const std::string& savePath, bool& bakDone) {
         std::vector<uint8_t> b; { std::lock_guard l(saveMx); if (!dirty) return true; b = save; dirty = false; sinceWrite = 0; }
         if (!persist || savePath.empty()) return true;
         fs::path p = u8p(savePath); std::error_code ec; fs::create_directories(p.parent_path(), ec);
@@ -132,7 +175,7 @@ void EmuSession::unload() {
 bool EmuSession::load(const std::string& rom, const std::string& save, std::function<void(float, const char*)> prog, std::string* err) {
     auto fail = [&](const char* m) { if (err) *err = m; return false; };
     auto step = [&](float f, const char* s) { if (prog) prog(f, s); };
-    unload(); d->stopped = false; d->bakDone = false;
+    unload(); d->stopped = false; d->bakDone = false; d->note.clear();
     step(0.02f, "Opening the game");
     FILE* f = _wfopen(u8p(rom).c_str(), L"rb"); if (!f) return fail("The game file could not be opened.");
     _fseeki64(f, 0, SEEK_END); int64_t n = _ftelli64(f); _fseeki64(f, 0, SEEK_SET);
@@ -161,6 +204,7 @@ bool EmuSession::load(const std::string& rom, const std::string& save, std::func
     { auto r = std::make_unique<SoftRenderer>(*d->nds); RendererSettings rs{}; rs.ScaleFactor = 1; rs.Threaded = true; r->SetRenderSettings(rs); d->nds->SetRenderer(std::move(r)); }
     step(0.85f, "Booting the game");
     d->nds->SetNDSCart(std::move(cart));
+    if (std::string why; !d->insertCard(this, &why)) { if (d->cardRequired) { unregisterSink(d->nds.get()); d->nds.reset(); return fail(why.c_str()); } d->note = "The GBA slot is empty. " + why; }
     { std::lock_guard l(d->saveMx); d->save.assign(d->nds->GetNDSSave(), d->nds->GetNDSSave() + d->nds->GetNDSSaveLength()); d->dirty = false; }
     step(0.92f, "Booting the game"); d->boot(); d->applySettings(); d->info.running = true; step(1.f, "Booting the game"); return true;
 }
@@ -169,6 +213,25 @@ void EmuSession::reset() { if (!d->nds) return; d->writeSave(); d->boot(); d->in
 SessionInfo EmuSession::info() const { auto i = d->info; i.running = i.running && !d->stopped; return i; }
 void EmuSession::onStop() { d->stopped = true; }
 void EmuSession::onSaveWrite(const uint8_t* p, uint32_t n) { std::lock_guard l(d->saveMx); d->save.assign(p, p + n); d->dirty = true; d->sinceWrite = 0; }
+void EmuSession::onGbaSaveWrite(const uint8_t* p, uint32_t n, uint32_t at, uint32_t count) { // often one byte per call
+    std::lock_guard l(d->saveMx); auto& s = d->gbaSave; if (s.size() != n || at > n || count > n - at) s.assign(p, p + n); else memcpy(s.data() + at, p + at, count); d->gbaDirty = true; d->gbaSince = 0;
+}
+void EmuSession::onRumblePak() { d->kicks++; }
+GbaCard EmuSession::cardOf(const std::vector<uint8_t>& b) {
+    GbaCard c; CardId s; const size_t at = findSection(b.data(), b.size(), "DUOG", sizeof s); if (!at) return c;
+    memcpy(&s, &b[at], sizeof s); c.kind = s.kind <= GbaCard::RumblePak ? int(s.kind) : 0; c.crc = s.crc; c.title.assign(s.title, strnlen(s.title, 12)); return c;
+}
+void EmuSession::setGbaCard(const GbaCard& c, bool required) { d->want = c; d->cardRequired = required; }
+GbaCard EmuSession::gbaCard() const { return d->nds ? d->card : GbaCard{}; }
+std::string EmuSession::note() const { return d->note; }
+bool EmuSession::importGbaSave(std::vector<uint8_t> b, std::string* err) {
+    auto fail = [&](const char* m) { if (err) *err = m; return false; };
+    if (!d->nds || d->card.kind != GbaCard::Game) return fail("No GBA game is in the slot."); if (!fitGbaSave(b, d->gbaRom, err)) return false;
+    // The core keeps the size its save chip was made with, so another size needs a new card
+    if (b.size() != d->nds->GetGBASaveLength()) return fail("The size of this save differs from the save in use. Stop the game and import it again.");
+    d->writeSave(); d->nds->SetGBASave(b.data(), (u32)b.size()); d->gbaBak = false; d->gen++;   // not a continuation of what ran before: recordings end here
+    return d->writeSave() || fail("The save could not be written to disk.");
+}
 bool EmuSession::flushSave() { return d->writeSave(); }
 std::vector<uint8_t> EmuSession::saveMemory() const { if (!d->nds) return {}; auto p = d->nds->GetNDSSave(); return p ? std::vector<uint8_t>(p, p + d->nds->GetNDSSaveLength()) : std::vector<uint8_t>(); }
 bool EmuSession::setSaveMemory(const uint8_t* p, size_t n) { if (!d->nds || !n || n > d->nds->GetNDSSaveLength()) return false; d->nds->SetNDSSave(p, (u32)n); return true; }
@@ -204,12 +267,14 @@ PacketPtr EmuSession::runFrame(const InputFrame& in, bool want) {
         if (c.flushed && c.texturesPending) { d->tex.decodeScene(*c.flushed, n.GPU); c.texturesPending = false; }
         p = std::make_shared<FramePacket>(); p->scene = c.flushed; c.top = &p->top; c.bottom = &p->bottom;
     } else c.top = c.bottom = nullptr;
-    n.RunFrame(); c.top = c.bottom = nullptr;
+    d->kicks = 0; n.RunFrame(); c.top = c.bottom = nullptr;
+    if (d->kicks && onRumble) onRumble(60); // longer than a frame, so that steady kicks feel steady
     if (want && c.flushed && c.texturesPending) { d->tex.decodeScene(*c.flushed, n.GPU); c.texturesPending = false; }
     std::vector<int16_t> au; int avail = n.SPU.GetOutputSize(); if (avail > 0) { au.resize(avail * 2); int g = n.SPU.ReadOutput(au.data(), avail); au.resize(std::max(g, 0) * 2); }
     uint64_t idx = d->frame++;
-    { bool due; { std::lock_guard l(d->saveMx); due = d->dirty && ++d->sinceWrite > 45; } if (due) d->writeSave(); }
+    { bool due; { std::lock_guard l(d->saveMx); due = d->dirty && ++d->sinceWrite > 45; if (d->gbaDirty && ++d->gbaSince > 45) due = true; } if (due) d->writeSave(); }
     if (!want) return nullptr;
+    if (p->scene && c.flushed && c.flushed != p->scene && !(c.flushed->dispCnt & (1 << 14))) p->next = c.flushed; // a rear bitmap is only read when the scene is drawn
     p->frame = idx; p->generation = d->gen; p->audio = std::move(au); p->keys = in.keys; p->touching = in.touching; p->touchX = in.x; p->touchY = in.y;
     if (!p->scene) { p->top.has3D = p->bottom.has3D = false; }
     if (p->top.has3D == false && p->bottom.has3D == false && n.GPU.ScreensEnabled == false) p->top.enabled = p->bottom.enabled = false;
@@ -225,9 +290,10 @@ bool EmuSession::saveState(std::vector<uint8_t>& out) {
 }
 bool EmuSession::loadState(const uint8_t* p, size_t n, std::string* err) {
     auto fail = [&](const char* m) { if (err) *err = m; return false; };
-    if (!d->nds) return fail("Start the game first.");
+    d->note.clear(); if (!d->nds) return fail("Start the game first.");
     if (n < 16 || memcmp(p, "MELN", 4)) return fail("This is not a melonDS compatible save state.");
     std::vector<uint8_t> buf(p, p + n), back; if (!d->nds->pack(back)) return fail("Not enough memory.");
+    if (!d->checkCard(buf, err)) return false;
     const bool ok = d->nds->unpack(buf); if (!ok) d->nds->unpack(back);
     d->resetSink(); d->gen++; d->last.reset(); d->nds->SPU.DrainOutput();
     return ok ? true : fail("The save state is damaged, from an incompatible version or from another game.");

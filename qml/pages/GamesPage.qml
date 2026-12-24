@@ -8,7 +8,9 @@ Item {
     readonly property bool empty: total === 0
     property var sheetInfo: ({})
     property int sheetIndex: -1
+    readonly property bool sheetRuns: Ui.inGame && !!sheetInfo.path && Ui.gamePath === sheetInfo.path
 
+    readonly property var gbaCard: { void GbaSlot.revision; return GbaSlot.card(sheetInfo.path || "") }
     function showInfo(i) { sheetIndex = i; sheetInfo = Library.info(i) || ({}); infoSheet.show() }
 
     // ---- first run / empty library
@@ -124,16 +126,22 @@ Item {
     Sheet {
         id: infoSheet; title: page.sheetInfo.title || "Game details"; sheetWidth: 500
         Repeater {
-            model: { var s = page.sheetInfo, r = [["Publisher", s.publisher], ["Game ID", Ui.codeText(s.gameCode)], ["Region", s.region], ["Revision", s.revision !== undefined ? "Rev " + s.revision : ""], ["Size", Ui.sizeText(s.sizeMB)], ["Last played", Ui.inGame && Ui.gamePath === s.path ? "Playing now" : s.lastPlayed ? String(s.lastPlayedText).replace(/^Played t/, "T").replace(/^Played y/, "Y").replace(/^Played /, "") : "Never"], ["Time played", s.playMinutes ? Fmt.plural(Math.round(s.playMinutes), "minute", "minutes") : s.lastPlayed ? "Less than a minute" : ""], ["Profile", s.hasProfile ? "Available" : "None"], ["File", String(s.path || "").replace(/([\/\\])/g, "$1\u200b")]]; return r.filter(function (x) { return x[1] }) }
+            model: { var s = page.sheetInfo, r = [["Publisher", s.publisher], ["Game ID", Ui.codeText(s.gameCode)], ["Region", s.region], ["Revision", s.revision !== undefined ? "Rev " + s.revision : ""], ["Size", Ui.sizeText(s.sizeMB)], ["Last played", Ui.inGame && Ui.gamePath === s.path ? "Playing now" : s.lastPlayed ? String(s.lastPlayedText).replace(/^Played t/, "T").replace(/^Played y/, "Y").replace(/^Played /, "") : "Never"], ["Time played", s.playMinutes ? Fmt.plural(Math.round(s.playMinutes), "minute", "minutes") : s.lastPlayed ? "Less than a minute" : ""], ["Profile", s.hasProfile ? "Available" : "None"], ["GBA slot", page.gbaCard.name + (page.gbaCard.missing ? " (file not found)" : page.gbaCard.pending ? " (from the next start)" : "")], ["File", String(s.path || "").replace(/([\/\\])/g, "$1\u200b")]]; return r.filter(function (x) { return x[1] }) }
             Item { id: ir; required property var modelData; width: parent ? parent.width : 0; height: Math.max(20, v.y + v.contentHeight + 4)
                 Txt { text: ir.modelData[0]; tone: "3"; role: "label"; width: 92 }
                 Txt { id: v; x: 100; width: ir.width - 100; text: String(ir.modelData[1]); role: "label"; wrapMode: Text.Wrap } }
         }
+        GlassButton { objectName: "btn_gba"; text: "Change the GBA slot"; onClicked: { infoSheet.closeSheet(); gbaSheet.show() } }
         actions: [
             GlassButton { objectName: "btn_remove"; kind: "danger"; icon: "trash"; text: "Remove"; onClicked: { infoSheet.closeSheet(); removeSheet.show() } },
             GlassButton { icon: "folder"; text: "Show file"; onClicked: App.reveal(page.sheetInfo.path || "") },
-            GlassButton { kind: "primary"; icon: "play"; text: "Play"; navPreferred: true; onClicked: { infoSheet.closeSheet(); Ui.shell.launch(page.sheetInfo.path) } }
+            GlassButton { objectName: "btn_sheet_play"; kind: "primary"; icon: "play"; text: page.sheetRuns ? "Resume" : "Play"; enabled: page.sheetInfo.missing !== true; navPreferred: true; onClicked: { infoSheet.closeSheet(); if (page.sheetRuns) Ui.shell.closeMenu(); else Ui.shell.launch(page.sheetInfo.path) } }
         ]
+    }
+    Sheet {
+        id: gbaSheet; title: "GBA slot"; text: "For " + (page.sheetInfo.title || "this game") + ". Every DS game keeps its own card."; sheetWidth: 680
+        GbaSlotRows { width: parent.width; path: page.sheetInfo.path || "" }
+        actions: [ GlassButton { objectName: "btn_gba_done"; kind: "primary"; text: "Done"; navPreferred: true; onClicked: gbaSheet.closeSheet() } ]
     }
     Sheet {
         id: removeSheet; title: "Remove from the library?"; text: "The game file and its save stay where they are. Only the entry in this list goes away."

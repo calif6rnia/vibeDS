@@ -1,0 +1,38 @@
+# size 1920x1080
+# limit 90
+# EDGES: c: a resolution chosen before stays; automatic goes one step down when the graphics card is too slow, never twice within 4 seconds, and comes back only after a long quiet time
+expect Cfg.gfx_scale === 5
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 1500
+expect Stats.sceneH === 960
+log "gpu " + Stats.gpuMs.toFixed(2) + " " + JSON.stringify(Stats.pacing())
+eval Cfg.gfx_scale = 0
+waitfor 3000 Stats.sceneH === 1152
+wait 2500
+expect Stats.sceneH === 1152
+eval Stats.slowCard(60); gameInfo.t0 = Date.now()
+waitfor 9000 Stats.sceneH === 960
+eval gameInfo.t1 = Date.now(); Stats.slowCard(0)
+log "down after " + (gameInfo.t1 - gameInfo.t0) + " ms"
+wait 9000
+expect Stats.sceneH === 960
+waitfor 40000 Stats.sceneH === 1152
+eval gameInfo.t2 = Date.now()
+log "up again after " + (gameInfo.t2 - gameInfo.t1) + " ms, gpu " + Stats.gpuMs.toFixed(2)
+expect gameInfo.t2 - gameInfo.t1 > 15000
+eval Stats.slowCard(60)
+waitfor 9000 Stats.sceneH === 960
+eval gameInfo.t3 = Date.now()
+waitfor 9000 Stats.sceneH === 768
+eval gameInfo.t4 = Date.now()
+log "second step " + (gameInfo.t4 - gameInfo.t3) + " ms after the first"
+expect gameInfo.t4 - gameInfo.t3 > 3400
+eval Stats.slowCard(0)
+quit

@@ -24,12 +24,16 @@ enum GAttrFlags : uint32_t {
     AF_Billboard  = 16,    // flat picture: no rim, reduced AO
     AF_Translucent= 32,    // topmost translucent surface: no rim
     AF_Emissive   = 64,    // optional: no AO/shadow, feeds bloom more
+    AF_Snow       = 128,   // snow cap of a redrawn tree: softer at night
     AF_ObjectShift= 8      // bits 8..31 = objectId & 0xFFFFFF (temporal disocclusion test, rim edges)
 };
-struct GBuffer { unsigned int color=0, depth=0, normal=0, motion=0, attr=0; int w=0, h=0; };
+//  nearColor/farColor/farDist (optional): outlines, see kResolveFS: colour of the surface that depth, normal and attr belong to; colour of the rest of the
+//         pixel with its share in alpha; view distance of that rest (0 = sky)
+struct GBuffer { unsigned int color=0, depth=0, normal=0, motion=0, attr=0; int w=0, h=0; unsigned int nearColor=0, farColor=0, farDist=0; };
 inline uint32_t gAttr(const RDraw& d, bool terrain=false) {      // value render writes to the attr target for a draw
     uint32_t a = (d.flags&RD_Ortho)?AF_Ortho : (d.flags&RD_Sky)?AF_Sky : AF_Geometry;
     if (terrain) a|=AF_Terrain; if (d.flags&RD_Billboard) a|=AF_Billboard; if (d.flags&RD_Translucent) a|=AF_Translucent;
+    if ((d.flags&RD_Replaced)&&d.texture&&d.texture->tag=="snow") a|=AF_Snow;
     return a | ((d.objectId&0xFFFFFFu)<<AF_ObjectShift);
 }
 class PostPipeline {
@@ -53,6 +57,7 @@ public:
     // `casterTexture` lets cut-out casters use their alpha: render sets it once (e.g. to its TexturePipeline lookup).
     unsigned int shadowMap(const RenderScene& scene, const Settings& s, const Mat4& proj, const Mat4& view, Mat4* viewToShadow);
     unsigned int sceneVbo=0, sceneIbo=0;                 // set by render: buffers that already hold scene.vertices / scene.indices (saves a second upload)
+    unsigned int edgeMask=0;                             // set by apply(): R8, 1 beside an outline (0 = none was made)
     std::function<unsigned int(const RDraw&)> casterTexture;
     void resetHistory();                                 // also automatic on generation change, scene.cut and resize
     static inline std::string userShaderDir;             // the user's own shader folder, looked in first (set once at start)

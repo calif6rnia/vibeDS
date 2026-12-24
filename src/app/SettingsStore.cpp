@@ -24,6 +24,7 @@ void SettingsStore::rebuild(){ Settings s;
 #define X(t,k,v) s.k = effective(QStringLiteral(#k)).value<t>();
     DUO_SETTINGS(X)
 #undef X
+    if(game.contains("disp_pip")||global.contains("disp_pip")) s.disp_pip_auto=false;   // the user has decided: always on or always off
     { QMutexLocker l(&mx); snap=s; } emit snapshotChanged(); }
 Settings SettingsStore::snapshot() const { QMutexLocker l(&mx); return snap; }
 void SettingsStore::refresh(const QString& k){ const QVariant e=effective(k); if(cfg->value(k)!=e){ cfg->insert(k,e); emit cfg->valueChanged(k,e); emit changed(k);} }
@@ -31,7 +32,7 @@ QVariant SettingsStore::write(const QString& k,const QVariant& v){
     if(!defs.contains(k)) return v; const QVariant c=coerce(v,defs[k]);
     const bool ui = k.startsWith("ui_")||k.startsWith("snd_volume")||k=="snd_mute"||k=="disp_fullscreen"||k=="profile_enabled";
     // a value that the profile or a per-game override already decides must be changed at game level to have an effect
-    if(!code.isEmpty() && !ui && (perGame || game.contains(k) || prof.contains(k))) game[k]=c; else { global[k]=c; }
+    if(!code.isEmpty() && !ui && (perGame || game.contains(k) || prof.contains(k) || (k=="disp_pip"&&prof.contains("disp_pip_auto")))) game[k]=c; else { global[k]=c; }
     QMetaObject::invokeMethod(this,[this,k]{ rebuild(); ++rev; emit changed(k); emit overridesChanged(); },Qt::QueuedConnection);
     queueSave(); return c; }
 void SettingsStore::setScope(const QString& s){ bool g=(s=="game")&&!code.isEmpty(); if(g==perGame) return; perGame=g; emit scopeChanged(); }

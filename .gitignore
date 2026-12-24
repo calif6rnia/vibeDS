@@ -25,3 +25,4 @@ tests/homebrew/lesson08/
 tests/homebrew/touch_look/
 tests/homebrew/touch_test/
 tests/homebrew/Touch_Pad/
+tests/homebrew/*/build/

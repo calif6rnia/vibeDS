@@ -1,0 +1,63 @@
+# IBIT: interpolation never touches the game. 300 single frames from one state with it on, off and changing: the three saved states must be equal to the byte (IBIT.check.py).
+# limit 100
+eval Cfg.snd_mute = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+wait 500
+eval Session.setPaused(true)
+wait 300
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval gameInfo = {go: function() { for (var i = 0; i < States.count; ++i) if (States.data(States.index(i, 0), 258) === "t7") return States.load(i) }, st: function(n) { for (var i = 0; i < n; ++i) Session.stepFrame() }}
+eval gameInfo.go()
+wait 700
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval States.save("on")
+wait 1200
+eval gameInfo.go()
+wait 700
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval States.save("off")
+wait 1200
+eval gameInfo.go()
+wait 700
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = false; gameInfo.st(50)
+wait 1400
+eval Cfg.gfx_interp = true; gameInfo.st(50)
+wait 1400
+eval States.save("flip")
+wait 1200
+expect States.count === 4
+quit

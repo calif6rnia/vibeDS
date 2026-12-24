@@ -107,6 +107,7 @@ bool InputManager::initSdl() {
     SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");             // own message pump: we are not on the GUI thread
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) return false;
+    SDL_AddEventWatch([](void* p, SDL_Event* e) { if (e->type == SDL_CONTROLLERBUTTONDOWN && e->cbutton.button < 32) static_cast<InputManager*>(p)->hwLatch_ |= 1u << e->cbutton.button; return 0; }, this); // sees a press that is over before the next poll
     return sdl_ = true;
 }
 void InputManager::setDevice(bool c, const QString& n) {
@@ -146,17 +147,18 @@ void InputManager::pollHardware() {
         s.rx = big(s.rx, ax(SDL_CONTROLLER_AXIS_RIGHTX)); s.ry = big(s.ry, ax(SDL_CONTROLLER_AXIS_RIGHTY));
         s.lt = std::max(s.lt, ax(SDL_CONTROLLER_AXIS_TRIGGERLEFT)); s.rt = std::max(s.rt, ax(SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
     }
-    std::lock_guard<std::mutex> g(m_); hw_ = s;
+    std::lock_guard<std::mutex> g(m_); hw_ = s; hwLatch_ |= s.buttons;
 }
 bool InputManager::start() {
     if (run_) return true;
     run_ = true;
     // Devices have their own thread: opening them can take seconds, and keyboard, mouse and menu input must not wait for it.
     dev_ = std::thread([this] {
-        if (initSdl()) while (run_) { pollHardware(); std::this_thread::sleep_for(std::chrono::milliseconds(4)); }
+        SDL_SetThreadPriority(SDL_THREAD_PRIORITY_HIGH); if (initSdl()) while (run_) { pollHardware(); std::this_thread::sleep_for(std::chrono::milliseconds(4)); }
         closeDevices();
     });
     th_ = std::thread([this] {
+        SDL_SetThreadPriority(SDL_THREAD_PRIORITY_HIGH); // a busy PC must not delay a press
         auto last = std::chrono::steady_clock::now();
         while (run_) {
             auto now = std::chrono::steady_clock::now();
@@ -178,7 +180,7 @@ void InputManager::rumble(double lo, double hi, int ms) {
     if (!s_.in_rumble) return;
     for (auto* d : devs_) SDL_GameControllerRumble(d->gc, (Uint16)(clampd(lo, 0, 1) * 65535), (Uint16)(clampd(hi, 0, 1) * 65535), (Uint32)std::max(0, ms));
 }
-void InputManager::injectPad(const PadState& s) { { std::lock_guard<std::mutex> g(m_); inj_ = s; injected_ = true; } setDevice(true, QStringLiteral("Virtual controller")); }
+void InputManager::injectPad(const PadState& s) { { std::lock_guard<std::mutex> g(m_); inj_ = s; injected_ = true; injLatch_ |= s.buttons; } setDevice(true, QStringLiteral("Virtual controller")); }
 void InputManager::clearInjectedPad() { { std::lock_guard<std::mutex> g(m_); injected_ = false; inj_ = {}; } setDevice(false, {}); }
 
 // ---------------------------------------------------------------- mixer
@@ -187,7 +189,7 @@ void InputManager::step(double dt) {
     bool styChanged = false, stickChanged = false;
     {
         std::lock_guard<std::mutex> g(m_);
-        pad_ = injected_ ? inj_ : hw_;
+        pad_ = injected_ ? inj_ : hw_; { const uint32_t hw = hwLatch_.exchange(0); pad_.buttons |= injected_ ? injLatch_ : hw; injLatch_ = 0; }
         const PadState p = pad_;
         stickChanged = p.lx != sentPad_.lx || p.ly != sentPad_.ly || p.rx != sentPad_.rx || p.ry != sentPad_.ry; if (stickChanged) sentPad_ = p;
         const double dz = clampd(s_.in_deadzone, 0.02, 0.8);
@@ -302,7 +304,7 @@ void InputManager::step(double dt) {
 InputFrame InputManager::compose(bool consume) {
     InputFrame f; uint32_t k = 0;
     if (!menuOpen_) {
-        k = padKeys_ | uiKeys_ | latch_;
+        k = padKeys_ | uiKeys_ | latch_ | held_;
         for (int i = 0; i < kDsCount; i++) if (pct(keysDown_, i)) k |= 1u << i;
         // a real D-pad cannot press opposite directions
         if ((k & 0x30) == 0x30) k &= ~0x30u;
@@ -315,7 +317,7 @@ InputFrame InputManager::compose(bool consume) {
         f.touching = true; f.x = (uint8_t)clampd(std::lround(ptrX_), 0, 255); f.y = (uint8_t)clampd(std::lround(ptrY_), 0, 191);
         if (consume && ptrLatch_ > 0) ptrLatch_--;
     }
-    if (consume) latch_ = 0;
+    if (consume) { if (k & ~given_ & 1u) downs_++; given_ = k; held_ = latch_; latch_ = 0; } // a tap lasts two frames: many games read the buttons every other frame
     f.keys = 0xFFF & ~k;
     return f;
 }
@@ -377,13 +379,13 @@ QVariantMap InputManager::handleKey(int key, bool down, int mods, bool autoRepea
 }
 void InputManager::releaseAll() {
     std::lock_guard<std::mutex> g(m_);
-    keysDown_.clear(); kbBlow_ = padBlow_ = uiBlow_ = false; uiKeys_ = 0; kbStylus_ = false; ptrDown_ = false; ptrLatch_ = 0; latch_ = 0;
+    keysDown_.clear(); kbBlow_ = padBlow_ = uiBlow_ = false; uiKeys_ = 0; kbStylus_ = false; ptrDown_ = false; ptrLatch_ = 0; latch_ = held_ = 0;
 }
 void InputManager::setMenuOpen(bool v) {
     {
         std::lock_guard<std::mutex> g(m_);
         if (menuOpen_ == v) return;
-        menuOpen_ = v; kbBlow_ = padBlow_ = uiBlow_ = false; navDir_ = 0; latch_ = 0; padKeys_ = 0; ptrDown_ = false; ptrLatch_ = 0; uiKeys_ = 0; keysDown_.clear(); kbStylus_ = false; lsOn_ = false; sDown_ = false; touching_ = false; src_ = 0;
+        menuOpen_ = v; kbBlow_ = padBlow_ = uiBlow_ = false; navDir_ = 0; latch_ = held_ = 0; padKeys_ = 0; ptrDown_ = false; ptrLatch_ = 0; uiKeys_ = 0; keysDown_.clear(); kbStylus_ = false; lsOn_ = false; sDown_ = false; touching_ = false; src_ = 0;
         const PadState& p = injected_ ? inj_ : hw_;          // buttons held across the switch must be released before they count
         for (auto& c : kPads) if (c.code < AX_LXN && padActive(p, c.code, 0.5)) suppressed_.insert(c.code);
         std::fill(actPrev_.begin(), actPrev_.end(), 0);

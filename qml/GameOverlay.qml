@@ -71,11 +71,13 @@ Item {
         objectName: "hud_bar"
         width: tools.implicitWidth + 16; height: tools.implicitHeight + 14
         x: Math.round(hud.barPlace === "right" ? (hud.width + hud.picture.x + hud.picture.width - width) / 2 : hud.barPlace === "left" ? (hud.picture.x - width) / 2 : (hud.width - width) / 2)
-        y: hud.barSide ? Math.round((hud.height - height) / 2) : !hud.barShown ? -height * 0.5 : hud.barPlace === "top" ? Math.round((hud.picture.y - height) / 2) : 14
+        // only the way in and out is animated: in a new place it never glides over the touch screen
+        property real slide: hud.barShown ? 1 : 0
+        y: hud.barSide ? Math.round((hud.height - height) / 2) : -height * 0.5 * (1 - slide) + slide * (hud.barPlace === "top" ? Math.round((hud.picture.y - height) / 2) : 14)
         opacity: hud.barShown ? 1 : 0
         visible: opacity > 0.01
         enabled: hud.barShown
-        Behavior on y { enabled: !Cfg.ui_reduce_motion; SpringAnimation { spring: 4; damping: 0.42; epsilon: 0.2 } }
+        Behavior on slide { enabled: !Cfg.ui_reduce_motion; SpringAnimation { spring: 4; damping: 0.42; epsilon: 0.003 } }
         Behavior on opacity { NumberAnimation { duration: 170 } }
         HoverHandler { id: barHover }
         Glass { anchors.fill: parent; radius: Math.min(width, height) / 2; tintStrength: 0.76; depth: 0.9 }

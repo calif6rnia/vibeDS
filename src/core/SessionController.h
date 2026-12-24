@@ -30,7 +30,7 @@ public:
     QString title() const, subtitle() const, gameCode() const, icon() const;
     double fps() const, emuFps() const, speed() const; bool fastForward() const; void setFastForward(bool);
 
-    Q_INVOKABLE void launch(const QString& path);
+    Q_INVOKABLE bool launch(const QString& path);              // false: refused by romCheck (notice() says why); a running game goes on
     Q_INVOKABLE void stop();
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void setPaused(bool);
@@ -43,7 +43,10 @@ public:
     // ---- C++ API, thread safe ----
     void setSettings(const Settings&);
     void setInput(const InputFrame&);       // atomic snapshot, sampled once per emulated frame (when no provider is set)
-    void latestPackets(PacketPtr& prev, PacketPtr& cur, double& phase); // render thread. prev = previous distinct 3D scene (or cur)
+    // render thread. prev = previous distinct 3D scene (or cur). ahead: takes the scene the console shows one frame later; when it is set, the picture
+    // moves from prev to ahead and only the 2D layers come from cur. That makes smoothing one game frame shorter.
+    void latestPackets(PacketPtr& prev, PacketPtr& cur, double& phase, PacketPtr* ahead = nullptr);
+    static inline std::atomic<bool> oldPacing{false};          // measuring only: scenes and times as they were before `ahead`
     void setPacketSource(std::function<bool(PacketPtr&, PacketPtr&, double&)> f); // nullptr restores live packets
     void setMeta(const QString& title, const QString& subtitle, const QString& icon); // from the library
     void setPatches(const std::vector<std::array<uint32_t, 2>>& codes);
@@ -58,7 +61,10 @@ public:
     // Set the next two before launch(). beforeBoot runs on the loading worker between ROM read and boot and owns 35..85 % of the bar.
     // Returning false does not stop the launch: the game then simply starts without the prepared data.
     std::function<bool(const QString& romPath, std::function<void(float, const char*)> progress)> beforeBoot;
+    std::function<QString(const QString& rom)> romCheck;       // GUI thread, first thing in launch(): why this file cannot be played, empty when it can
     std::function<QString(const QString& rom)> savePathProvider; // GUI thread, inside launch()
+    std::function<GbaCard(const QString& rom)> gbaCardProvider;   // GUI thread, inside launch(): the card for the GBA slot
+    GbaCard gbaCard() const;                                   // the card in the slot of the loaded game
     std::function<void(int ms)> onRumble;                      // emu thread
     void pushAudio(const int16_t* stereo, int frames);         // replay playback; ignored while the live game is running
     struct AudioStats { long underruns = 0, droppedFrames = 0, playedFrames = 0; int minLevel = 0, maxLevel = 0; double ratio = 1; };

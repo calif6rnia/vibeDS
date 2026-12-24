@@ -70,6 +70,13 @@ FocusScope {
         function onPlayingChanged() { if (!Replay.playing && Replay.active && ed.loop && Replay.frame >= Replay.frameCount - 1) { Replay.seek(0); Replay.play() } }
     }
     readonly property bool modal: exportSheet.open || confirm.open
+    // The picture keeps clear of the panels: the bar below, and the camera panel beside it (above the bar in a narrow window)
+    readonly property bool camShown: cameraOpen && cam.room > 120
+    readonly property real sideRoom: camShown && !compact ? cam.width + 32 : 0
+    readonly property real lowRoom: !Replay.active ? 0 : Math.min(height - Math.min(180, height * 0.38), dock.height + (compact ? 24 : 32) + (compact && camShown ? cam.height + 10 : 0))
+    readonly property var insets: !Replay.active ? [0, 0, 0, 0] : [cam.onLeft ? sideRoom : 0, 0, cam.onLeft ? 0 : sideRoom, lowRoom]
+    onInsetsChanged: Layout.setInsets(insets[0], insets[1], insets[2], insets[3])
+    Component.onDestruction: Layout.setInsets(0, 0, 0, 0)
     readonly property bool sticks: typeof Pad.leftX === "number" && typeof Pad.rightX === "number"
     FrameAnimation {
         running: Replay.active && ed.sticks
@@ -82,7 +89,7 @@ FocusScope {
     }
 
     Keys.onPressed: (e) => {
-        if (ed.modal) return
+        if (ed.modal || (e.modifiers & Qt.AltModifier)) return      // Alt+Enter is full screen
         var c = Nav.showFocus && !stage.activeFocus ? Nav.current() : null
         if (c && (e.key === Qt.Key_Left || e.key === Qt.Key_Right) && typeof c.navAdjust === "function") { c.navAdjust(e.key === Qt.Key_Left ? "left" : "right"); e.accepted = true; return }
         e.accepted = true
@@ -156,12 +163,12 @@ FocusScope {
 
     // Camera inspector
     Item {
-        id: cam
-        readonly property real room: ed.height - dock.height - 90
+        id: cam; objectName: "clip_camera"
+        readonly property real room: ed.height - dock.height - (ed.compact ? 34 + Math.min(180, ed.height * 0.38) : 90)
         width: Math.min(312, ed.width - 24)
         height: Math.min(camCol.height + 32, room)
         // On the side the second screen is not on
-        readonly property bool onLeft: Layout.hasSecond === true && Layout.secondRect.x + Layout.secondRect.width / 2 > ed.width / 2
+        readonly property bool onLeft: Layout.hasSecond === true && (Layout.dual || Cfg.disp_pip_x > 0.5)
         x: onLeft ? (ed.cameraOpen ? 16 : -width - 20) : ed.width - (ed.cameraOpen ? width + 16 : -20)
         y: ed.compact ? dock.y - height - 10 : 64
         opacity: ed.cameraOpen ? 1 : 0
@@ -192,7 +199,7 @@ FocusScope {
 
     // Dock
     Item {
-        id: dock
+        id: dock; objectName: "clip_bar"
         width: Math.min(ed.width - 24, 1040)
         height: dockCol.height + 26
         anchors.horizontalCenter: parent.horizontalCenter

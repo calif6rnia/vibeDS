@@ -35,7 +35,7 @@ struct BillboardPref { BillboardMode mode = BillboardMode::Auto; float depth = 0
 //   origin = the model's own origin in x,z (box centre when that is not under the box) at the box bottom, y axis = object's up axis, scale = (box width, box height, box width) * `scale`. Parts may leave the unit
 //   box (a trunk reaches below y=0). Drop polygons of the same object that use `alsoHide` textures (the original trunk).
 // `parts` share the vertex/index arrays; each has its own texture (hi-res artwork from the user's ROM).
-struct MeshVertex { float pos[3], normal[3], uv[2], color[4]; };
+struct MeshVertex { float pos[3], normal[3], uv[2], color[4], dusk[3]={1,1,1}; }; // dusk: further factor on the colour in a dark scene (see SceneProcessor)
 struct ReplacementMesh {
     struct Part { uint32_t firstIndex=0, indexCount=0; TexPtr texture; uint32_t texParam=0; bool doubleSided=true; };
     std::string id;
@@ -117,6 +117,8 @@ struct ProfileRuntime {
     ComposeLayer composeLayer(const CapScreen& other) const;
     // Joined screens (disp_join): is the upper screen the sky above the lower one in this frame? A map, a menu or a title says no.
     bool showsSkyAbove(const FramePacket&) const;
+    // Automatic second screen (disp_pip_auto): 1 = the upper screen is that plain sky, 0 = it has something else to show, -1 = it says nothing (off, or one colour during a fade).
+    int plainSky(const FramePacket&) const;
     // The upper screen continued to both sides: 768x192, the original in the middle 256 columns. Small stars repeat, large things (moon, clouds) do not.
     static std::vector<uint32_t> wideSky(const CapScreen& upper);
 };

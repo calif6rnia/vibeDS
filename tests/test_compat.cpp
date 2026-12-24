@@ -22,6 +22,9 @@ static void in(int f, uint32_t& k, bool& t) { int s = f % 120; k = 0xFFF; t = fa
 using namespace melonDS;
 void EmuSession::onStop() {}
 void EmuSession::onSaveWrite(const uint8_t*, uint32_t) {}
+void EmuSession::onGbaSaveWrite(const uint8_t*, uint32_t, uint32_t, uint32_t) {}
+void EmuSession::onRumblePak() {}
+bool EmuSession::micSample(int16_t*, int) { return false; }
 #endif
 int main(int argc, char** argv) {
     if (argc < 4) return 2;

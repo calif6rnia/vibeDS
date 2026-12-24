@@ -31,11 +31,17 @@ wait 300
 expect Library.count === 1
 shot OUT/cut_data.png
 # launching a refused file must not start or crash anything
-eval launch("FIXDIR/bad.nds")
-wait 1500
-expect Session.state !== "running"
-log Session.state
+eval Session.notice.connect(function(t) { gameInfo.why = t; console.log("NOTICE " + t) }); gameInfo = {}
+expect launch("FIXDIR/bad.nds") === false
+wait 300
+expect Session.state === "idle" && App.menuOpen === true && !Ui.inGame && Ui.gamePath !== "FIXDIR/bad.nds"
+expect /damaged/.test(gameInfo.why) && findItem("toast").up
 shot OUT/launch_bad.png
+eval ["empty.nds","tiny.nds","cut_code.nds","cut_data.nds","not_there.nds"].forEach(function(f) { gameInfo.why = ""; gameInfo[f] = launch("FIXDIR/e05/" + f) === false && gameInfo.why.length > 20 })
+log JSON.stringify(gameInfo)
+expect gameInfo["empty.nds"] && gameInfo["tiny.nds"] && gameInfo["cut_code.nds"] && gameInfo["cut_data.nds"] && gameInfo["not_there.nds"]
+wait 1200
+expect Session.state === "idle" && Library.count === 1
 # archive, and a homebrew game with accents, spaces, # and % in its name
 expect Library.importRom("file:///FIXDIR/pack.zip") === true
 expect Library.infoForPath(App.dataDir + "/roms/pack/lesson08.nds").title === "lesson08"
@@ -48,6 +54,10 @@ waitfor 20000 Session.state === "running"
 wait 1500
 shot OUT/homebrew.png
 expect Session.emuFps > 20
+# a damaged file does not stop the game that is running
+expect launch("FIXDIR/bad.nds") === false
+wait 600
+expect Session.state === "running" && Ui.gamePath.indexOf("bad.nds") < 0 && App.menuOpen === false
 eval launch(Library.infoForPath("ROM").path)
 waitfor 30000 Session.state === "running"
 wait 3000

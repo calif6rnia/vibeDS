@@ -1,0 +1,123 @@
+# size 1280x720
+# limit 80
+# RTV: ray tracing in motion: consecutive pictures standing and walking, resize, scale change, off and on, another game; and a pair without ray tracing as control for the exactness check of RT.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 1500
+eval Cfg.gfx_rt = 0
+wait 1200
+shot OUT/st0_0.png
+shot OUT/st0_1.png
+shot OUT/st0_2.png
+shot OUT/st0_3.png
+eval TestPad.set({"lx":1})
+wait 500
+shot OUT/wk0_0.png
+shot OUT/wk0_1.png
+shot OUT/wk0_2.png
+shot OUT/wk0_3.png
+shot OUT/wk0_4.png
+eval TestPad.clear()
+wait 300
+eval Cfg.gfx_rt = 3
+wait 1200
+shot OUT/st3_0.png
+shot OUT/st3_1.png
+shot OUT/st3_2.png
+shot OUT/st3_3.png
+eval TestPad.set({"lx":-1})
+wait 500
+shot OUT/wk3_0.png
+shot OUT/wk3_1.png
+shot OUT/wk3_2.png
+shot OUT/wk3_3.png
+shot OUT/wk3_4.png
+eval TestPad.clear()
+wait 300
+log "WALK " + JSON.stringify(Stats.rayTracing())
+size 900 600
+wait 500
+size 1500 860
+wait 500
+size 1280 720
+wait 800
+log "SIZE " + JSON.stringify(Stats.rayTracing())
+expect Stats.rayTracing().memMB < 80
+eval Cfg.gfx_rt = 0
+wait 400
+expect Stats.rayTracing().memMB === 0
+eval Cfg.gfx_rt = 3
+wait 600
+expect Stats.rayTracing().memMB > 1 && Stats.rayTracing().level === 3
+eval Cfg.gfx_rt = 0
+eval States.importState("file:///STATE/e.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "e") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1200
+eval Cfg.gfx_rt = 0
+wait 1500
+shot OUT/e_0.png
+eval Cfg.gfx_rt = 1
+wait 1500
+shot OUT/e_1.png
+eval Cfg.gfx_rt = 2
+wait 1500
+shot OUT/e_2.png
+eval Cfg.gfx_rt = 3
+wait 1500
+shot OUT/e_3.png
+log "COST e " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/b.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "b") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1200
+eval Cfg.gfx_rt = 0
+wait 1500
+shot OUT/b_0.png
+eval Cfg.gfx_rt = 1
+wait 1500
+shot OUT/b_1.png
+eval Cfg.gfx_rt = 2
+wait 1500
+shot OUT/b_2.png
+eval Cfg.gfx_rt = 3
+wait 1500
+shot OUT/b_3.png
+log "COST b " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/t7.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+eval Cfg.gfx_temporal = false
+# a fixed resolution: the automatic one drops when the PC is busy, and then two pictures can not be compared
+eval Cfg.gfx_scale = 4
+wait 1500
+eval Session.setPaused(true)
+wait 3000
+shot OUT/ctl_0.png
+wait 6500
+shot OUT/ctl_1.png
+eval Session.setPaused(false)
+eval Cfg.gfx_rt = 3
+wait 500
+eval Library.importRom("file:///HOMEBREW/Textured_Cube.nds")
+waitfor 8000 Library.count >= 2
+eval for (var i = 0; i < Library.count; i++) if (String(Library.info(i).path).indexOf("Textured") >= 0) { launch(Library.info(i).path); break }
+wait 2500
+expect Session.state === "running"
+log "CUBE " + JSON.stringify(Stats.rayTracing())
+shot OUT/cube_3.png
+eval Cfg.gfx_rt = 0

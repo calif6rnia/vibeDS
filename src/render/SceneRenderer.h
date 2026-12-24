@@ -1,6 +1,7 @@
 // High-resolution OpenGL 4.3 renderer for captured DS scenes. OWNER: render.
 // No GL headers here on purpose (Qt's GL headers conflict with glad). GLuint == unsigned int.
 #pragma once
+#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,9 +22,11 @@ public:
         float aspect = 0;                           // wanted main aspect for screens with live 3D (0 = 4:3); 2D-only screens stay 4:3
         int linesAbove = 0;                         // joined screens: DS lines of the upper screen drawn above the lower one; aspect is the shape of the whole
         bool bottomIsMain = true; bool hideUi = false;
+        PacketPtr ahead;                            // when set: its 3D scene is shown instead of the one in cur (prev -> ahead); the screens still come from cur
         const ProfileRuntime* profile = nullptr;
         int secondW = 0, secondH = 0;               // 0 = automatic (same height as main, capped)
         bool wantSecond = true;                     // false skips the second screen
+        double budgetMs = 0;                        // automatic 3D resolution: time between two pictures, the scale goes down when the graphics card needs most of it. 0 = no limit (export)
     };
     struct Output {
         unsigned main = 0, second = 0;              // GL_RGBA8 textures owned by the renderer, ROW 0 = TOP of the picture (see topDown)
@@ -33,6 +36,8 @@ public:
         std::string shaderError;                    // why the chosen user shader is not used, empty = fine
         bool topDown = true;                        // texture v=0 is the top edge: flip v relative to a GL framebuffer texture
         double buildMs = 0, submitMs = 0, postMs = 0; // CPU: scene build, draw submission, effects submission
+        static constexpr int kParts = 8;            // build, vertex upload, draws, resolve, effects, 2D upload, composite, second screen and rest
+        double cpuPart[kParts]{}, gpuPart[kParts]{}; // ms of the last frame / of the last measured frame
         int vertices = 0, triangles = 0;
         int sceneW = 0, sceneH = 0;                 // internal 3D resolution
         int objects = 0, tracked = 0, interpolated = 0; float trackedShare = 0, steadyShare = 0; bool paired = false, cut = false; // object tracking of the 3D scene (see SceneStats)
@@ -41,6 +46,9 @@ public:
     std::vector<uint8_t> readback(unsigned tex, int w, int h); // RGBA8, top row first
     void resetHistory();
     void setSynchronous(bool on);                   // export / tests: wait for the final upscaled textures (no pop-in)
+    // Measuring only: the way it was done before, to compare in one run. 1 plain vertex upload, 2 every target multisampled, 4 unified display on this thread.
+    static inline std::atomic<int> oldWay{0};
+    static inline std::atomic<float> testGpuMs{0};  // tests only: added to the measured time of the graphics card, to see the automatic resolution react to a slow one
 private:
     struct Impl; std::unique_ptr<Impl> d;
 };

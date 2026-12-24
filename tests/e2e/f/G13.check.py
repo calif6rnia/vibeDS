@@ -20,9 +20,13 @@ def label(free):  # 4-connected areas -> number image
     return L
 def inside(m, L):  # slivers under a quarter of the usual area are not triangles: a line of the ground behind cuts one corner of the front face
     k, c = np.unique(L[m & (L > 0)], return_counts=True); return sorted(int(v) for v in c if v >= np.median(c[c > 3]) / 4)
+gy, gx = np.mgrid[0:H, 0:W]; face = np.ones((H, W), bool); F = [(124, 9), (15, 57), (10, 108)]  # corners of the top left triangle in this picture
+for (ax, ay), (bx, by) in zip(F, F[1:] + F[:1]): face &= (bx - ax) * (gy - ay) - (by - ay) * (gx - ax) <= 0
 one = label(~lines('wire1', 'plain1')); m4, m16 = label(~lines('wire4', 'plain4')), label(~lines('wire16', 'plain16')); total = [0, 0, 0]
 for name, (x, y) in {'top left': (49, 60), 'top right': (90, 63), 'front': (96, 143)}.items():
-    m = one == one[y, x]; a, b = inside(m, m4), inside(m, m16)
+    m = one == one[y, x]
+    if name == 'top left': m &= face  # its outline line is faint against the dark corner; without this the ground behind is counted too
+    a, b = inside(m, m4), inside(m, m16)
     check(one[y, x] > 0 and 300 < m.sum() < 14000, f'{name}: one original triangle, {m.sum()} px')
     print('     areas', a, b)
     check(len(a) == 4, f'{name}: 4x gives {len(a)} triangles'); check(len(b) == 16, f'{name}: 16x gives {len(b)} triangles')

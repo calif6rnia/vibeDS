@@ -1,0 +1,120 @@
+# size 1280x720
+# limit 80
+# RT: optional ray tracing. Town, walking area and the plaza of the town hall: each level on a frozen frame, then off again; and the cost of each level while the game runs.
+# Temporal stabilisation is off, so that a frozen frame without ray tracing is always the same picture.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_rt === 0
+eval Cfg.gfx_temporal = false
+# a fixed resolution: the automatic one drops when the PC is busy, and then two pictures can not be compared
+eval Cfg.gfx_scale = 4
+eval States.importState("file:///STATE/t7.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 1500
+expect Stats.rayTracing().frames === 0
+eval Session.setPaused(true)
+wait 3000
+shot OUT/t7_0.png
+eval Cfg.gfx_rt = 1
+wait 1700
+shot OUT/t7_1.png
+log "COST t7 1 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 2
+wait 1700
+shot OUT/t7_2.png
+log "COST t7 2 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 3
+wait 1700
+shot OUT/t7_3.png
+log "COST t7 3 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+wait 500
+shot OUT/t7_0b.png
+eval Session.setPaused(false)
+wait 100
+eval Cfg.gfx_rt = 0
+wait 700
+eval Stats.restart()
+wait 1500
+log "RUN 0 " + JSON.stringify(Stats.rayTracing()) + " " + JSON.stringify(Stats.parts()) + " " + JSON.stringify(Stats.summary())
+eval Cfg.gfx_rt = 1
+wait 700
+eval Stats.restart()
+wait 1500
+log "RUN 1 " + JSON.stringify(Stats.rayTracing()) + " " + JSON.stringify(Stats.parts()) + " " + JSON.stringify(Stats.summary())
+eval Cfg.gfx_rt = 2
+wait 700
+eval Stats.restart()
+wait 1500
+log "RUN 2 " + JSON.stringify(Stats.rayTracing()) + " " + JSON.stringify(Stats.parts()) + " " + JSON.stringify(Stats.summary())
+eval Cfg.gfx_rt = 3
+wait 700
+eval Stats.restart()
+wait 1500
+log "RUN 3 " + JSON.stringify(Stats.rayTracing()) + " " + JSON.stringify(Stats.parts()) + " " + JSON.stringify(Stats.summary())
+expect Stats.rayTracing().ms > 0 && Stats.rayTracing().ms < 6
+expect Stats.rayTracing().memMB < 200
+eval TestPad.set({"lx":1})
+wait 900
+shot OUT/walk_3.png
+eval TestPad.clear()
+eval Cfg.gfx_rt = 0
+wait 300
+eval States.importState("file:///STATE/town.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1500
+shot OUT/town_0.png
+eval Cfg.gfx_rt = 1
+wait 1700
+shot OUT/town_1.png
+log "COST town 1 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 2
+wait 1700
+shot OUT/town_2.png
+log "COST town 2 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 3
+wait 1700
+shot OUT/town_3.png
+log "COST town 3 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+wait 500
+shot OUT/town_0b.png
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/f.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "f") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 2500
+shot OUT/hall_0.png
+eval Cfg.gfx_rt = 1
+wait 1700
+shot OUT/hall_1.png
+log "COST hall 1 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 2
+wait 1700
+shot OUT/hall_2.png
+log "COST hall 2 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 3
+wait 1700
+shot OUT/hall_3.png
+log "COST hall 3 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+wait 500
+shot OUT/hall_0b.png
+eval Session.setPaused(false)
+wait 100
+expect Session.state === "running"
+# the row on the Graphics page
+eval App.menuOpen = true; openTab("graphics")
+wait 900
+shot OUT/page.png
+eval Cfg.gfx_rt = 0

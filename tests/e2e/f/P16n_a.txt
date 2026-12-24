@@ -1,0 +1,67 @@
+# size 1920x1080
+# limit 85
+# Crowns at night: three walking areas, measured by P16n.check.py
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_remaster && Cfg.gfx_shadows
+eval States.importState("file:///STATE/t7.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+eval Session.setPaused(false)
+wait 100
+eval TestPad.set({"lx":1})
+wait 1100
+eval Session.setPaused(true)
+wait 900
+shot OUT/t7_walk.png
+eval Session.setPaused(false)
+wait 100
+eval TestPad.set({"lx":0,"ly":1})
+wait 900
+eval TestPad.clear()
+wait 300
+eval Session.setPaused(true)
+wait 900
+shot OUT/t7_walk2.png
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/town.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+shot OUT/town.png
+eval Session.setPaused(false)
+wait 100
+eval TestPad.set({"lx":-1})
+wait 900
+eval TestPad.clear()
+wait 300
+eval Session.setPaused(true)
+wait 900
+shot OUT/town_walk.png
+eval Session.setPaused(false)
+wait 100
+eval States.importState("file:///STATE/t5.mln")
+wait 200
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t5") { States.load(i); break }
+wait 1800
+eval Session.setPaused(true)
+wait 900
+shot OUT/t5.png
+eval Cfg.gfx_replacements = false
+wait 400
+shot OUT/t5_off.png
+eval Cfg.gfx_replacements = true
+wait 300
+eval Session.setPaused(false)
+wait 100
+expect Session.state === "running"
+quit

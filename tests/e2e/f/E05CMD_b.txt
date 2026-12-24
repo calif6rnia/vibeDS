@@ -1,0 +1,7 @@
+# rom FIXDIR/pack.zip
+# E05: a good archive on the command line is unpacked and its first game runs
+waitfor 25000 Session.state === "running"
+wait 1200
+expect Library.count >= 1 && App.menuOpen === false && Session.emuFps > 20 && /\/roms\/pack\//.test(Ui.gamePath)
+shot OUT/command_zip.png
+quit

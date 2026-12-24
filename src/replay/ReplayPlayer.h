@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -10,6 +11,8 @@
 #include "PacketTimeline.h"
 #include "ReplayFile.h"
 namespace duo {
+// Finds the GBA game file of a clip that was recorded with one in the GBA slot. Set once by the app; called on worker threads
+inline std::function<bool(GbaCard& card, std::string* err)> g_findGbaCard;
 // Creates a session positioned at frame 0 of the clip (load, flags, patches, state). Shared by player, verifier and exporter.
 std::unique_ptr<EmuSession> openReplaySession(const ReplayClip& clip, const std::string& romPath, const Settings& base, QString* err, ReplayStart* start = nullptr);
 

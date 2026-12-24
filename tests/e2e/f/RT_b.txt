@@ -1,0 +1,57 @@
+# size 1280x720
+# limit 80
+# RT: optional ray tracing. The title screen by day and by a river in the evening: each level on a frozen frame, then off again.
+# Temporal stabilisation is off, so that a frozen frame without ray tracing is always the same picture.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.gfx_temporal = false
+# a fixed resolution: the automatic one drops when the PC is busy, and then two pictures can not be compared
+eval Cfg.gfx_scale = 4
+expect TestPad.clock(2026,10,10,17,20)
+wait 11500
+eval Session.setPaused(true)
+wait 1500
+shot OUT/water_0.png
+eval Cfg.gfx_rt = 1
+wait 1700
+shot OUT/water_1.png
+log "COST water 1 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 2
+wait 1700
+shot OUT/water_2.png
+log "COST water 2 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 3
+wait 1700
+shot OUT/water_3.png
+log "COST water 3 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+wait 500
+shot OUT/water_0b.png
+eval Session.setPaused(false)
+wait 100
+expect TestPad.clock(2026,4,6,12,0)
+wait 12500
+eval Session.setPaused(true)
+wait 1500
+shot OUT/day_0.png
+eval Cfg.gfx_rt = 1
+wait 1700
+shot OUT/day_1.png
+log "COST day 1 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 2
+wait 1700
+shot OUT/day_2.png
+log "COST day 2 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 3
+wait 1700
+shot OUT/day_3.png
+log "COST day 3 " + JSON.stringify(Stats.rayTracing())
+eval Cfg.gfx_rt = 0
+wait 500
+shot OUT/day_0b.png
+eval Session.setPaused(false)
+wait 100
+expect Session.state === "running"

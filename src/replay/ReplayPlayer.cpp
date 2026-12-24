@@ -22,6 +22,7 @@ std::unique_ptr<EmuSession> openReplaySession(const ReplayClip& clip, const std:
     if (sscanf(clip.rtcStart.toLatin1().constData(), "%d-%d-%dT%d:%d:%d", v, v + 1, v + 2, v + 3, v + 4, v + 5) >= 3) emu->setRtc(v[0], v[1], v[2], v[3], v[4], v[5]);
     emu->setPersistSaves(false); emu->setWideCull(clip.flags.wideCull); emu->setSettings(s);
     std::string e;
+    if (GbaCard card = EmuSession::cardOf(clip.state); card.kind) { if (g_findGbaCard && !g_findGbaCard(card, &e)) return bad("This clip cannot be replayed. " + QString::fromStdString(e)); emu->setGbaCard(card, true); }
     if (!emu->load(rom, std::string(), {}, &e)) return bad("The game could not be started for the replay: " + QString::fromStdString(e));
     emu->setSettings(s); emu->setPatches(clip.flags.patches);
     if (!clip.save.empty()) emu->setSaveMemory(clip.save.data(), clip.save.size());

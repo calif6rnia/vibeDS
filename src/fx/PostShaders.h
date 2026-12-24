@@ -17,13 +17,20 @@ float luma(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
 // G-buffer -> lin (R32F view distance) + nrm (RGBA16F xyz normal, w class: 0 unlit, 1 object, 2 terrain, 3 billboard, 4 translucent)
 inline const char* kPrep = R"(
 layout(binding=0) uniform sampler2D tDepth; layout(binding=1) uniform sampler2D tNormal; layout(binding=2) uniform usampler2D tAttr;
-layout(r32f,binding=0) uniform writeonly image2D oLin; layout(rgba16f,binding=1) uniform writeonly image2D oNrm;
+layout(r32f,binding=0) uniform writeonly image2D oLin; layout(rgba16f,binding=1) uniform writeonly image2D oNrm; layout(r8,binding=2) uniform writeonly image2D oMask; // mask: 1 beside an outline
 uniform int uHasNormal,uHasAttr;
+float zl(float d){ float n=d*2.0-1.0; return -(uInvProj[2][2]*n+uInvProj[3][2])/(uInvProj[2][3]*n+uInvProj[3][3]); }
+float iz(float d){ return d>=1.0?0.0:1.0/max(zl(d),1e-4); } float iz(ivec2 p){ return iz(texelFetch(tDepth,clamp(p,ivec2(0),uSize-1),0).r); }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx;
-  float d=texelFetch(tDepth,p,0).r; uint a=uHasAttr!=0?texelFetch(tAttr,p,0).r:(d<1.0?AF_GEOM:AF_SKY); float cls=1.0;
+  ivec2 g=p; float d=texelFetch(tDepth,p,0).r; uint a=uHasAttr!=0?texelFetch(tAttr,p,0).r:(d<1.0?AF_GEOM:AF_SKY); float cls=1.0;
+  // Hairline between two tiles where the first sample falls through to something far behind: belongs to the surface around it, else it is lit wrongly as a dotted line.
+  if((a&AF_ORTHO)==0u){ const ivec2 H[4]=ivec2[4](ivec2(1,0),ivec2(0,1),ivec2(1,1),ivec2(1,-1)); float zc=d>=1.0||(a&AF_SKY)!=0u?1e9:zl(d); for(int i=0;i<4;i++){ ivec2 q=p+H[i],r=p-H[i]; if(any(lessThan(min(q,r),ivec2(0)))||any(greaterThanEqual(max(q,r),uSize)))continue; float e=texelFetch(tDepth,q,0).r,f=texelFetch(tDepth,r,0).r; if(e>=1.0||f>=1.0)continue;
+      float ze=zl(e),zf=zl(f); if(zc<1.03*max(ze,zf)||abs(ze-zf)>0.04*ze)continue; if(uHasAttr!=0&&((texelFetch(tAttr,q,0).r&texelFetch(tAttr,r,0).r&AF_GEOM)==0u))continue; g=q; d=0.5*(e+f); a=uHasAttr!=0?texelFetch(tAttr,q,0).r:AF_GEOM; break; } }
+  { float c=iz(d); vec4 e=vec4(iz(p-ivec2(1,0)),iz(p+ivec2(1,0)),iz(p-ivec2(0,1)),iz(p+ivec2(0,1))); // 1/distance is straight across any plane, however steep: a bend is an outline
+    imageStore(oMask,p,vec4((a&AF_ORTHO)!=0u?0.0:smoothstep(0.006,0.012,max(abs(e.x+e.y-2.0*c),abs(e.z+e.w-2.0*c))/max(max(c,1e-6),max(max(e.x,e.y),max(e.z,e.w)))))); }
   if(d>=1.0||(a&AF_GEOM)==0u||(a&(AF_ORTHO|AF_SKY|AF_EMIS))!=0u)cls=0.0; else if((a&AF_BILL)!=0u)cls=3.0; else if((a&AF_TRANS)!=0u)cls=4.0; else if((a&AF_TERRAIN)!=0u)cls=2.0;
   vec3 v=viewFromDepth(uv,d); float z=(d>=1.0||(a&(AF_SKY|AF_ORTHO))!=0u)?0.0:max(-v.z,1e-4);
-  vec3 n=uHasNormal!=0?texelFetch(tNormal,p,0).xyz:vec3(0);
+  vec3 n=uHasNormal!=0?texelFetch(tNormal,g,0).xyz:vec3(0);
   if(dot(n,n)<0.1&&z>0.0){ ivec2 m=uSize-1; vec3 l=viewFromDepth((vec2(p)+vec2(-0.5,0.5))*uPx,texelFetch(tDepth,max(p-ivec2(1,0),ivec2(0)),0).r),r=viewFromDepth((vec2(p)+vec2(1.5,0.5))*uPx,texelFetch(tDepth,min(p+ivec2(1,0),m),0).r),
       b=viewFromDepth((vec2(p)+vec2(0.5,-0.5))*uPx,texelFetch(tDepth,max(p-ivec2(0,1),ivec2(0)),0).r),t=viewFromDepth((vec2(p)+vec2(0.5,1.5))*uPx,texelFetch(tDepth,min(p+ivec2(0,1),m),0).r);
       vec3 dx=abs(r.z-v.z)<abs(v.z-l.z)?r-v:v-l,dy=abs(t.z-v.z)<abs(v.z-b.z)?t-v:v-b; n=cross(dx,dy); }
@@ -75,19 +82,23 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
     float pd=abs(dot(Q-P,n.xyz))/(z*0.006); float w=exp(-pd*pd)*pow(max(dot(n.xyz,qn.xyz),0.0),8.0)*exp(-float(i*i)*0.06); if(uDoAO!=0){a+=textureLod(tAO,q,0.0)*w; wa+=w;} float v=w*exp(-float(i*i)*0.12); if(uDoSh!=0){s+=textureLod(tSh,q,0.0).r*v; ws+=v;} }
   imageStore(oAO,p,a/wa); imageStore(oSh,p,vec4(s/ws)); }
 )";
-// PCSS sun shadow
+// Sun shadow with contact hardening. Every sample follows the plane of the receiver, so a low sun gives no acne without a large bias.
 inline const char* kShadow = R"(
 layout(binding=0) uniform sampler2D tLin; layout(binding=1) uniform sampler2D tNrm; layout(binding=2) uniform sampler2D tMap;
-layout(r16f,binding=0) uniform writeonly image2D oSh; uniform mat4 uV2S; uniform vec3 uSun; uniform float uTexel; // world size of a texel
-uniform float uDepthRange; uniform float uSoft;
+layout(r16f,binding=0) uniform writeonly image2D oSh; uniform mat4 uV2S; uniform vec3 uSun,uLX,uLY; uniform vec2 uW2T; uniform float uTexel; // light axes, uv per world unit, world size of a texel
+uniform float uDepthRange,uUnit;
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx; float z=textureLod(tLin,uv,0.0).r; vec4 n=textureLod(tNrm,uv,0.0);
-  if(z<=0.0||n.w<0.5){ imageStore(oSh,p,vec4(1)); return; } vec3 P=viewFromLin(uv,z); float nl=dot(n.xyz,uSun); float sl=sqrt(clamp(1.0-nl*nl,0.0,1.0));
-  P+=n.xyz*uTexel*(1.0+2.5*sl)*(nl<0.0?-1.0:1.0)*1.2+uSun*uTexel*1.0; vec3 s=(uV2S*vec4(P,1.0)).xyz; if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1)))||s.z>1.0){ imageStore(oSh,p,vec4(1)); return; }
-  float rot=(ign(vec2(p)+3.7*float(uFrame&63)))*2.0*PI; float tx=1.0/float(textureSize(tMap,0).x); float bias=uTexel*1.2/uDepthRange;
-  float bd=0.0,bn=0.0; float sr=uSoft*tx*14.0; for(int i=0;i<10;i++){ float r=sqrt((float(i)+0.5)/10.0),a=2.39996*float(i)+rot; float d=textureLod(tMap,s.xy+vec2(cos(a),sin(a))*r*sr,0.0).r; if(d<s.z-bias*(1.0+r*2.0)){bd+=d;bn+=1.0;} }
-  float sh=1.0; if(bn>0.0){ float gap=(s.z-bd/bn)*uDepthRange; float pr=clamp(gap*0.045*uSoft/uTexel,1.1,14.0)*tx; sh=0.0;
-    for(int i=0;i<16;i++){ float r=sqrt((float(i)+0.5)/16.0),a=2.39996*float(i)+rot; vec2 q=(s.xy+vec2(cos(a),sin(a))*r*pr)/tx-0.5; vec2 f=fract(q); vec4 g=textureGather(tMap,(floor(q)+1.0)*tx); vec4 c=step(vec4(s.z-bias*(1.0+r*pr/tx*0.6)),g); sh+=mix(mix(c.w,c.z,f.x),mix(c.x,c.y,f.x),f.y); } sh/=16.0; }
-  float edge=min(min(s.x,s.y),min(1.0-s.x,1.0-s.y)); sh=mix(1.0,sh,smoothstep(0.0,0.04,edge)); float att=n.w>2.5&&n.w<3.5?1.0:smoothstep(-0.05,0.22,nl); imageStore(oSh,p,vec4(min(sh,mix(0.45,1.0,att)))); }
+  if(z<=0.0||n.w<0.5){ imageStore(oSh,p,vec4(1)); return; } vec3 P=viewFromLin(uv,z); float nl=dot(n.xyz,uSun); bool flat3=n.w>2.5&&n.w<3.5;
+  float att=flat3?1.0:smoothstep(-0.02,0.20,nl); if(att<=0.0){ imageStore(oSh,p,vec4(0)); return; }
+  P+=n.xyz*(uTexel*1.5+uUnit*0.012)+uSun*uTexel; vec3 s=(uV2S*vec4(P,1.0)).xyz; if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1)))||s.z>1.0){ imageStore(oSh,p,vec4(att)); return; }
+  float iz=1.0/max(nl,0.12); vec2 sl=flat3?vec2(0):clamp(vec2(dot(n.xyz,uLX),dot(n.xyz,uLY))*iz,-5.0,5.0)/uDepthRange; // depth change of the receiver per world unit
+  float rot=ign(vec2(p)+3.7*float(uFrame&63))*2.0*PI; vec2 ts=vec2(textureSize(tMap,0)); float bias=(uTexel*1.0+uUnit*0.006)/uDepthRange;
+  float bd=0.0,bn=0.0,sr=max(uUnit*0.30,uTexel*3.0); for(int i=0;i<12;i++){ float r=sqrt((float(i)+0.5)/12.0)*sr,a=2.39996*float(i)+rot; vec2 o=vec2(cos(a),sin(a))*r; float d=textureLod(tMap,s.xy+o*uW2T,0.0).r; if(d<s.z+dot(sl,o)-bias*2.0){bd+=d-dot(sl,o);bn+=1.0;} }
+  float sh=1.0; if(bn>0.0){ float gap=(s.z-bd/bn)*uDepthRange; float px=(abs(uProj[2][3])*z+uProj[3][3])/(uProj[1][1]*540.0); // world size of one pixel of a 1080 line picture
+    float body=n.w<1.5?smoothstep(uUnit*0.9,uUnit*2.0,gap):0.0; int K=body>0.0?24:16; // figures under a tree: one soft shade, no hard slivers of light on the face
+    float pr=max(uTexel*1.1,min(gap*0.022,px*mix(1.6,5.0,smoothstep(uUnit*2.0,uUnit*9.0,gap)))); pr=mix(pr,max(pr,px*15.0),body); sh=0.0; bool umbra=bn>11.5&&pr<sr*0.8;
+    for(int i=0;i<K&&!umbra;i++){ float r=sqrt((float(i)+0.5)/float(K))*pr,a=2.39996*float(i)+rot; vec2 o=vec2(cos(a),sin(a))*r; vec2 q=(s.xy+o*uW2T)*ts-0.5; vec2 f=fract(q); vec4 g=textureGather(tMap,(floor(q)+1.0)/ts); vec4 c=step(vec4(s.z+dot(sl,o)-bias),g); sh+=mix(mix(c.w,c.z,f.x),mix(c.x,c.y,f.x),f.y); } sh/=float(K); sh=mix(sh,smoothstep(0.28,0.92,sh),body); }
+  float edge=min(min(s.x,s.y),min(1.0-s.x,1.0-s.y)); sh=mix(1.0,sh,smoothstep(0.0,0.03,edge)); imageStore(oSh,p,vec4(min(sh,att))); }
 )";
 // Top-down height map -> nearest-wall distance field (jump flooding). Seeds are wall edges: texels much higher than a neighbour.
 inline const char* kJfaInit = R"(
@@ -108,7 +119,10 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
 // Lighting composite: AO (coloured multi-bounce), bleed, distance AO, shadow, rim
 inline const char* kLight = R"(
 layout(binding=0) uniform sampler2D tCol; layout(binding=1) uniform sampler2D tLin; layout(binding=2) uniform sampler2D tNrm; layout(binding=3) uniform sampler2D tAO; layout(binding=4) uniform sampler2D tSh; layout(binding=5) uniform sampler2D tDist; layout(binding=6) uniform usampler2D tAttr;
-layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uAO,uShadow,uRim,uDistS,uDistR,uUnit; uniform vec3 uSun,uUp; uniform mat4 uV2D; uniform int uDebug,uHasAttr,uHalf;
+layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uAO,uShadow,uShade,uRim,uDistS,uDistR,uUnit; uniform vec3 uSun,uUp; uniform mat4 uV2D; uniform int uDebug,uHasAttr,uHalf; uniform vec3 uAmb,uGain,uWarm; uniform float uFloor,uDeep,uFar;
+// Bare stone: distance in the picture from here up to the top edge, as a share of `h` (1 = far below it). Exact edge by bisection, so no steps.
+bool behind(vec2 q,vec3 P,vec3 N,float z,float t,float flt){ float d=textureLod(tLin,q,0.0).r; if(d<=0.0)return true; float zp=z; if(flt>0.5){ float a=dot(viewFromLin(q,z),N),b=dot(P,N); zp=a*b>0.0?z*min(b/a,20.0):1e9; } return d>zp+uUnit*0.45*(1.0+t)+0.6*max(zp-z,0.0); } // a level top is followed along its own plane
+float topEdge(vec2 uv,vec3 P,vec3 N,float z,float h,float flt){ vec2 e=uvFromView(P+uUp*h)-uv; float a=0.0,b=2.0; for(int i=1;i<=8;i++){ float t=float(i)*0.125; if(behind(uv+e*t,P,N,z,t,flt)){ b=t; break; } a=t; } if(b>1.0)return 1.0; for(int i=0;i<5;i++){ float t=(a+b)*0.5; if(behind(uv+e*t,P,N,z,t,flt))b=t; else a=t; } return b; }
 vec3 multiBounce(float ao,vec3 a){ vec3 x=2.0404*a-0.3324,y=-4.7951*a+0.6417,z=2.7552*a+0.6903; return max(vec3(ao),((ao*x+y)*ao+z)*ao); }
 float distAO(vec3 P,vec3 N){ vec3 q=(uV2D*vec4(P,1.0)).xyz; if(any(lessThan(q.xy,vec2(0.002)))||any(greaterThan(q.xy,vec2(0.998))))return 0.0; vec2 sz=vec2(textureSize(tDist,0)); float acc=0.0,w=0.0;
   // smooth tent over valid height layers
@@ -121,12 +135,44 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
   if(uHalf==0){ ao=texelFetch(tAO,p,0); sh=texelFetch(tSh,p,0).r; } else { vec2 hs=vec2(textureSize(tAO,0)),h=uv*hs-0.5; ivec2 b=ivec2(floor(h)); vec2 f=h-vec2(b); ao=vec4(0);sh=0.0; float w=0.0; for(int i=0;i<4;i++){ ivec2 k=ivec2(i&1,i>>1),q=clamp(b+k,ivec2(0),ivec2(hs)-1); float qz=textureLod(tLin,(vec2(q)+0.5)/hs,0.0).r; vec2 g=mix(1.0-f,f,vec2(k)); float v=(g.x*g.y+0.001)*(qz>0.0?exp(-abs(qz-z)/(z*0.01)):0.0)+1e-6; ao+=texelFetch(tAO,q,0)*v; sh+=texelFetch(tSh,q,0).r*v; w+=v; } ao/=w; sh/=w; }
   vec3 a=clamp(c.rgb,0.0,1.0); a*=a; float vis=pow(clamp(ao.a,0.0,1.0),1.0+uAO*0.9); float k=n.w>2.5&&n.w<3.5?uAO*0.6:min(uAO,1.0); vec3 L=mix(vec3(1),multiBounce(vis,a*0.8),k); vec3 bleed=ao.rgb*ao.rgb*k*0.55;
   float da=uDistS>0.0?distAO(P,n.xyz)*uDistS:0.0; L*=mix(vec3(1),vec3(0.30,0.33,0.40)+a*0.25,clamp(da,0.0,1.0));
-  float sk=uShadow*(1.0-sh); L*=mix(vec3(1),vec3(0.12,0.16,0.30),sk*0.92);
-  vec3 r=c.rgb*sqrt(L)*mix(1.0,1.0,0.0); r=c.rgb*mix(sqrt(L),L,0.55)+c.rgb*bleed; float rim=0.0;
-  if(uRim>0.0&&(n.w<1.5)){ vec3 V=normalize(-P); float fr=pow(clamp(1.0-dot(n.xyz,V),0.0,1.0),2.2); vec2 d=n.xy; float dl=length(d); if(dl>0.05){ d/=dl; float px=max(2.0,float(uSize.y)/360.0); float hit=0.0; uint id=uHasAttr!=0?texelFetch(tAttr,p,0).r>>8:0u; for(int i=1;i<=3;i++){ ivec2 q=clamp(p+ivec2(round(d*px*float(i))),ivec2(0),uSize-1); float qz=texelFetch(tLin,q,0).r; float dz=qz<=0.0?1e3:(qz-z); hit=max(hit,smoothstep(0.12*uUnit,0.5*uUnit,dz)*(1.0-float(i-1)*0.25)); }
-      float side=0.35+0.65*smoothstep(-0.2,0.7,dot(n.xyz,uSun)); rim=hit*smoothstep(0.08,0.55,fr)*side*mix(0.45,1.0,sh); } r+=uRim*rim*(vec3(1.0,0.96,0.86)*0.55+c.rgb*0.9); }
+  // Sun and sky light. Flat lit ground stays at exactly 1, so the game's own colours are kept; sides that face the sun go above, the others down to the cool sky light.
+  const float W=0.45; float obj=n.w<1.5?1.0:n.w>3.5?0.35:n.w<2.5?0.75:0.0; float up=dot(n.xyz,uUp),nl=dot(n.xyz,uSun),g=(max(uUp.x*uSun.x+uUp.y*uSun.y+uUp.z*uSun.z,0.05)+W)/(1.0+W);
+  // Water is ground with a strong blue: its surface is level whatever the bed below looks like, so it gets shadows but no slope shading or rim (no hard light edges on a river).
+  float wat=0.0; if(n.w>1.5&&n.w<2.5&&c.b>max(c.r,c.g)){ vec3 m=c.rgb; for(int i=0;i<8;i++){ float a=2.39996*float(i); m+=texelFetch(tCol,clamp(p+ivec2(vec2(cos(a),sin(a))*(4.0+float(i)*1.7)*float(uSize.y)/1080.0),ivec2(0),uSize-1),0).rgb; } float hi=max(m.r,max(m.g,m.b)); wat=m.b>=hi?smoothstep(0.50,0.62,(hi-min(m.r,min(m.g,m.b)))/max(hi,0.05)):0.0; obj*=1.0-wat; }
+  float mxc=max(c.r,max(c.g,c.b)),flt=smoothstep(0.88,0.97,up),stone=n.w>1.5&&n.w<2.5?(1.0-smoothstep(mix(0.26,0.20,flt),mix(0.42,0.32,flt),(mxc-min(c.r,min(c.g,c.b)))/max(mxc,0.05)))*smoothstep(0.12,0.3,mxc)*uShade*(1.0-wat):0.0,te=1.0,st0=0.0;
+  if(stone>0.0){ te=topEdge(uv,P,n.xyz,z,uUnit*mix(0.8,1.2,flt),flt); st0=smoothstep(0.02,0.2,stone); stone*=1.0-flt*max(smoothstep(0.7,1.0,te),smoothstep(uUnit*7.0,uUnit*8.3,z)); } // the level top of a stone, but not level ground
+  float up1=up; if(stone>0.0){ ivec2 m=uSize-1; vec4 e=vec4(texelFetch(tLin,max(p-ivec2(1,0),ivec2(0)),0).r,texelFetch(tLin,min(p+ivec2(1,0),m),0).r,texelFetch(tLin,max(p-ivec2(0,1),ivec2(0)),0).r,texelFetch(tLin,min(p+ivec2(0,1),m),0).r); // real planes of the stone, crisp borders between them
+    vec3 dx=abs(e.y-z)<abs(e.x-z)?viewFromLin(uv+vec2(uPx.x,0),e.y)-P:P-viewFromLin(uv-vec2(uPx.x,0),e.x),dy=abs(e.w-z)<abs(e.z-z)?viewFromLin(uv+vec2(0,uPx.y),e.w)-P:P-viewFromLin(uv-vec2(0,uPx.y),e.z),f=cross(dx,dy); f=dot(f,f)>0.0?normalize(f):n.xyz; if(dot(f,P)>0.0)f=-f;
+    if(dot(f,n.xyz)>0.3){ f=normalize(mix(n.xyz,f,0.85*stone*(1.0-flt))); nl=dot(f,uSun); up1=dot(f,uUp); } }
+  float x=mix(1.0,clamp((nl+W)/(1.0+W),0.0,1.0)/g*(1.25-0.25*smoothstep(0.55,0.92,up1)),uShade*obj); x*=mix(1.0,clamp(0.35+0.62*x,0.0,1.0),stone); float vs=mix(1.0,sh,uShadow); vec3 A=uAmb; float hemi=mix(1.0,0.76+0.24*clamp(up*0.5+0.5,0.0,1.0),uShade*obj);
+  vec3 S=A*hemi+(1.0-A)*x*vs; vec3 r=c.rgb*mix(sqrt(L),L,0.55)+c.rgb*bleed; r=r*min(S,vec3(1))+r*max(S-1.0,vec3(0))*vec3(1.16,1.04,0.86)*(1.0-0.30*clamp(r,0.0,1.0)); float rim=0.0;
+  if(uShade>0.0){ float l=luma(r); r*=mix(1.0,pow(clamp(l/0.34,0.02,1.0),uDeep),uShade); } // deeper dark tones, lit colours unchanged
+  if(stone>0.0){ float l=luma(r),t=max(1.0-smoothstep(0.0,0.8,te),0.9*smoothstep(0.35,0.75,up))*(0.4+0.6*uFar); r=mix(r,mix(r*vec3(0.84,0.84,0.90),vec3(0.93,0.93,1.85)*mix(0.10,l*0.62,0.8),t*0.85),stone); l=luma(r); r*=1.0+stone*(0.03-0.075*smoothstep(0.42,0.53,l)+0.095*smoothstep(0.54,0.62,l)); r*=1.0-0.30*uFar*stone*smoothstep(uUnit*8.0,uUnit*17.0,z); }
+  if(st0>0.0&&te<1.0){ vec2 e=(uvFromView(P+uUp*uUnit*mix(0.8,1.2,flt))-uv)*vec2(uSize); float w=te*length(e)*1080.0/float(uSize.y); if(w<3.4&&textureLod(tLin,uv+(e*te+normalize(e)*4.0)*uPx,0.0).r>0.0)r=mix(r,max(r,mix(r*1.25,vec3(0.59,0.61,0.80),uFar)),0.8*st0*(1.0-smoothstep(1.6,3.4,w))); } // thin light edge along the top
+  { float l0=luma(c.rgb)+0.004,q=(luma(r)+0.004)/l0,f=uFloor*mix(1.0,0.75,stone); r*=0.5*(q+f+sqrt((q-f)*(q-f)+0.003))/max(q,0.02); } // shadow, occlusion and the dark side never add up to mud
+  if(n.w>1.5&&n.w<2.5&&abs(up)>0.2){ float k=uFar*uShade*(1.0-stone)*smoothstep(uUnit*8.5,uUnit*12.0,z); r+=vec3(0.176,0.149,0.188)*k*clamp(1.0-luma(r)/0.155,0.0,1.0); } // far ground at night does not sink into a black strip
+  { vec3 g1=mix(vec3(1),uGain,uShade); r=g1*r/(1.0+(g1-1.0)*min(r*r,1.0)); } // daylight: lifts the middle tones, white stays white
+  { float w=uShade*clamp(sh,0.0,1.0)*(n.w>1.5&&n.w<2.5?(1.0-stone)*(1.0-wat):mix(0.35,1.0,smoothstep(0.40,0.70,up)))*(1.0-smoothstep(0.80,1.0,max(r.r,max(r.g,r.b)))); vec3 t=r*uWarm; float gr=(uWarm.r-1.0)*max(r.g-max(r.r,r.b),0.0); t.r+=2.6*gr; t.b-=1.2*gr; r=mix(r,t,w); } // daylight is warm: sand and grass in the sun go to yellow, shadows stay cool
+  if((texelFetch(tAttr,p,0).r&128u)!=0u&&uHasAttr!=0){ float g=mix(0.52,1.0,smoothstep(-0.45,0.80,dot(n.xyz,uSun))); r*=mix(vec3(1),vec3(0.86,0.90,0.98)*0.84*g,uFar*uShade); } // snow caps on trees belong to the night as well
+  if(uRim>0.0&&n.w<2.5&&(n.w<1.5||up<0.72)&&wat<1.0){ // stones and walls count as terrain, only the ground itself gets none
+     // Soft cool falloff on the side away from the light only; made of the smoothed normals, so there is no band and no hard outer edge.
+     vec3 V=normalize(-P),bl=normalize(uUp*dot(uSun,uUp)-uSun+uUp*1e-3); float fr=clamp(1.0-dot(n.xyz,V),0.0,0.92),side=smoothstep(0.0,0.6,dot(n.xyz,bl)); rim=side*(1.0-smoothstep(0.75,0.95,up))*((1.2*pow(fr,3.5))*(0.32+0.7*luma(c.rgb))+0.22*(0.10+luma(c.rgb))); r+=(1.0-wat)*uRim*rim*vec3(0.66,0.64,0.92)*(1.0-smoothstep(0.7,0.93,up)*smoothstep(uUnit*7.0,uUnit*13.0,z)); }
+  if(uFar*uShade>0.0){ float l=luma(r),k=l>0.725?0.725+0.118*(1.0-exp((0.725-l)/0.118)):l; vec3 q=r*(k/max(l,1e-3)); float m=max(q.r,max(q.g,q.b)); if(m>0.90){ float e=0.90+0.06*(1.0-exp((0.90-m)/0.06)); q=k+(q-k)*clamp((e-k)/max(m-k,1e-3),0.0,1.0); } r=mix(r,q,uFar*uShade); } // night: lit skin and white cloth roll off softly (from 185, never above 215) and no channel burns out
   if(uDebug==1)r=vec3(vis); else if(uDebug==2)r=vec3(sh); else if(uDebug==3)r=vec3(rim); else if(uDebug==4)r=vec3(1.0-da); else if(uDebug==5)r=n.xyz*0.5+0.5;
   imageStore(o,p,vec4(r,c.a)); }
+)";
+// Outlines: tCol and tLit hold one surface of the pixel, pure and lit. The rest of the pixel (tFar, share in its alpha) takes the light of the nearest pixel
+// that shows the same surface (found by distance), and both are mixed by their real share of the samples, after the light, so no pixel gets the light of the other side.
+inline const char* kEdge = R"(
+layout(binding=0) uniform sampler2D tCol; layout(binding=1) uniform sampler2D tLit; layout(binding=2) uniform sampler2D tLin; layout(binding=3) uniform sampler2D tNrm; layout(binding=4) uniform sampler2D tFar; layout(binding=5) uniform sampler2D tFarZ; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform int uHasFar;
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 L=texelFetch(tLit,p,0); float z=texelFetch(tLin,p,0).r; ivec2 m=uSize-1; float bd=0.0; const ivec2 D[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
+  for(int i=0;i<4;i++){ float q=texelFetch(tLin,clamp(p+D[i],ivec2(0),m),0).r; float e=(q>0.0)!=(z>0.0)?1e3:z<=0.0?0.0:abs(q-z)/min(q,z); bd=max(bd,e); }
+  if(L.a<0.999&&z>0.0)for(int i=0;i<4;i+=2){ ivec2 q=clamp(p+D[i],ivec2(0),m),r=clamp(p-D[i],ivec2(0),m); vec2 e=vec2(texelFetch(tLin,q,0).r,texelFetch(tLin,r,0).r); if(min(e.x,e.y)>0.0&&abs(e.x-e.y)<0.04*z&&abs(e.x-z)<0.04*z&&min(texelFetch(tLit,q,0).a,texelFetch(tLit,r,0).a)>0.999)L.a=1.0; } // no sky through a hairline between ground tiles
+  if(bd<0.015&&z>0.0){ vec4 n=texelFetch(tNrm,p,0); float w=1.0; vec3 t=vec3(0); for(int i=0;i<4;i++){ ivec2 k=clamp(p+D[i],ivec2(0),m); vec4 q=texelFetch(tNrm,k,0); w=min(w,dot(q.xyz,n.xyz)); t+=texelFetch(tLit,k,0).rgb; } if(n.w>0.5&&w<0.94)L.rgb=mix(L.rgb,t*0.25,0.7*smoothstep(0.94,0.85,w)); } // creases
+  vec4 f=uHasFar!=0?texelFetch(tFar,p,0):vec4(0); if(f.a<0.003){ imageStore(o,p,L); return; }
+  float zb=texelFetch(tFarZ,p,0).r; vec3 g=vec3(1); if(zb>0.0){ float best=1e9; bool sky=false; ivec2 b=p; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ ivec2 q=clamp(p+ivec2(i,j),ivec2(0),m); float k=texelFetch(tLin,q,0).r; if(k<=0.0){sky=true;continue;} float e=abs(k-zb)/zb+0.001*float(i*i+j*j); if(e<best){best=e;b=q;} }
+    if(best<0.05||!sky)g=clamp((texelFetch(tLit,b,0).rgb+0.012)/(texelFetch(tCol,b,0).rgb+0.012),0.0,4.0); }
+  imageStore(o,p,vec4(mix(L.rgb,f.rgb*g,f.a),L.a)); }
 )";
 // Temporal resolve in YCoCg with variance clipping, object id + depth disocclusion test, bicubic history
 inline const char* kTemporal = R"(

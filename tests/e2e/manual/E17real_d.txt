@@ -1,0 +1,16 @@
+# MANUAL: covers a whole monitor. Copy to tests/e2e/f/E17real_d.txt and run 'dev.sh feat E17real' only while nobody uses the PC.
+# window real
+# size 700x500
+# fourth start: closed in full screen over a maximized window
+waitfor 8000 root.visibility === 5
+wait 800
+expect root.height >= root.screen.height
+key F11
+wait 1000
+log [root.visibility, root.width, root.height]
+expect root.visibility === 4
+shot OUT/maximized.png
+eval root.visibility = 2
+wait 700
+log [root.x, root.y, root.width, root.height]
+expect root.x === root.screen.virtualX + 200 && root.y === root.screen.virtualY + 160 && root.width === 800 && root.height === 560

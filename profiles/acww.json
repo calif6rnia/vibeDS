@@ -8,10 +8,11 @@
   "features": ["High-resolution dialogue font", "Full 3D trees for every season", "Redrawn item icons", "Night sky on one screen", "Solid flowers and items", "Smooth villagers", "Camera limits that suit the rolling world"],
   "match": { "codes": ["ADM?"] },
   "settings": {
-    "disp_main": 0, "disp_layout": 0, "disp_aspect": 1, "disp_compose": true, "disp_pip": false,
-    "gfx_ao": 2, "gfx_ao_distance": 1.6, "gfx_ao_strength": 0.42,
-    "gfx_shadows": true, "gfx_shadow_strength": 0.28, "gfx_sun_azimuth": 38.0, "gfx_sun_elevation": 52.0,
-    "gfx_rim": true, "gfx_rim_strength": 0.3, "gfx_smooth_amount": 0.7, "gfx_texfilter": 3,
+    "disp_main": 0, "disp_layout": 0, "disp_aspect": 1, "disp_compose": true, "disp_pip_auto": true,
+    "gfx_ao": 2, "gfx_ao_distance": 2.4, "gfx_ao_strength": 0.7,
+    "gfx_shadows": true, "gfx_shadow_strength": 0.85, "gfx_sun_azimuth": 40.0, "gfx_sun_elevation": 24.0,
+    "gfx_shading": true, "gfx_shading_strength": 0.9,
+    "gfx_rim": true, "gfx_rim_strength": 0.6, "gfx_smooth_amount": 0.7, "gfx_texfilter": 3,
     "gfx_hires_font": true, "gfx_hires_icons": true, "gfx_billboards": true, "gfx_replacements": true
   },
   "patches": [
@@ -47,6 +48,7 @@
   "models": [
     { "match": { "model": "*", "source": "bg/*" }, "smoothing": "none" },
     { "match": { "model": "*", "source": "str*" }, "smoothing": "none" },
+    { "match": { "model": "*", "source": "fg/stone/*" }, "smoothing": "normal" },
     { "match": { "model": "*", "source": "ftr/*" }, "smoothing": "normal", "amount": 0.45 },
     { "match": { "model": "*", "source": "PHead/*" }, "smoothing": "strong" },
     { "match": { "model": "*", "source": "PBody/*" }, "smoothing": "strong" },
@@ -84,7 +86,7 @@
       { "textures": "PFcTx/*.nsbtx", "palettes": "PPal/*.nsbtx", "pairs": [["*", "*"]] }
     ],
     "trees": [
-      { "style": "broadleaf", "models": "fg/tree/tree_mdl/tree_0*.nsbmd", "textureDir": "fg/tree/tree_tex", "palettes": "fg/tree/tree_pal/tree_set?.nsbtx", "leaf": "*leaf*", "trunk": "*trunk*", "leafPalette": "*leaf*_pl", "trunkPalette": "*trunk_pl", "leafSize": 0.135, "density": 1.0 },
+      { "style": "broadleaf", "models": "fg/tree/tree_mdl/tree_0*.nsbmd", "textureDir": "fg/tree/tree_tex", "palettes": "fg/tree/tree_pal/tree_set?.nsbtx", "leaf": "*leaf*", "trunk": "*trunk*", "leafPalette": "*leaf*_pl", "trunkPalette": "*trunk_pl", "leafSize": 1.0, "density": 1.0 },
       { "style": "cedar", "models": "fg/tree/cedar_mdl/cedar_0*.nsbmd", "textureDir": "fg/tree/cedar_tex", "palettes": "fg/tree/cedar_pal/cedar_set.nsbtx", "leaf": "*leaf*", "trunk": "*trunk*", "leafPalette": "*leaf*_pl", "trunkPalette": "*trunk_pl", "layers": 6 },
       { "style": "palm", "models": "fg/tree/palm_mdl/palm_0*.nsbmd", "textureDir": "fg/tree/palm_tex", "palettes": "fg/tree/cedar_pal/cedar_set.nsbtx", "leaf": "*leaf*", "trunk": "*trunk*", "leafPalette": "*leaf*_pl", "trunkPalette": "*trunk_pl" }
     ],
@@ -96,6 +98,6 @@
       { "name": "fontD", "image": "font/fontD_img.bin", "attr": "font/fontD_attr.bin", "head": "font/fontD_head.bin" }
     ],
     "icons": [ { "images": "menu/icon/icon*.bch", "palette": "menu/icon/b_obj_itm.bpl", "size": 16, "sheetTiles": 32 } ],
-    "iconTextures": [ { "file": "fg/icon/icon.nsbmd", "map": {"icon00#0": "leaf", "icon00#4": "music", "icon00#12": "glasses", "icon00#13": "scoop", "icon00#14": "gscoop", "icon00#15": "axe", "icon01#2": "gaxe", "icon01#3": "fishingrod", "icon01#4": "gfishingrod", "icon01#5": "net", "icon01#6": "gnet", "icon01#7": "watering", "icon01#8": "gwatering", "icon01#9": "pachinko", "icon01#10": "gpachinko", "icon08#7": "apple", "icon08#8": "orange", "icon08#10": "pear", "icon08#11": "peach", "icon08#12": "cherry", "icon10#6": "fossil", "icon10#7": "fossil_j", "icon10#9": "makigai", "icon10#12": "sango", "icon10#13": "makigai2", "icon11#4": "present", "icon11#3": "deliver", "icon11#5": "timer", "icon11#6": "gear", "icon11#7": "seed", "icon11#8": "seedling", "icon11#9": "seedpitfall", "icon11#10": "seedling_c"} } ]
+    "iconTextures": [ { "file": "fg/icon/icon.nsbmd", "map": {"icon00#0": "leaf", "icon00#4": "music", "icon00#12": "glasses", "icon00#13": "scoop", "icon00#14": "gscoop", "icon00#15": "axe", "icon01#2": "gaxe", "icon01#3": "fishingrod", "icon01#4": "gfishingrod", "icon01#5": "net", "icon01#6": "gnet", "icon01#7": "watering", "icon01#8": "gwatering", "icon01#9": "pachinko", "icon01#10": "gpachinko", "icon08#8": "apple", "icon08#9": "orange", "icon08#10": "pear", "icon08#11": "peach", "icon08#12": "cherry", "icon10#6": "fossil", "icon10#7": "fossil_j", "icon10#9": "makigai", "icon10#12": "sango", "icon10#13": "makigai2", "icon11#4": "present", "icon11#3": "deliver", "icon11#5": "timer", "icon11#6": "gear", "icon11#7": "seed", "icon11#8": "seedling", "icon11#9": "seedpitfall", "icon11#10": "seedling_c"} } ]
   }
 }

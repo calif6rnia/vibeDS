@@ -28,10 +28,15 @@ Scroll {
         SwitchRow { key: "emu_autoresume"; title: "Continue where you left off"; desc: "Restores the state saved when the game was closed" }
     }
     Card {
+        title: "GBA slot"; subtitle: Ui.inGame ? "For " + (Session.title || "this game") + " only. Every DS game keeps its own card." : "Every DS game keeps its own card"
+        GbaSlotRows { objectName: "gba_rows"; width: parent.width; path: Ui.inGame ? Ui.gamePath : "" }
+    }
+    Card {
         title: "Data"
         SettingRow { title: "Data folder"; desc: App.dataDir || ""
             GlassButton { objectName: "btn_data"; icon: "folder"; text: "Open"; onClicked: App.openPath(App.dataDir) } }
-        SettingRow { title: "Graphics card"; Txt { role: "label"; tone: "2"; text: App.gpuName || "Not detected"; width: Math.min(implicitWidth, page.width * 0.5) } }
+        SettingRow { title: "Graphics driver"; Txt { objectName: "gpu_driver"; role: "label"; tone: "2"; text: App.gpuDriver || "Not detected"; width: Math.min(implicitWidth, page.width * 0.5) } }
+        SettingRow { title: "Graphics card"; desc: App.gpuProblem || ""; Txt { objectName: "gpu_name"; role: "label"; tone: "2"; text: App.gpuName || "Not detected"; width: Math.min(implicitWidth, page.width * 0.5) } }
     }
     Card {
         title: "About"; gap: 14

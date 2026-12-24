@@ -15,6 +15,7 @@ QtObject {
     readonly property color glassTint: dark ? "#161c1b" : "#f7faf8"
     readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(0.05, 0.13, 0.12, 0.055)
     readonly property color fillHover: dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0.05, 0.13, 0.12, 0.095)
+    readonly property color fillPressed: dark ? Qt.rgba(1, 1, 1, 0.27) : Qt.rgba(0.05, 0.13, 0.12, 0.23)
     readonly property color card: dark ? Qt.rgba(1, 1, 1, 0.045) : Qt.rgba(1, 1, 1, 0.55)
     readonly property color cardHover: dark ? Qt.rgba(1, 1, 1, 0.085) : Qt.rgba(1, 1, 1, 0.82)
     readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0.04, 0.12, 0.11, 0.09)
@@ -24,6 +25,7 @@ QtObject {
     readonly property color ink3: dark ? "#84908d" : "#66736f"
     readonly property color accent: dark ? "#57c9ba" : "#0d766e"
     readonly property color accentHover: dark ? "#6ed8ca" : "#0a665f"
+    readonly property color accentPressed: dark ? "#3a9f92" : "#06433e"
     readonly property color accentInk: dark ? "#06211e" : "#ffffff"
     readonly property color accentSoft: dark ? Qt.rgba(0.34, 0.79, 0.73, 0.17) : Qt.rgba(0.05, 0.46, 0.43, 0.11)
     readonly property color warm: "#ffc65c"

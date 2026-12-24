@@ -44,6 +44,11 @@ bool ProfileRuntime::showsSkyAbove(const FramePacket& p) const
     if((a>>16&31)==31&&farOf(end,back)<=32) return true;
     int same=0; for(int y=0;y<24;y+=2) for(int x=0;x<256;x++) same+=farOf(l.final[(size_t)y*256+x],end)<=32; return same>=60;
 }
+int ProfileRuntime::plainSky(const FramePacket& p) const
+{
+    const auto& u=p.top.final; if(!p.top.enabled) return -1; bool flat=true; for(size_t i=1;i<u.size()&&flat;i++) flat=farOf(u[i],u[0])<=8; if(flat) return -1;
+    return showsSkyAbove(p);
+}
 std::vector<uint32_t> ProfileRuntime::wideSky(const CapScreen& u)
 {
     const int W=256,H=192; std::vector<uint32_t> o((size_t)W*3*H); uint32_t sky[192]; for(int y=0;y<H;y++){ int n; sky[y]=lineColour(u.final.data()+y*W,n); }

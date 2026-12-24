@@ -1,0 +1,54 @@
+# size 1920x1080
+# limit 70
+# EDGES: smooth outlines with every effect on, automatic 3D resolution, at 1920x1080. a: night (town, t5), sharp textures and letters, no blank picture when the resolution changes, the cost at 2732x1536
+expect Cfg.gfx_scale === 0 && Cfg.gfx_msaa === 4
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1200
+expect Stats.sceneH === 1152
+shot OUT/town.png
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/t5.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t5") { States.load(i); break }
+wait 1500
+eval Session.setPaused(true)
+wait 1200
+expect Stats.sceneH === 1152
+shot OUT/t5.png
+# the same frame without edge smoothing: everything that is no outline must look the same
+eval Cfg.gfx_msaa = 0
+wait 900
+shot OUT/t5_ms0.png
+eval Cfg.gfx_msaa = 4
+wait 900
+shot OUT/t5_again.png
+# the first pictures after a change of the resolution
+eval Cfg.gfx_scale = 5
+shot OUT/change1.png
+shot OUT/change2.png
+wait 700
+expect Stats.sceneH === 960
+eval Cfg.gfx_scale = 0
+shot OUT/change3.png
+shot OUT/change4.png
+eval Session.setPaused(false)
+eval Cfg.gfx_scale = 8
+wait 3500
+log "cost " + JSON.stringify(Stats.parts().gpu) + " scene " + Stats.sceneW + "x" + Stats.sceneH
+expect Stats.sceneH === 1536
+eval Cfg.gfx_remaster = false
+wait 500
+eval Session.setPaused(true)
+wait 500
+shot OUT/standard.png
+eval Cfg.gfx_remaster = true; Cfg.gfx_scale = 0
+quit

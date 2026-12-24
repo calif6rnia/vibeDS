@@ -1,0 +1,84 @@
+# size 1280x800
+# limit 100
+# KNOWN_ISSUES 8 and 22: Wild World shows the second screen by itself whenever it has more than the plain sky, never over the menu picture; the user's own choice always wins.
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval probe.apart = function() { var a = Layout.mainRect, b = Layout.secondRect; return b.width >= 150 && b.x >= 0 && b.y >= 0 && a.x >= b.x + b.width && a.x + a.width <= Layout.windowWidth && a.y + a.height <= Layout.windowHeight }
+expect !CfgStore.chosen("disp_pip") && Cfg.disp_pip_auto === true
+# the taxi: the upper screen has the driver and his words
+eval States.importState("file:///STATE/a.mln")
+wait 1200
+eval States.load(0)
+wait 2200
+log "taxi " + Layout.mainRect + " " + Layout.secondRect
+expect Layout.plainSky === false && Layout.hasSecond === true && probe.apart()
+shot OUT/taxi.png
+# the town under the plain sky
+eval States.importState("file:///STATE/town.mln")
+wait 1200
+eval States.load(0)
+waitfor 4000 Layout.hasSecond === false
+wait 1500
+expect Layout.plainSky === true && Layout.hasSecond === false && Layout.mainRect.width === 1280
+shot OUT/town.png
+# the game menu: the town is on the upper screen
+eval States.importState("file:///STATE/menu.mln")
+wait 1200
+eval States.load(0)
+waitfor 4000 Layout.hasSecond === true
+wait 1500
+log "menu " + Layout.mainRect + " " + Layout.secondRect
+expect Layout.hasSecond === true && probe.apart()
+# the touch screen follows its new place
+expect Layout.touchAt(Layout.mainRect.x + Layout.mainRect.width / 4 + 1, Layout.mainRect.y + Layout.mainRect.height / 4 + 1).x === 64 && Layout.touchAt(Layout.mainRect.x + Layout.mainRect.width / 4 + 1, Layout.mainRect.y + Layout.mainRect.height / 4 + 1).y === 48
+shot OUT/menu.png
+# the user's choice, on the Display page: never
+eval openTab("display"); App.menuOpen = true
+wait 900
+waitfor 8000 showItem("ctl_disp_pip_auto")
+wait 900
+shot OUT/page.png
+eval findItem("ctl_disp_pip_auto").picked("off")
+wait 400
+expect Cfg.disp_pip === false && Layout.hasSecond === false
+eval App.menuOpen = false
+wait 1500
+expect Layout.hasSecond === false
+shot OUT/menu_never.png
+# always: also under the sky
+eval findItem("ctl_disp_pip_auto") ? 0 : 0; Cfg.disp_pip = true
+eval States.load(2)
+wait 2500
+log States.data(States.index(2, 0), 258)
+expect CfgStore.chosen("disp_pip") && Layout.hasSecond === true && Layout.secondRect.width === 307
+eval States.load(1)
+wait 2500
+expect Layout.hasSecond === true && Layout.secondRect.width === 307 && Layout.mainRect.width === 1280
+shot OUT/town_always.png
+# automatic again
+eval CfgStore.reset("disp_pip")
+waitfor 3000 Layout.hasSecond === false
+# from automatic straight to always, under the sky
+eval openTab("display"); App.menuOpen = true
+wait 900
+waitfor 8000 showItem("ctl_disp_pip_auto")
+eval findItem("ctl_disp_pip_auto").picked("on")
+wait 400
+expect CfgStore.chosen("disp_pip") && Cfg.disp_pip === true && Layout.hasSecond === true
+eval findItem("ctl_disp_pip_auto").picked("auto")
+wait 400
+expect !CfgStore.chosen("disp_pip") && Layout.hasSecond === false
+eval App.menuOpen = false
+wait 500
+# indoors
+eval States.importState("file:///STATE/f.mln")
+wait 1200
+eval States.load(2)
+wait 2500
+log States.data(States.index(2, 0), 258)
+log "hall sky=" + Layout.plainSky + " second=" + Layout.hasSecond
+shot OUT/hall.png
+quit

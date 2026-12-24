@@ -16,6 +16,7 @@ static bool picturePng(const PacketPtr& p, const QString& path) {
     for (int y = 0; y < 192; y++) { memcpy(im.scanLine(y), p->top.final.data() + y * 256, 1024); memcpy(im.scanLine(y + 192), p->bottom.final.data() + y * 256, 1024); }
     return im.save(path + ".png");
 }
+static QString thumbUrl(const QString& png, const QDateTime& t) { return QUrl::fromLocalFile(png).toString(QUrl::FullyEncoded) + "?t=" + QString::number(t.toMSecsSinceEpoch()); }   // the time makes QML load a replaced picture again
 static QString local(const QUrl& u) { return u.isLocalFile() ? u.toLocalFile() : u.toString(); }
 StatesModel::StatesModel(SessionController* s, QObject* p) : QAbstractListModel(p), s_(s) {
     connect(s, &SessionController::launched, this, [this] { undo_.clear(); refresh(); });
@@ -30,7 +31,7 @@ QVariant StatesModel::data(const QModelIndex& i, int r) const {
     case SlotRole: return w.slot;
     case Qt::DisplayRole: case NameRole: return w.name;
     case TimeRole: return w.time;
-    case ThumbRole: return w.thumb.isEmpty() ? QString() : QUrl::fromLocalFile(w.thumb).toString(QUrl::FullyEncoded) + "?t=" + QString::number(w.time.toMSecsSinceEpoch());
+    case ThumbRole: return w.thumb.isEmpty() ? QString() : thumbUrl(w.thumb, w.time);
     case PathRole: return w.path;
     case CompatibleRole: return w.compatible;
     }
@@ -51,6 +52,8 @@ void StatesModel::refresh() {
     endResetModel(); emit changed();
 }
 bool StatesModel::hasResume() const { return !s_->gameCode().isEmpty() && QFile::exists(s_->statesDir() + "/resume.mln"); }
+QString StatesModel::resumeThumb() const { const QString p = s_->statesDir() + "/resume.mln.png"; return hasResume() && QFile::exists(p) ? thumbUrl(p, resumeTime()) : QString(); }
+QDateTime StatesModel::resumeTime() const { return hasResume() ? QFileInfo(s_->statesDir() + "/resume.mln").lastModified() : QDateTime(); }
 bool StatesModel::write(const QString& path, const QString& name, bool quiet) {
     std::vector<uint8_t> b; PacketPtr p; uint64_t frame = 0; bool ok = false;
     const bool ran = s_->invokeOnEmuSync([&](EmuSession& e) { ok = e.saveState(b); p = e.lastPacket(); frame = e.frameIndex(); });
@@ -64,10 +67,10 @@ bool StatesModel::write(const QString& path, const QString& name, bool quiet) {
 bool StatesModel::loadFile(const QString& path, const QString& label) {
     QFile f(path); if (!f.open(QIODevice::ReadOnly)) { emit notice(tr("%1 could not be opened").arg(label)); return false; }
     const QByteArray b = f.readAll(); std::string err; bool ok = false; std::vector<uint8_t> u; uint64_t gen = 0, at = 0;
-    const bool ran = s_->invokeOnEmuSync([&](EmuSession& e) { e.saveState(u); ok = e.loadState((const uint8_t*)b.constData(), b.size(), &err); gen = e.generation(); at = e.frameIndex(); });
+    const bool ran = s_->invokeOnEmuSync([&](EmuSession& e) { e.saveState(u); ok = e.loadState((const uint8_t*)b.constData(), b.size(), &err); if (ok) err = e.note(); gen = e.generation(); at = e.frameIndex(); });
     if (!ran) { emit notice(tr("Start a game first")); return false; }
     if (!ok) { emit notice(QString::fromStdString(err)); return false; }
-    undo_ = QByteArray((const char*)u.data(), u.size()); emit changed(); emit notice(tr("Loaded %1").arg(label));
+    undo_ = QByteArray((const char*)u.data(), u.size()); emit changed(); emit notice(err.empty() ? tr("Loaded %1").arg(label) : tr("Loaded %1. %2").arg(label, QString::fromStdString(err)));
     if (!QFile::exists(path + ".png")) picture(path, gen, at, 40);
     return true;
 }

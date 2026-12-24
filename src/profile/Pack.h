@@ -16,7 +16,7 @@ struct PackData {
 };
 using PackPtr = std::shared_ptr<const PackData>;
 using PackProgress = std::function<bool(float,const char*)>;   // return false to cancel
-constexpr int kPackVersion=9;
+constexpr int kPackVersion=13;
 QByteArray packStamp(const QJsonObject& profile, const nitro::Rom&);   // changes when pack-relevant sections, the ROM or the builder change
 PackPtr buildPack(const nitro::Rom&, const QJsonObject& profile, const PackProgress&, std::string* err);
 bool savePack(const PackData&, const QString& file, const QByteArray& stamp);

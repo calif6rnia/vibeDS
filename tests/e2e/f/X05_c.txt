@@ -1,0 +1,52 @@
+# limit 60
+# Rumble Pak: a software controller inside SDL receives the rumble, so the way from the card's register to the device is the real one
+eval probe = { r: function () { var v = TestPad.ram("DUOSLOTRESUL", 14); return v.length === 14 ? v.map(function (x) { return x >>> 0 }) : [] }, up: function (k) { var v = probe.r(); return Session.state === "running" && v.length === 14 && v[1] === k && v[0] > 3 } }
+waitfor 8000 Library.count >= 1
+eval GbaSlot.choose(Library.info(0).path, 3)
+expect TestPad.plug() === true
+waitfor 8000 Pad.connected && Pad.name.length > 0
+log Pad.name
+eval launch(Library.info(0).path)
+waitfor 20000 probe.up(3)
+eval Cfg.disp_layout = 1
+wait 300
+expect probe.r()[12] === 0 && TestPad.rumbles().starts === 0
+eval Pad.press("a", true)
+wait 700
+shot OUT/rumble.png
+eval Pad.press("a", false)
+wait 400
+log JSON.stringify(probe.r()) + JSON.stringify(TestPad.rumbles())
+expect probe.r()[12] > 20 && TestPad.rumbles().starts >= 1 && TestPad.rumbles().low > 20000 && TestPad.rumbles().high > 20000
+expect TestPad.rumbles().stops >= 1
+# switched off: the register still works, the controller stays quiet
+eval probe.s = TestPad.rumbles().starts
+eval probe.k = probe.r()[12]
+eval Cfg.in_rumble = false
+wait 200
+eval Pad.press("a", true)
+wait 400
+eval Pad.press("a", false)
+wait 200
+expect probe.r()[12] > probe.k + 10 && TestPad.rumbles().starts === probe.s
+eval Cfg.in_rumble = true
+# pages: rumble in the slot, then the details of the game with the sheet that changes the card
+eval App.menuOpen = true
+eval openTab("system")
+wait 1300
+eval showItem("seg_gba")
+wait 1300
+shot OUT/system_rumble.png
+eval openTab("games")
+wait 400
+clickitem btn_info_0
+wait 1300
+shot OUT/details.png
+clickitem btn_gba
+wait 1300
+eval GbaSlot.choose(Ui.gamePath, 1)
+wait 1300
+shot OUT/sheet.png
+clickitem btn_gba_done
+wait 400
+quit

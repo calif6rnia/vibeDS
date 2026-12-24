@@ -18,7 +18,7 @@ Every feature script ran on the package (about 95 jobs). Three independent revie
 - The second screen, the Paused label and the toolbar moved on purpose in this round. `touch`, `layouts`, E03, D02, D03, G22, R09 and U03 expected the old places and were corrected.
 - R01 read the button bits the wrong way round. G01 clicked a control that is now a slider; the value is now set by script. G08 looked at a scene on the hidden second screen. U04 looked for the dialog in a second copy of the interface.
 - `touch`, `pip`, D14, D19 and P14 failed at least once under full CPU load and passed when repeated. Short controller presses can be lost while the interface is blocked.
-- R08 still reports a failure at 60 fps because it counts the sound encoder's padding; a reviewer read equal track lengths from the file, so the feature counts as verified.
+- R08 reported a failure at 60 fps because its check counted the sound encoder's padding. The check now reads the track lengths from the file and passes (24 December).
 - G21 still reports a failure for the icon setting, which cannot change the map page it uses.
 
 ## Not done

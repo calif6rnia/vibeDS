@@ -127,6 +127,12 @@ Img fittedBoundaries(const Img& s,const Tensor& T,int scale){
     return o;
 }
 }
+// The outline of a cut-out as a smooth line: the mean of the solid texels nearby, taken along the outline. Fills m with 0..1 and how sure the direction is; dots and corners stay as they were.
+static void smoothOutline(const Img& s,int scale,std::vector<v4>& m){
+    Img a(s.w,s.h); for(size_t i=0;i<a.p.size();i++) a.p[i]=splat(s.p[i][3]>=.5f?1.f:0.f); const Tensor T=makeTensor(a,1.5f); const int W=(s.w-2*P)*scale,H=(s.h-2*P)*scale; m.assign(size_t(W)*H,splat(0));
+    for(int y=0;y<H;y++)for(int x=0;x<W;x++){ const float sx=(x+.5f)/scale-.5f+P,sy=(y+.5f)/scale-.5f+P; const int ix=int(std::floor(sx)),iy=int(std::floor(sy)); const float c=a.cl(ix,iy)[0]; bool flat=true; for(int j=-1;j<=2&&flat;j++)for(int i=-1;i<=2;i++) if(a.cl(ix+i,iy+j)[0]!=c){ flat=false; break; } if(flat) continue;
+        float dx,dy; const float A=T.a(sx,sy,dx,dy),k=std::clamp((A-.45f)/.3f,0.f,1.f); if(k<=0) continue; const float su=.55f+1.5f*A*A,iu=.5f/(su*su); float t=0,w=0; for(int j=-3;j<=4;j++)for(int i=-3;i<=4;i++){ const float px=ix+i-sx,py=iy+j-sy,u=px*dx+py*dy,v=-px*dy+py*dx,g=std::exp(-u*u*iu-v*v*2.f); w+=g; t+=g*a.cl(ix+i,iy+j)[0]; }
+        m[size_t(y)*W+x]=v4{t/w,k*k*(3-2*k),0,0}; } }
 void TexturePipeline::process(const CapTexture& in,uint32_t tp,int filter,int scale,std::vector<uint32_t>& out,int& w,int& h){
     w=in.w;h=in.h; if(w<=0||h<=0||in.rgba.size()<size_t(w)*h){out.clear();w=h=0;return;}
     scale=scale>=4?4:scale>=2?2:1; while(scale>1&&std::max(w,h)*scale>2048)scale/=2; if(filter<=1)scale=1; if(filter==4&&in.translucent)filter=3; // soft alpha has no colour boundaries to fit
@@ -140,8 +146,8 @@ void TexturePipeline::process(const CapTexture& in,uint32_t tp,int filter,int sc
     Img o; if(filter<=1) o=resize(src,1,0,true);
     else { Tensor T=makeTensor(src,filter==4?1.5f:1.1f);
         if(filter==2)o=directionalCubic(src,T,scale,0); else if(filter==3){ Img up=directionalCubic(src,T,scale,4); o=kuwahara(up,T,scale,4,0); } else o=fittedBoundaries(src,T,scale); }
-    w=o.w;h=o.h; Img dl=in.hasAlpha?resize(dil,scale,0,filter<=1):Img(); bool cut=in.hasAlpha&&!in.translucent; float k=filter==4?1.f:scale*.75f; out.resize(size_t(w)*h);
-    for(size_t i=0;i<out.size();i++){ v4 c=o.p[i]; float a=in.hasAlpha?c[3]:1.f; if(in.hasAlpha){ v4 s=a>1e-3f?c/splat(a):dl.p[i]; float t=std::clamp(a*5.f,0.f,1.f); c=s*splat(t)+dl.p[i]*splat(1-t); if(cut&&filter>=2)a=std::clamp((a-.5f)*std::max(1.f,k)+.5f,0.f,1.f); }
+    w=o.w;h=o.h; Img dl=in.hasAlpha?resize(dil,scale,0,filter<=1):Img(); bool cut=in.hasAlpha&&!in.translucent; float k=filter==4?1.f:scale*.75f; out.resize(size_t(w)*h); std::vector<v4> line; if(cut&&filter>=3&&scale>1) smoothOutline(src,scale,line);
+    for(size_t i=0;i<out.size();i++){ v4 c=o.p[i]; float a=in.hasAlpha?c[3]:1.f; if(in.hasAlpha){ v4 s=a>1e-3f?c/splat(a):dl.p[i]; float t=std::clamp(a*5.f,0.f,1.f); c=s*splat(t)+dl.p[i]*splat(1-t); if(cut&&filter>=2)a=std::clamp((a-.5f)*std::max(1.f,k)+.5f,0.f,1.f); if(!line.empty()&&line[i][1]>0){ const float b=std::clamp((line[i][0]-.5f)*scale*.75f+.5f,0.f,1.f); a+=(b-a)*line[i][1]; } }
         v4 q=vmin(vmax(c,splat(0)),splat(1))*splat(255)+splat(.5f); out[i]=uint32_t(q[0])|uint32_t(q[1])<<8|uint32_t(q[2])<<16|uint32_t(std::clamp(a,0.f,1.f)*255+.5f)<<24; }
 }
 // ---------------------------------------------------------------------------------------------------------------- cache
@@ -176,7 +182,7 @@ unsigned TexturePipeline::get(const TexPtr& t0,uint32_t tp,const Settings& s,con
     if(prof&&s.profile_enabled)if(const TextureRule* r=prof->texture(t->hash)){
         if(r->replacement){ t=r->replacement; f=std::min(f,1); } else if(r->exclude)f=0; else { if(r->filter>=0&&f==3)f=std::min(r->filter,4); /* the profile refines the default filter; any other choice of the player wins */ if(r->scale>0)sc=r->scale>=4?4:r->scale>=2?2:1; } }
 #endif
-    if(t->w<=0||t->h<=0||t->rgba.size()<size_t(t->w)*t->h)return 0;
+    if(t->w<=0||t->h<=0||t->rgba.size()<size_t(t->w)*t->h)return 0; if(f>1&&t->tag=="finished") f=1; // a picture that was made large already (TreeGen): the filters would only soften it
     if(f<=1)sc=1; uint32_t wrap=tp>>16&15; Impl::Key k{t->hash,wrap|uint32_t(f)<<8|uint32_t(sc)<<12}; auto it=d->map.find(k);
     if(it!=d->map.end()&&(it->second.ready||!synchronous||d->batch)){ it->second.used=d->frame; return it->second.tex; }
     if(d->batch){ if(f>1){ d->map[k].used=d->frame; std::lock_guard l(d->m); d->q.push_back({k,t,tp,f,sc}); } return 0; }

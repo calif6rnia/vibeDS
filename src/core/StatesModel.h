@@ -11,11 +11,13 @@ class StatesModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
     Q_PROPERTY(bool hasResume READ hasResume NOTIFY changed)
+    Q_PROPERTY(QString resumeThumb READ resumeThumb NOTIFY changed)    // picture URL, empty when there is none
+    Q_PROPERTY(QDateTime resumeTime READ resumeTime NOTIFY changed)
 public:
     enum { SlotRole = Qt::UserRole + 1, NameRole, TimeRole, ThumbRole, PathRole, CompatibleRole };
     explicit StatesModel(SessionController* s, QObject* parent = nullptr);
     int rowCount(const QModelIndex& = {}) const override; QVariant data(const QModelIndex&, int) const override; QHash<int, QByteArray> roleNames() const override;
-    int count() const { return (int)rows_.size(); } bool canUndo() const { return !undo_.isEmpty(); } bool hasResume() const;
+    int count() const { return (int)rows_.size(); } bool canUndo() const { return !undo_.isEmpty(); } bool hasResume() const; QString resumeThumb() const; QDateTime resumeTime() const;
     Q_INVOKABLE void save(const QString& name);
     Q_INVOKABLE void saveSlot(int n);
     Q_INVOKABLE void loadSlot(int n);

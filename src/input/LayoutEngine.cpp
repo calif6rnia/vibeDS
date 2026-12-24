@@ -103,6 +103,16 @@ LayoutResult computeLayout(const Settings& s, const LayoutInput& in) {
         const double top = L.dual ? std::min(mw.y(), ow.y()) : mw.y(), dy = area.y() - top;
         mw.translate(0, dy); if (L.dual) ow.translate(0, dy);
     }
+    // Automatic second screen beside a 2D picture (a menu): the bars left and right are put together, so that nothing is covered. A place chosen by the user stays.
+    bool beside = false; const Settings std_;
+    if (s.disp_pip && s.disp_pip_auto && !L.dual && !main3D && rot == 0 && !L.portrait && !L.padReserved && !s.disp_onscreen_pad && !(L.main.bottom && in.plainSky) && s.disp_pip_x == std_.disp_pip_x && s.disp_pip_y == std_.disp_pip_y) {
+        const double g = std::round(area.width() * 0.01), least = s.disp_integer ? mw.width() : mw.width() * 0.9, want = area.width() * clampd(s.disp_pip_size, 0.08, 0.9);
+        const double w = std::min(want, area.width() - least - 3 * g);
+        if (w >= area.width() * 0.14) {
+            const double m2 = std::min(mw.width(), area.width() - w - 3 * g), h2 = m2 * mw.height() / mw.width(), x0 = area.x() + (area.width() - w - g - m2) / 2;
+            mw = QRectF(x0 + w + g, area.y() + (area.height() - h2) / 2, m2, h2); L.pipRect = snap(QRectF(x0, std::max(mw.y(), area.y() + g), w, w / kDs)); beside = true;
+        }
+    }
     L.main.rect = snap(mw); L.main.visible = true; L.main.z = 0; L.main.opacity = 1;
 
     const double pa = side(rot) ? 1 / kDs : kDs;   // on-window aspect of the second screen
@@ -114,8 +124,8 @@ LayoutResult computeLayout(const Settings& s, const LayoutInput& in) {
         if (w > base.width()) w = base.width();
         if (w / pa > base.height()) w = base.height() * pa;
         const double h = w / pa;
-        L.pipRect = snap(QRectF(base.x() + (base.width() - w) * clampd(s.disp_pip_x, 0, 1), base.y() + (base.height() - h) * clampd(s.disp_pip_y, 0, 1), w, h));
-        L.second.rect = L.pipRect; L.second.visible = s.disp_pip && !L.joined; L.second.z = 1; L.second.opacity = clampd(s.disp_pip_opacity, 0.05, 1);
+        if (!beside) L.pipRect = snap(QRectF(base.x() + (base.width() - w) * clampd(s.disp_pip_x, 0, 1), base.y() + (base.height() - h) * clampd(s.disp_pip_y, 0, 1), w, h));
+        L.second.rect = L.pipRect; L.second.visible = s.disp_pip && !L.joined && !(s.disp_pip_auto && L.main.bottom && in.plainSky); L.second.z = 1; L.second.opacity = clampd(s.disp_pip_opacity, 0.05, 1);
     }
     if (in.secondExpanded) {
         const QRectF base = L.portrait && !L.dual ? area : area;
@@ -168,6 +178,7 @@ DUO_LAYOUT_SET(setWindowHeight, height, double)
 DUO_LAYOUT_SET(setHas3DTop, has3DTop, bool)
 DUO_LAYOUT_SET(setHas3DBottom, has3DBottom, bool)
 DUO_LAYOUT_SET(setSkyAbove, skyAbove, bool)
+DUO_LAYOUT_SET(setPlainSky, plainSky, bool)
 #undef DUO_LAYOUT_SET
 void Layout::setInsets(double l, double t, double r, double b) { in_.insetLeft = l; in_.insetTop = t; in_.insetRight = r; in_.insetBottom = b; update(); }
 static QVariantMap toMap(const TouchHit& t) { return { {"hit", t.hit}, {"touch", t.touch}, {"inside", t.inside}, {"x", t.x}, {"y", t.y} }; }

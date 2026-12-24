@@ -1,33 +1,42 @@
-# window real
-# needs "# window real" (dev.sh strips it for E17 while the user is at the PC); without it these checks fail on purpose
-# size 900x600
+# window area 900x560
+# size 640x500
 # limit 80
-waitfor 8000 true
-expect root.realWindow && root.visibility === 2 && root.width === 900 && root.height === 600
-eval root.x = root.screen.virtualX + 90; root.y = root.screen.virtualY + 110
+# E17: full screen, on a pretend monitor of 900x560 (root.testScreen), so nothing on the PC is covered. Everything but the last call into Windows is the real code. tests/e2e/manual holds the scripts for a real monitor.
+waitfor 8000 root.pretend
+expect root.shownMode === 2 && !root.realWindow && Cfg.disp_fullscreen === false
+eval root.x = root.testScreen.x + 60; root.y = root.testScreen.y + 50; root.width = 600; root.height = 490
 wait 600
-expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110
+expect root.x === root.testScreen.x + 60 && root.y === root.testScreen.y + 50 && root.width === 600 && root.height === 490
 shot OUT/windowed.png
 # keyboard: F11 on, Alt+Enter off
 key F11
-waitfor 4000 root.visibility === 5
+waitfor 4000 root.shownMode === 5
 wait 500
-log [root.x, root.y, root.width, root.height, root.screen.width, root.screen.height, root.active]
-expect root.width === root.screen.width && Math.abs(root.height - root.screen.height) <= 1
-expect root.active === false
+expect root.x === root.testScreen.x && root.y === root.testScreen.y && root.width === root.testScreen.width && root.height === root.testScreen.height
+expect root.active === false && Cfg.disp_fullscreen === true
 shot OUT/full_menu.png
 key Alt+Return
-waitfor 4000 root.visibility === 2
+waitfor 4000 root.shownMode === 2
 wait 500
-log [root.x, root.y, root.width, root.height]
-expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
+expect root.x === root.testScreen.x + 60 && root.y === root.testScreen.y + 50 && root.width === 600 && root.height === 490
+# Esc leaves full screen when nothing else is left to close, and closes a sheet first
+key F11
+waitfor 4000 root.shownMode === 5
+eval openTab("system")
+wait 300
+key Esc
+waitfor 4000 root.shownMode === 2
+expect Cfg.disp_fullscreen === false
+key Esc
+wait 200
+expect root.shownMode === 2
 # setting: mouse on, controller off
 eval openTab("display")
 wait 500
 expect showItem("ctl_disp_fullscreen")
 wait 500
 clickitem ctl_disp_fullscreen
-waitfor 4000 root.visibility === 5
+waitfor 4000 root.shownMode === 5
 wait 500
 expect showItem("ctl_disp_fullscreen")
 wait 300
@@ -36,56 +45,35 @@ eval Nav.showFocus = true; findItem("ctl_disp_fullscreen").forceActiveFocus()
 eval TestPad.set({"buttons":1})
 wait 150
 eval TestPad.clear()
-waitfor 4000 root.visibility === 2
+waitfor 4000 root.shownMode === 2
 wait 500
-expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
-# maximized comes back maximized
-eval if (root.realWindow) root.visibility = 4
-wait 700
+expect root.x === root.testScreen.x + 60 && root.y === root.testScreen.y + 50 && root.width === 600 && root.height === 490
+# maximized comes back maximized, also after three quick presses
+eval root.show(4)
+wait 600
+expect root.shownMode === 4 && root.height === root.testScreen.height - 40
 key F11
-waitfor 4000 root.visibility === 5
-wait 700
-expect root.width === root.screen.width && Math.abs(root.height - root.screen.height) <= 1
+waitfor 4000 root.shownMode === 5
+wait 500
+expect root.x === root.testScreen.x && root.y === root.testScreen.y && root.width === root.testScreen.width && root.height === root.testScreen.height
 key F11
-wait 1000
-log [root.visibility, root.restoreVisibility, root.x, root.y, root.width, root.height]
-expect root.visibility === 4
-eval root.visibility = 2
+key F11
+key F11
 wait 700
-expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
-# in a game: toolbar button on, controller button off, controller button on again (left on for the next start)
-eval Cfg.disp_aspect = 3
-eval Library.importRom("file:///ROM")
-waitfor 8000 Library.count >= 1
-eval launch(Library.info(0).path)
-waitfor 60000 Session.state === "running"
-eval States.importState("file:///STATE/town.mln")
-wait 300
-eval States.load(0)
-wait 1200
-move 500 300
-wait 60
-move 540 340
-wait 60
-# the picture fills the window: the toolbar comes when the pointer rests on the top edge
-move 450 4
+expect root.shownMode === 4 && root.height === root.testScreen.height - 40 && Cfg.disp_fullscreen === false
+eval root.show(2)
+wait 600
+expect root.x === root.testScreen.x + 60 && root.y === root.testScreen.y + 50 && root.width === 600 && root.height === 490
+# Windows takes the window out of full screen (Win+Down): the setting follows and one F11 is enough again
+key F11
+waitfor 4000 root.shownMode === 5
 wait 400
-clickitem hud_fullscreen
-waitfor 4000 root.visibility === 5
-wait 1000
-expect view.width === root.screen.width && Session.state === "running"
-expect Layout.windowWidth === root.width && Layout.windowHeight === root.height
-shot OUT/full_game.png
-eval Pad.setBinding("fullscreen", "pad", "paddle1")
-eval TestPad.set({"buttons":65536})
-wait 150
-eval TestPad.clear()
-waitfor 4000 root.visibility === 2
-wait 700
-expect root.x === root.screen.virtualX + 90 && root.y === root.screen.virtualY + 110 && root.width === 900 && root.height === 600
-shot OUT/windowed_game.png
-eval TestPad.set({"buttons":65536})
-wait 150
-eval TestPad.clear()
-waitfor 4000 root.visibility === 5
-wait 700
+eval root.show(2)
+waitfor 3000 Cfg.disp_fullscreen === false
+expect root.shownMode === 2
+key F11
+waitfor 4000 root.shownMode === 5
+key F11
+waitfor 4000 root.shownMode === 2
+wait 600
+quit

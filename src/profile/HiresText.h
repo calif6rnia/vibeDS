@@ -12,6 +12,7 @@ struct Glyph {
 struct Icon { std::string name; int w=16,h=16; std::vector<uint8_t> idx; TexPtr hires; };
 // Vector-style redraw helpers (also used by the pack builder and the replacement models)
 std::vector<uint32_t> smoothUpscale(const uint32_t* src,int w,int h,int scale,bool wrap=false); // fitted colour regions, straight alpha
+std::vector<uint32_t> vectorUpscale(const uint32_t* src,int w,int h,int scale); // traced outlines, straight alpha (icons)
 std::vector<float> renderGlyph(const uint16_t* rows,int w,int h,int scale,int padPx);            // coverage, (w+2pad)*scale x (h+2pad)*scale
 class HiresText {
 public:
@@ -32,6 +33,6 @@ private:
     std::vector<uint16_t> buckets[64];
     struct IconKey { uint16_t icon; uint8_t pal, x, y; }; std::unordered_map<uint64_t,std::vector<IconKey>> iconKeys;
     mutable std::mutex mx; mutable std::vector<std::pair<uint64_t,std::shared_ptr<const Overlay2D>>> cache;
-    mutable std::unordered_map<uint32_t,TexPtr> iconCache; mutable std::unordered_map<uint64_t,TexPtr> texCache;
+    mutable std::unordered_map<uint32_t,TexPtr> iconCache; mutable std::unordered_map<uint64_t,TexPtr> texCache; mutable std::unordered_map<std::string,TexPtr> shapeCache; TexPtr shapeImage(const uint32_t* rows,int w,int h) const; // letters that are no font glyph: key caps, slash and colon of the clock
 };
 }

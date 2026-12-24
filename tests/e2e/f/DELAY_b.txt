@@ -1,0 +1,34 @@
+# size 2560x1440
+# fullrate
+# limit 60
+# Button press to the first changed picture, this version: smoothing on, lowest delay. Then six presses of 50 ms while the interface thread is blocked: none may be lost and drawing must go on.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+wait 1500
+eval Cfg.gfx_interp = true; Cfg.disp_lowdelay = false
+wait 500
+eval TestPad.delayRun(7)
+waitfor 20000 TestPad.delayResult().done
+log "now, smoothing on " + JSON.stringify(TestPad.delayResult())
+expect TestPad.delayResult().presses >= 5
+eval Cfg.disp_lowdelay = true
+eval TestPad.delayRun(7)
+waitfor 20000 TestPad.delayResult().done
+log "now, lowest delay " + JSON.stringify(TestPad.delayResult())
+expect TestPad.delayResult().presses >= 5
+eval TestPad.clear(); Cfg.disp_lowdelay = false
+eval TestPad.plug()
+waitfor 5000 Pad.connected
+wait 700
+eval gameInfo.t = TestPad.taps(6, 50)
+log "taps while the interface is blocked " + JSON.stringify(gameInfo.t)
+expect gameInfo.t.sent === 6 && gameInfo.t.seen === 6
+expect gameInfo.t.pictures > 60
+quit

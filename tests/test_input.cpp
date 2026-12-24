@@ -85,7 +85,7 @@ static void padTests(const QString& dir) {
     struct { int b; uint32_t k; } mp[] = { {SDL_CONTROLLER_BUTTON_B, K_A}, {SDL_CONTROLLER_BUTTON_A, K_B}, {SDL_CONTROLLER_BUTTON_Y, K_X}, {SDL_CONTROLLER_BUTTON_X, K_Y}, {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, K_L}, {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, K_R},
         {SDL_CONTROLLER_BUTTON_START, K_START}, {SDL_CONTROLLER_BUTTON_BACK, K_SEL}, {SDL_CONTROLLER_BUTTON_DPAD_UP, K_UP}, {SDL_CONTROLLER_BUTTON_DPAD_DOWN, K_DOWN}, {SDL_CONTROLLER_BUTTON_DPAD_LEFT, K_LEFT}, {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, K_RIGHT} };
     for (auto& e : mp) { p = {}; p.buttons = 1u << e.b; put(); m.step(.004); m.current(); CHECK(held(m.current()) == e.k, "button %d -> %x", e.b, held(m.current())); p = {}; put(); m.step(.004); m.current(); CHECK(held(m.current()) == 0, "release"); }
-    p.buttons = 1u << SDL_CONTROLLER_BUTTON_B; put(); m.step(.002); p = {}; put(); m.step(.002); CHECK(held(m.current()) == K_A, "sub-frame tap latched"); CHECK(held(m.current()) == 0, "latched once");
+    p.buttons = 1u << SDL_CONTROLLER_BUTTON_B; put(); m.step(.002); p = {}; put(); m.step(.002); CHECK(held(m.current()) == K_A, "sub-frame tap latched"); CHECK(held(m.current()) == K_A, "a tap lasts two frames"); CHECK(held(m.current()) == 0, "and no longer");
     // left stick as D-pad
     p = {}; p.lx = 1; put(); m.step(.004); m.current(); CHECK(held(m.current()) == K_RIGHT, "ls right");
     p.lx = .7f; p.ly = -.7f; put(); m.step(.004); m.current(); CHECK(held(m.current()) == (K_RIGHT | K_UP), "ls diagonal");
@@ -136,7 +136,7 @@ static void padTests(const QString& dir) {
     QVariantMap r = m.handleKey(Qt::Key_F6, true, Qt::ShiftModifier); CHECK(r["action"] == "quickslot" && r["slot"].toInt() == 2 && r["save"].toBool(), "shift+F6"); r = m.handleKey(Qt::Key_F5, true, 0); CHECK(r["slot"].toInt() == 1 && !r["save"].toBool(), "F5");
     CHECK(m.handleKey(Qt::Key_Period, true, 0)["action"] == "framestep" && m.handleKey(Qt::Key_Escape, true, 0)["action"] == "menu", "period, escape"); CHECK(!m.handleKey(Qt::Key_X, true, Qt::ControlModifier)["consumed"].toBool(), "ctrl+x free");
     m.handleKey(Qt::Key_X, true, 0); m.releaseAll(); CHECK(held(m.current()) == 0, "focus loss");
-    m.press("up", true); CHECK(held(m.current()) == K_UP, "on-screen pad"); m.press("up", false); CHECK(held(m.current()) == 0, "on-screen release");
+    m.press("up", true); CHECK(held(m.current()) == K_UP, "on-screen pad"); m.press("up", false); CHECK(held(m.current()) == K_UP, "a tap lasts two frames"); CHECK(held(m.current()) == 0, "on-screen release");
     // capture, swap, persistence
     SignalLog sw(&m, &InputManager::bindingSwapped);
     m.beginCapture("a", "key"); CHECK(m.capturing(), "capturing"); m.handleKey(Qt::Key_Z, true, 0); CHECK(!m.capturing() && sw.count() == 1 && sw[0][1] == "b", "conflict is swapped");

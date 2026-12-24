@@ -22,7 +22,7 @@ class SceneProcessor {
 public:
     SceneProcessor(); ~SceneProcessor();
     SceneProcessor(const SceneProcessor&)=delete; SceneProcessor& operator=(const SceneProcessor&)=delete;
-    // t in (0,1]: 1 = exactly cur. prev may be null or equal to cur.
+    // t in (0,1.5]: 1 = exactly cur, above 1 the motion from prev to cur goes on (cur's successor is late). prev may be null or equal to cur.
     const RenderScene& build(const PacketPtr& prev, const PacketPtr& cur, float t, const Settings&, const ProfileRuntime* = nullptr);
     void reset();                       // drop tracking and motion history (model caches stay)
     const SceneStats& stats() const;

@@ -1,0 +1,35 @@
+# size 1920x1080
+# limit 80
+# EDGES: b: a summer day and an autumn evening on the title screen
+expect Cfg.gfx_scale === 0
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect TestPad.clock(2026,7,15,13,0)
+wait 12500
+eval Session.setPaused(true)
+wait 1200
+expect Stats.sceneH === 1152
+shot OUT/summer.png
+eval Session.setPaused(false)
+wait 100
+expect TestPad.clock(2026,10,10,17,20)
+wait 12500
+eval Session.setPaused(true)
+wait 1200
+shot OUT/evening.png
+eval Session.setPaused(false)
+eval App.menuOpen = true
+wait 300
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_scale")
+wait 700
+shot OUT/page.png
+eval App.menuOpen = false
+wait 200
+eval Cfg.gfx_scale = 5
+wait 900
+quit

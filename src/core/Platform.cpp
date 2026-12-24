@@ -367,7 +367,7 @@ u64 GetUSCount()
 
 
 void WriteNDSSave(const u8* d, u32 len, u32, u32, void* u) { if (u) ((duo::EmuSession*)u)->onSaveWrite(d, len); }
-void WriteGBASave(const u8*, u32, u32, u32, void*) {}
+void WriteGBASave(const u8* d, u32 len, u32 at, u32 n, void* u) { if (u) ((duo::EmuSession*)u)->onGbaSaveWrite(d, len, at, n); }
 void WriteFirmware(const Firmware&, u32, u32, void*) {}
 void WriteDateTime(int, int, int, int, int, int, void*) {}
 
@@ -396,8 +396,9 @@ void AAC_DeInit(AACDecoder*) {}
 bool AAC_Configure(AACDecoder*, int, int) { return false; }
 bool AAC_DecodeFrame(AACDecoder*, const void*, int, void* o, int n) { memset(o, 0, n); return false; }
 bool Addon_KeyDown(KeyType, void*) { return false; }
-void Addon_RumbleStart(u32 len, void* u) { auto s = (duo::EmuSession*)u; if (s && s->onRumble) s->onRumble((int)len); }
-void Addon_RumbleStop(void* u) { auto s = (duo::EmuSession*)u; if (s && s->onRumble) s->onRumble(0); }
+// The pak kicks once per change of its register, and melonDS stops before every start. The session turns the kicks of a frame into one signal.
+void Addon_RumbleStart(u32, void* u) { if (u) ((duo::EmuSession*)u)->onRumblePak(); }
+void Addon_RumbleStop(void*) {}
 float Addon_MotionQuery(MotionQueryType, void*) { return 0; }
 
 DynamicLibrary* DynamicLibrary_Load(const char* lib)

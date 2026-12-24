@@ -1,0 +1,40 @@
+# size 1280x900
+# limit 60
+# Short controller presses must all reach the game, even while the interface thread is blocked (TestPad.taps blocks it): 50, 25 and 12 ms, through a software controller in SDL.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+eval App.menuOpen = false
+wait 500
+eval TestPad.plug()
+waitfor 5000 Pad.connected
+wait 500
+eval gameInfo.t = TestPad.taps(40, 50)
+log "50 ms " + JSON.stringify(gameInfo.t)
+expect gameInfo.t.sent === 40 && gameInfo.t.seen === 40
+wait 300
+eval gameInfo.t = TestPad.taps(40, 25)
+log "25 ms " + JSON.stringify(gameInfo.t)
+expect gameInfo.t.sent === 40 && gameInfo.t.seen === 40
+wait 300
+eval gameInfo.t = TestPad.taps(40, 12)
+log "12 ms " + JSON.stringify(gameInfo.t)
+expect gameInfo.t.sent === 40 && gameInfo.t.seen >= 39
+eval TestPad.clear(); App.menuOpen = true
+wait 300
+eval root.openTab("graphics")
+wait 700
+wheel 640 500 -9600
+wait 900
+eval Cfg.disp_lowdelay = true
+wait 700
+shot OUT/graphics.png
+wheel 300 600 960
+wait 800
+shot OUT/graphics2.png
+quit

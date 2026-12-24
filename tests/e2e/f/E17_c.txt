@@ -1,13 +1,20 @@
-# window real
+# window area 900x560
 # size 700x500
-# third start: windowed is remembered, with its size and position
-wait 1000
-log [root.visibility, root.x, root.y, root.width, root.height]
-expect Cfg.disp_fullscreen === false && root.visibility === 2
-expect root.x === root.screen.virtualX + 200 && root.y === root.screen.virtualY + 160 && root.width === 800 && root.height === 560
-eval if (root.realWindow) root.visibility = 4
-wait 700
-expect root.visibility === 4
+# E17: full screen is remembered; leaving it gives the old window back. Then closed in full screen over a maximized window.
+waitfor 8000 root.shownMode === 5
+wait 800
+log "at " + [root.x, root.y, root.width, root.height] + " monitor " + root.testScreen
+expect Cfg.disp_fullscreen === true && root.x === root.testScreen.x && root.y === root.testScreen.y && root.width === root.testScreen.width && root.height === root.testScreen.height
+shot OUT/full_restart.png
 key F11
-waitfor 4000 root.visibility === 5
+waitfor 4000 root.shownMode === 2
+wait 800
+expect root.x === root.testScreen.x + 60 && root.y === root.testScreen.y + 50 && root.width === 600 && root.height === 490
+eval root.x = root.testScreen.x + 200; root.y = root.testScreen.y + 60; root.width = 520; root.height = 484
 wait 700
+eval root.show(4)
+wait 700
+key F11
+waitfor 4000 root.shownMode === 5
+wait 800
+quit

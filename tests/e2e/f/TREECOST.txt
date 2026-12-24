@@ -1,0 +1,116 @@
+# size 1920x1080
+# limit 100
+# What the replacement trees cost: triangles and graphics card time in town at 8x resolution, trees off and on in turn while the game runs; TREECOST.check.py compares the medians
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.disp_pip = false; Cfg.gfx_scale = 8
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "town") { States.load(i); break }
+wait 3000
+expect Stats.sceneH === 1536
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST town true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval for (var i = 0; i < States.count; i++) if (String(States.data(States.index(i, 0), 258)) === "t7") { States.load(i); break }
+wait 3000
+expect Stats.sceneH === 1536
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = false
+wait 2600
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 false " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+eval Cfg.gfx_replacements = true
+wait 2600
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+wait 300
+log "COST t7 true " + Stats.triangles + " " + Stats.gpuMs.toFixed(3) + " " + Stats.parts().gpu.draws + " " + Stats.cpuMs.toFixed(3) + " " + Stats.presentFps.toFixed(1)
+expect Session.state === "running"
+quit

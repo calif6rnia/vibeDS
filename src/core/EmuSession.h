@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "GbaCard.h"
 #include "shared/FramePacket.h"
 #include "shared/Settings.h"
 namespace melonDS { class NDS; }
@@ -41,6 +42,13 @@ public:
     bool wideCull() const;
     std::array<int, 6> rtcStart() const;                     // clock applied at the last load()/reset()
 
+    // The card in the GBA slot, inserted at the next load(). required: load() fails when it cannot be inserted; otherwise the slot stays empty and note() says why
+    void setGbaCard(const GbaCard& card, bool required = false);
+    GbaCard gbaCard() const;                                 // what is inserted now
+    std::string note() const;                                // something to tell the user about the last load() or loadState(), or ""
+    static GbaCard cardOf(const std::vector<uint8_t>& state);    // the card a state was made with: kind, checksum and title, no files
+    bool importGbaSave(std::vector<uint8_t> data, std::string* err);   // for the inserted game; written to its save file at once
+
     bool load(const std::string& romPath, const std::string& savePath,
               std::function<void(float, const char*)> progress, std::string* err);
     std::function<bool()> beforeBoot;                        // optional: runs inside load() between ROM read and console creation
@@ -70,6 +78,8 @@ public:
 
     // Called from Platform.cpp
     void onSaveWrite(const uint8_t* data, uint32_t len);
+    void onGbaSaveWrite(const uint8_t* data, uint32_t len, uint32_t offset, uint32_t count);
+    void onRumblePak();
     void onStop();
     bool micSample(int16_t* out, int room);                  // next microphone sample of the running frame; false: not now
     std::function<void(int ms)> onRumble;

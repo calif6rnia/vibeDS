@@ -7,20 +7,24 @@ namespace duo {
 #define DUO_SETTINGS(X) \
  /* graphics */ \
  X(bool,  gfx_remaster, true)      /* false = Standard mode: pixel-accurate original picture */ \
- X(int,   gfx_scale, 4)            /* internal 3D resolution multiplier 1..8 */ \
+ X(int,   gfx_scale, 0)            /* internal 3D resolution multiplier 1..8; 0 = automatic: the smallest one that reaches the height of the picture, lower when the graphics card cannot keep up */ \
  X(int,   gfx_msaa, 4)             /* 0,2,4,8 */ \
- X(bool,  gfx_interp, true)        /* 30->60 interpolation */ \
+ X(bool,  gfx_interp, true)        /* motion follows the refresh rate of the monitor (game scenes come 20 or 30 times a second) */ \
  X(bool,  gfx_temporal, true)      /* temporal stabilisation using motion vectors */ \
  X(int,   gfx_ao, 2)               /* 0 off 1 SSAO 2 MXAO */ \
- X(double,gfx_ao_distance, 1.2) \
- X(double,gfx_ao_strength, 0.42) \
+ X(double,gfx_ao_distance, 1.8) \
+ X(double,gfx_ao_strength, 0.6) \
  X(bool,  gfx_vertex_ao, false)    /* distance-based AO replaces baked vertex shading */ \
  X(bool,  gfx_shadows, true) \
- X(double,gfx_shadow_strength, 0.28) \
- X(double,gfx_sun_azimuth, 40.0) \
- X(double,gfx_sun_elevation, 48.0) \
+ X(double,gfx_shadow_strength, 0.85) \
+ X(bool,  gfx_shading, true)      /* directional light per pixel from smoothed normals */ \
+ X(double,gfx_shading_strength, 0.9) \
+ X(double,gfx_sun_azimuth, 35.0) \
+ X(double,gfx_sun_elevation, 25.0) \
+ X(bool,  gfx_sun_auto, true)      /* the light follows the time of day (sky colour of the game): higher and softer by day; off = always as set */ \
+ X(int,   gfx_rt, 0)               /* ray tracing in compute shaders: 0 off 1 sun shadows 2 + occlusion and one bounce of light 3 + reflections */ \
  X(bool,  gfx_rim, true) \
- X(double,gfx_rim_strength, 0.35) \
+ X(double,gfx_rim_strength, 0.5) \
  X(int,   gfx_subdiv, 2)           /* 0 off, 1 = 4x, 2 = 16x triangles */ \
  X(bool,  gfx_smooth, true)        /* move new points to a smooth surface */ \
  X(double,gfx_smooth_amount, 0.75) \
@@ -46,6 +50,7 @@ namespace duo {
  X(int,   disp_rotation, 0)        /* 0,90,180,270 */ \
  X(int,   disp_aspect, 1)          /* 0 4:3, 1 16:9, 2 21:9, 3 fill window; widened 3D only where the screen has live 3D */ \
  X(bool,  disp_pip, true)          /* show the other screen as picture-in-picture in single layout */ \
+ X(bool,  disp_pip_auto, false)    /* profile: hide it while it shows the plain sky, and give it its own place beside a 2D picture. Only as long as the user has not chosen disp_pip */ \
  X(double,disp_pip_x, 0.015) X(double,disp_pip_y, 0.02) X(double,disp_pip_size, 0.24) X(double,disp_pip_opacity, 0.95) /* x,y: 0..1 placement of the free space */ \
  X(double,disp_split, 0.5)         /* dual: share of the first screen */ \
  X(bool,  disp_integer, false) \
@@ -54,6 +59,7 @@ namespace duo {
  X(bool,  disp_onscreen_pad, false) \
  X(bool,  disp_fullscreen, false) \
  X(bool,  disp_show_fps, false) \
+ X(bool,  disp_lowdelay, false)    /* newest game frame at once: no smoothing between game frames */ \
  /* sound */ \
  X(int,   snd_volume, 80) X(bool, snd_mute, false) X(int, snd_interp, 2) X(int, snd_latency, 64) \
  X(int,   snd_mic, 0) X(QString,snd_mic_file, "") X(double,snd_mic_gain, 1.0) /* DS microphone: 0 off 1 sound file 2 PC microphone; the blow key always works */ \

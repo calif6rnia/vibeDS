@@ -7,7 +7,7 @@ PageSplit {
     readonly property string off: std ? " " : ""       // the banner explains it once for the whole page
     readonly property string noAo: off || (Cfg.gfx_ao === 0 ? "Turn on ambient occlusion first" : "")
     readonly property string noSun: off || (!Cfg.gfx_shadows ? "Turn on sun shadows first" : "")
-    readonly property string noLight: off || (!Cfg.gfx_shadows && !Cfg.gfx_rim ? "Turn on sun shadows or rim light first" : "")
+    readonly property string noLight: off || (!Cfg.gfx_shadows && !Cfg.gfx_shading && !Cfg.gfx_rim ? "Turn on sun shadows, sun shading or rim light first" : "")
     readonly property string noSub: off || (Cfg.gfx_subdiv === 0 ? "Turn on added detail first" : "")
     property bool comparing: false
     Binding { target: Ui.gameView; property: "compareStandard"; value: page.comparing; when: Ui.gameView !== null; restoreMode: Binding.RestoreNone }
@@ -47,8 +47,14 @@ PageSplit {
         SwitchRow { key: "gfx_vertex_ao"; title: "Replace baked shading"; desc: "Uses measured occlusion instead of the shading stored in models"; reason: page.off }
         SwitchRow { objectName: "set_shadows"; key: "gfx_shadows"; title: "Sun shadows"; desc: "Shadows cast by the sun"; reason: page.off }
         SliderRow { key: "gfx_shadow_strength"; title: "Shadow strength"; from: 0; to: 1; step: 0.05; reason: page.noSun }
+        SwitchRow { objectName: "set_shading"; key: "gfx_shading"; title: "Sun shading"; desc: "Bright sides towards the sun, dark sides away from it"; reason: page.off }
+        SliderRow { key: "gfx_shading_strength"; title: "Shading strength"; from: 0; to: 1; step: 0.05; reason: page.off || (!Cfg.gfx_shading ? "Turn on sun shading first" : "") }
         SliderRow { key: "gfx_sun_azimuth"; title: "Sun direction"; from: 0; to: 360; step: 5; decimals: 0; suffix: "\u00b0"; reason: page.noLight }
         SliderRow { key: "gfx_sun_elevation"; title: "Sun height"; from: 10; to: 85; step: 1; decimals: 0; suffix: "\u00b0"; reason: page.noLight }
+        SwitchRow { objectName: "set_sun_auto"; key: "gfx_sun_auto"; title: "Follow time of day"; desc: "Higher, softer sun by day, low and strong light at night"; reason: page.noLight }
+        SegmentRow { objectName: "set_rt"; key: "gfx_rt"; title: "Ray tracing"; reason: page.off
+            desc: ["Experimental. Traced on the graphics card's shader cores", "Experimental. Sun shadows traced on the graphics card's shader cores", "Experimental. Shadows, occlusion and one bounce of coloured light, traced on the graphics card's shader cores", "Experimental. Also reflections on water and room floors, traced on the graphics card's shader cores"][Cfg.gfx_rt || 0]
+            options: [{ v: 0, t: "Off" }, { v: 1, t: "Shadows" }, { v: 2, t: "Shadows + light" }, { v: 3, t: "Full" }] }
         SwitchRow { objectName: "set_rim"; key: "gfx_rim"; title: "Rim light"; desc: "Light along the edges of objects"; reason: page.off }
         SliderRow { key: "gfx_rim_strength"; title: "Rim strength"; from: 0; to: 1; step: 0.05; reason: page.off || (!Cfg.gfx_rim ? "Turn on rim light first" : "") }
     }
@@ -66,12 +72,18 @@ PageSplit {
         SegmentRow { key: "gfx_texfilter"; title: "Texture filter"; desc: "How texture pixels become smooth art"; reason: page.off
             options: [{ v: 0, t: "Off" }, { v: 1, t: "Soft" }, { v: 2, t: "Cubic" }, { v: 3, t: "Painted" }, { v: 4, t: "Fitted" }] }
         SegmentRow { key: "gfx_texscale"; title: "Texture upscaling"; desc: "Redraws game textures at 2 or 4 times their size"; options: [{ v: 1, t: "1\u00d7" }, { v: 2, t: "2\u00d7" }, { v: 4, t: "4\u00d7" }]; reason: page.off || (Cfg.gfx_texfilter < 2 ? "Choose the Cubic, Painted or Fitted filter first" : "") }
-        SliderRow { key: "gfx_scale"; title: "3D resolution"; desc: "Multiple of the original 256 \u00d7 192"; from: 1; to: 8; step: 1; decimals: 0; suffix: "\u00d7"; reason: page.off }
+        SliderRow { key: "gfx_scale"; title: "3D resolution"; from: 0; to: 8; step: 1; decimals: 0; format: function (v) { return v < 1 ? "Auto" : Math.round(v) + "\u00d7" }; reason: page.off
+            // size of the big picture (the menu itself only draws a small preview)
+            readonly property int lines: !Ui.inGame || typeof Stats === "undefined" || !Stats || !Stats.fullH || !Cfg.gfx_remaster ? 0 : Cfg.gfx_scale > 0 ? 192 * Cfg.gfx_scale : Stats.fullAuto ? Stats.fullH
+                : 192 * Math.min(8, Math.ceil(Layout.mainRect.height * Screen.devicePixelRatio / 192 - 0.02))
+            readonly property string now: lines > 0 ? ". Now " + 2 * Math.round(lines * Stats.fullW / Stats.fullH / 2) + " \u00d7 " + lines : ""
+            desc: (Cfg.gfx_scale < 1 ? "Fits the picture and your graphics card" : "Multiple of the original 256 \u00d7 192") + now }
         SegmentRow { key: "gfx_msaa"; title: "Edge smoothing"; options: [{ v: 0, t: "Off" }, { v: 2, t: "2\u00d7" }, { v: 4, t: "4\u00d7" }, { v: 8, t: "8\u00d7" }]; reason: page.off }
     }
     Card {
         title: "Motion"
-        SwitchRow { objectName: "set_interp"; key: "gfx_interp"; title: "Frame interpolation"; desc: "Turns 30 fps games into 60 fps by moving every object halfway"; reason: page.off }
+        SwitchRow { objectName: "set_interp"; key: "gfx_interp"; title: "Frame interpolation"; desc: "Motion follows the refresh rate of your monitor: every picture shows a new, evenly spaced position"; reason: page.off || (Cfg.disp_lowdelay ? "Turn off lowest delay first" : "") }
+        SwitchRow { objectName: "set_lowdelay"; key: "disp_lowdelay"; title: "Lowest delay"; desc: "Shows every game frame the moment it is ready, without interpolation. Buttons react sooner, motion is less smooth." }
         SwitchRow { key: "gfx_temporal"; title: "Temporal stability"; desc: "Follows motion to calm shimmer and noise"; reason: page.off }
     }
     Card {
@@ -88,7 +100,7 @@ PageSplit {
     Card {
         title: "2D and text"
         SegmentRow { key: "gfx_uifilter"; title: "2D layers"; desc: "Menus, sprites and backgrounds"; options: [{ v: 0, t: "Pixels" }, { v: 1, t: "Soft" }, { v: 2, t: "Clean edges" }]; reason: page.off }
-        SwitchRow { key: "gfx_hires_font"; title: "High-resolution text"; desc: "Redraws the game font when the profile knows it"; reason: page.off }
+        SwitchRow { key: "gfx_hires_font"; title: "Flex font"; desc: "Redraws each letter from its pixels, same style and spacing"; reason: page.off }
         SwitchRow { key: "gfx_hires_icons"; title: "High-resolution icons"; desc: "Uses upscaled item icons from the profile"; reason: page.off }
     }
     Card {

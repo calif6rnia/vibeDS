@@ -20,8 +20,8 @@ FocusScope {
     scale: area.pressed ? 0.9 : 1
     Behavior on scale { enabled: !Theme.reduce; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.001 } }
     Rectangle { anchors.fill: parent; radius: height / 2
-        color: root.checked ? Theme.accentSoft : area.containsMouse ? Theme.fillHover : root.plain ? "transparent" : Theme.fill
-        Behavior on color { ColorAnimation { duration: 120 * Theme.motion } } }
+        color: area.pressed ? Theme.fillPressed : root.checked ? Theme.accentSoft : area.containsMouse ? Theme.fillHover : root.plain ? "transparent" : Theme.fill
+        Behavior on color { ColorAnimation { duration: (area.pressed ? 40 : 120) * Theme.motion } } }
     Icon { anchors.centerIn: parent; name: root.icon; size: Math.round(root.size * 0.54); color: root.color; filled: root.filled }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onClicked: { Nav.showFocus = false; root.forceActiveFocus(Qt.MouseFocusReason); root.clicked() } }

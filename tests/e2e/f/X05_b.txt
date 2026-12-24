@@ -1,0 +1,76 @@
+# limit 75
+# second start of the app, same data folder: the choice, the GBA game and its save are back
+eval probe = { n: [], r: function () { var v = TestPad.ram("DUOSLOTRESUL", 14); return v.length === 14 ? v.map(function (x) { return x >>> 0 }) : [] }, up: function (k) { var v = probe.r(); return Session.state === "running" && v.length === 14 && v[1] === k && v[0] > 3 }, c: function () { return GbaSlot.card(Ui.gamePath) } }
+eval Session.notice.connect(function (t) { probe.n.push(t) }); States.notice.connect(function (t) { probe.n.push(t) })
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 20000 probe.up(1)
+log JSON.stringify(probe.r())
+eval Cfg.disp_layout = 1
+expect probe.r()[4] === 2732472518 && probe.r()[5] === 3 && probe.r()[7] === 0
+# import: wrong files are refused, a good one is there at once and after a restart; one with the clock data of another emulator fits too
+expect GbaSlot.importSave(Ui.gamePath, "file:///FIXDIR/x05/wrong.sav") === false && GbaSlot.error.indexOf("1000 bytes") > 0
+expect GbaSlot.importSave(Ui.gamePath, "file:///FIXDIR/x05/flash.sav") === false && GbaSlot.error.indexOf("64 KB") > 0
+expect probe.r()[6] === 3
+expect GbaSlot.importSave(Ui.gamePath, "file:///FIXDIR/x05/import41.sav") === true
+waitfor 2000 probe.r()[6] === 41
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+expect GbaSlot.importSave(Library.info(0).path, "file:///FIXDIR/x05/import7_mgba.sav") === true
+eval launch(Library.info(0).path)
+waitfor 20000 probe.up(1)
+expect probe.r()[5] === 7 && probe.r()[7] === 0
+# a game inside a .zip; its save starts empty
+expect GbaSlot.addGame(Ui.gamePath, "file:///FIXDIR/x05/two.zip") === true
+expect probe.c().title === "SLOTTESTTWO" && probe.c().file.indexOf("/roms/gba/") > 0
+eval launch(Ui.gamePath)
+waitfor 20000 probe.up(1)
+expect probe.r()[4] === 3560994122 && probe.r()[5] === 0
+# a save beside the file is copied; the original is never written (compared by the check)
+expect GbaSlot.addGame(Ui.gamePath, "file:///FIXDIR/x05/beside/three.gba") === true
+eval launch(Ui.gamePath)
+waitfor 20000 probe.up(1)
+expect probe.r()[4] === 3386804646 && probe.r()[5] === 99 && probe.r()[7] === 0
+eval Pad.press("a", true)
+wait 120
+eval Pad.press("a", false)
+waitfor 2000 probe.r()[6] === 100 && probe.r()[7] === 0
+# same title and header, other contents: a state of the first is refused, because a replay would differ
+expect GbaSlot.addGame(Ui.gamePath, "file:///FIXDIR/x05/one_changed.gba") === true
+eval launch(Ui.gamePath)
+waitfor 20000 probe.up(1)
+expect probe.r()[4] === 3476645728 && probe.r()[5] === 0
+eval probe.n = []
+eval for (var i = 0; i < States.rowCount(); ++i) if (States.data(States.index(i, 0), 0) === "game two") States.load(i)
+wait 300
+log JSON.stringify(probe.n)
+expect probe.n.length === 1 && probe.n[0].indexOf("in another version is in it now") > 0
+# the file changes after it was chosen: the DS game starts with an empty slot and says so
+copy FIXDIR/x05/one.gba OUT/data/swap.gba
+expect GbaSlot.addGame(Ui.gamePath, "file:///OUT/data/swap.gba") === true
+copy FIXDIR/x05/one_changed.gba OUT/data/swap.gba
+eval probe.n = []
+eval launch(Ui.gamePath)
+waitfor 20000 probe.up(0)
+wait 300
+log JSON.stringify(probe.n)
+expect probe.n.join(" ").indexOf("The GBA slot is empty. The GBA game file has changed") >= 0
+shot OUT/changed.png
+# a clip that needs this file says so instead of replaying something else
+eval Replay.open(0)
+waitfor 8000 Replay.error !== ""
+log Replay.error
+expect Replay.error.indexOf("The GBA game file has changed") > 0
+eval Replay.close()
+wait 300
+# a state made with an empty slot loads with a card in it, and the message tells
+eval States.save("empty")
+expect GbaSlot.addGame(Ui.gamePath, "file:///FIXDIR/x05/one.gba") === true
+eval launch(Ui.gamePath)
+waitfor 20000 probe.up(1)
+eval probe.n = []
+eval States.load(0)
+waitfor 3000 probe.r()[1] === 0
+log JSON.stringify(probe.n)
+expect probe.n.length === 1 && probe.n[0].indexOf("made with an empty GBA slot") > 0
+quit

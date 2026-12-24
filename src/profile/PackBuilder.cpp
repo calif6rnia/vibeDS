@@ -100,7 +100,7 @@ PackPtr buildPack(const Rom& rom,const QJsonObject& prof,const PackProgress& pg,
     for(auto v:P["iconTextures"].toArray()){ auto o=v.toObject(); Bytes b=rom.read(S(o["file"])); if(b.empty()) continue; TexSet ts=parseTex(b); const QJsonObject mp=o["map"].toObject(); /* const: the threads below only read it */
         parallel(tx->icons.size(),[&](size_t i){ auto&ic=tx->icons[i]; if(ic.hires) return; const std::string want=S(mp[QString::fromStdString(ic.name)]); if(want.empty()) return;
             const RawTex* rt=nullptr; const RawPal* rp=nullptr; for(auto&t:ts.tex) if(t.name==want) rt=&t; for(auto&q:ts.pal) if(q.name==want+"_pl") rp=&q; Texture x; if(!rt||!rp||!decode(*rt,rp,x)||x.w<=ic.w) return;
-            const int k=std::max(2,8*ic.w/x.w); auto t=std::make_shared<CapTexture>(); t->rgba=smoothUpscale(x.rgba.data(),x.w,x.h,k); t->w=x.w*k; t->h=x.h*k; t->hasAlpha=t->translucent=true; t->hash=texHash(t->w,t->h,t->rgba.data()); t->tag="icon:"+ic.name; ic.hires=t; }); }
+            const int k=std::max(2,8*ic.w/x.w); auto t=std::make_shared<CapTexture>(); t->rgba=vectorUpscale(x.rgba.data(),x.w,x.h,k); t->w=x.w*k; t->h=x.h*k; t->hasAlpha=t->translucent=true; t->hash=texHash(t->w,t->h,t->rgba.data()); t->tag="icon:"+ic.name; ic.hires=t; }); }
     tx->finish(); d->text=tx; stage("sprites"); if(err&&!warn.empty()) *err=warn; d->buildSeconds=now()-t0; step(.96f,"Saving the profile"); return d;
 }
 // ---- cache file ---------------------------------------------------------------------------------------------------

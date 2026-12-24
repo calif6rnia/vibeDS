@@ -10,7 +10,7 @@ for g in ('w1','w2','town'):
     if f<.01: print(f'{g}: no trees in view ({f:.3f} changed)'); bad+=g=='town'; continue
     L=lambda x:(x@[.3,.59,.11])[m]; la,lb=L(a).mean(),L(b).mean(); r=la/lb
     # snow under the night light is the bright, strongly blue tone of the same picture
-    t=np.percentile(b@[.3,.59,.11],90)*.85; sa,sb=(L(a)>t).mean(),(L(b)>t).mean(); s=sa/max(sb,1e-3); ok=.80<r<1.25 and (g=='town' or s>.70)
+    t=np.percentile(b@[.3,.59,.11],90)*.85; sa,sb=(L(a)>t).mean(),(L(b)>t).mean(); s=sa/max(sb,1e-3); ok=.50<r<.90 if g=='town' else .80<r<1.25 and s>.70   # 'town' is a night scene: there the crowns follow the trailer, which is darker than the original artwork (measured in P16n), so it has its own range
     print(f'{g}: changed {f:.3f}  brightness {la:.0f} / original {lb:.0f} = {r:.2f}  bright cover {sa:.2f} / {sb:.2f} = {s:.2f}  {"ok" if ok else "BAD"}'); bad+=not ok; seen+=g!='town'
 if not seen: print('no winter trees seen on the title screen'); bad+=1
 # Cherry blossom (6 April) and midsummer trees by day: new shape, same brightness and same leaf colour as the original artwork.

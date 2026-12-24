@@ -1,0 +1,32 @@
+# size 1920x1080
+# limit 85
+# Crowns by day, in the evening and on a winter night
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_remaster && Cfg.gfx_shadows
+expect TestPad.clock(2026,7,15,13,0)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/summer.png
+eval Session.setPaused(false)
+wait 100
+expect TestPad.clock(2026,10,10,17,20)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/evening.png
+eval Session.setPaused(false)
+wait 100
+expect TestPad.clock(2026,12,24,20,0)
+wait 12500
+eval Session.setPaused(true)
+wait 900
+shot OUT/winter.png
+eval Session.setPaused(false)
+wait 100
+expect Session.state === "running"
+quit

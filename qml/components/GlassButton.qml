@@ -24,10 +24,11 @@ FocusScope {
     SequentialAnimation { id: bump; PropertyAction { target: root; property: "scale"; value: Theme.reduce ? 1 : 0.95 } PauseAnimation { duration: 60 } PropertyAction { target: root; property: "scale"; value: 1 } }
     Rectangle {
         anchors.fill: parent; radius: height / 2
-        color: !root.enabled ? (root.kind === "quiet" ? "transparent" : Theme.fill) : root.kind === "primary" ? (area.containsMouse ? Theme.accentHover : Theme.accent)
+        color: !root.enabled ? (root.kind === "quiet" ? "transparent" : Theme.fill) : root.kind === "primary" ? (area.pressed ? Theme.accentPressed : area.containsMouse ? Theme.accentHover : Theme.accent)
+             : area.pressed ? Theme.fillPressed
              : root.kind === "quiet" ? (area.containsMouse ? Theme.fillHover : "transparent")
              : (area.containsMouse ? Theme.fillHover : Theme.fill)
-        Behavior on color { ColorAnimation { duration: 120 * Theme.motion } }
+        Behavior on color { ColorAnimation { duration: (area.pressed ? 40 : 120) * Theme.motion } }
         Rectangle {                       // light catching the top edge
             anchors.fill: parent; anchors.margins: 0.5; radius: height / 2; color: "transparent"
             visible: root.kind !== "quiet"

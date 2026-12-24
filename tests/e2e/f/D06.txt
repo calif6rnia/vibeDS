@@ -12,7 +12,8 @@ wait 1000
 eval App.menuOpen = false
 eval TestPad.set({})
 wait 200
-eval Cfg.disp_layout = 0; Cfg.disp_pip = true; Cfg.disp_pip_opacity = 1
+# "Always": the automatic second screen of the game profile hides under a plain sky
+eval Cfg.disp_layout = 0; CfgStore.choose("disp_pip", true); Cfg.disp_pip_opacity = 1
 wait 600
 expect Pad.connected === true && Layout.secondExpanded === false && Layout.secondRect.width < 320
 shot OUT/a_inset.png

@@ -34,24 +34,24 @@ void Tessellator::run(const std::function<const In&(uint32_t)>& get,size_t vc,in
         // the same triangle drawn twice (second texture pass, back side) shares the first one's shape
         int s[3]={W.w[0],W.w[1],W.w[2]};std::sort(s,s+3); size_t h=mix(mix(s[0],s[1]),s[2])&(es-1); for(;triHash[h]>=0;h=(h+1)&(es-1)){auto&O=tw[triHash[h]];int m=0;for(int k=0;k<3;k++)for(int j=0;j<3;j++)m+=O.w[k]==W.w[j];if(m==3){W.alias=triHash[h];W.aliasSign=dot(O.fn,W.fn)<0?-1.f:1.f;break;}} if(W.alias<0)triHash[h]=i;
         for(int k=0;k<3;k++){ int x=W.w[k],y=W.w[(k+1)%3];bool fw=x<y;if(!fw)std::swap(x,y); size_t q=mix(x,y)&(es-1); while(edgeHash[q]>=0&&(edges[edgeHash[q]].a!=x||edges[edgeHash[q]].b!=y))q=(q+1)&(es-1);
-            if(edgeHash[q]<0){edgeHash[q]=edges.size();edges.push_back({x,y,0,-1,-1,0,0,false,false,false,false,false,1e9f});} int e=W.e[k]=edgeHash[q]; auto&E=edges[e]; E.amount=std::min(E.amount,T.noDisp?0.f:T.amount); E.noDisp|=T.noDisp!=0;
+            if(edgeHash[q]<0){edgeHash[q]=edges.size();edges.push_back({x,y,0,-1,-1,0,0,false,false,false,false,false,1e9f});} int e=W.e[k]=edgeHash[q]; auto&E=edges[e]; E.amount=std::min(E.amount,T.noDisp?0.f:T.amount); E.noDisp|=T.noDisp!=0; E.open=std::min(E.open,T.open);
             if(W.alias>=0)continue; if(E.n==0){E.t0=i;E.c0=k;E.dirSame=fw;}else if(E.n==1){E.t1=i;E.c1=k;E.dirSame=E.dirSame==fw;} E.n++; } }
     }
     if(reuse)place();
     // smooth edges join the corner normals on both sides
     constexpr float creaseCos=0.42f; if(!reuse){uf.resize(nt*3); for(size_t i=0;i<uf.size();i++)uf[i]=i;} auto root=[&](int i){while(uf[i]!=i)i=uf[i]=uf[uf[i]];return i;};
     size_t nw=weldPos.size(); hardCnt.assign(nw,0);tanA.assign(nw,{});tanB.assign(nw,{});
-    if(!reuse){ for(auto&E:edges)E.smooth=E.n==2&&!E.dirSame&&dot(tw[E.t0].fn,tw[E.t1].fn)>creaseCos; place(); }
+    if(!reuse){ for(auto&E:edges)E.smooth=E.n==2&&!E.dirSame&&dot(tw[E.t0].fn,tw[E.t1].fn)>(E.open>1?0.1f:creaseCos); /* characters have no hard edges up to 84 degrees: shoes, hands */ place(); }
     for(auto&E:edges){ if(reuse&&E.smooth)continue; if(!reuse&&E.smooth&&E.n==2){ int a0=E.t0*3+E.c0,b0=E.t0*3+(E.c0+1)%3,b1=E.t1*3+E.c1,a1=E.t1*3+(E.c1+1)%3; uf[root(a0)]=root(a1);uf[root(b0)]=root(b1);}
-        else { E.crease=E.n==2&&!E.dirSame; V3 d=norm(weldPos[E.b]-weldPos[E.a]); for(int k=0;k<2;k++){int w=k?E.b:E.a;V3 o=k?d*-1:d;auto&n=hardCnt[w];if(n==0)tanA[w]=o;else if(n==1)tanB[w]=o;if(n<9)n++;} } }
+        else { E.crease=(E.n==2&&!E.dirSame)||(E.n==1&&E.open); V3 d=norm(weldPos[E.b]-weldPos[E.a]); for(int k=0;k<2;k++){int w=k?E.b:E.a;V3 o=k?d*-1:d;auto&n=hardCnt[w];if(n==0)tanA[w]=o;else if(n==1)tanB[w]=o;if(n<9)n++;} } }
     acc.assign(nt*3,{});
     for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1||W.degen||W.alias>=0)continue;V3 s[3];for(int k=0;k<3;k++)s[k]=norm(weldPos[W.w[(k+1)%3]]-weldPos[W.w[k]]); for(int k=0;k<3;k++)acc[root(i*3+k)]+=W.fn*std::acos(std::clamp(-dot(s[k],s[(k+2)%3]),-1.f,1.f));}
     int n=1<<level; size_t subs=0;
     for(int pass=0;pass<2;pass++)for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1||W.degen||(W.alias>=0)!=(pass==1))continue; if(pass==0)for(int k=0;k<3;k++){V3 q=norm(acc[root(i*3+k)]);if(dot(q,q)>0.5f)W.n[k]=q;}
         else{auto&O=tw[W.alias];for(int k=0;k<3;k++)for(int j=0;j<3;j++)if(O.w[j]==W.w[k])W.n[k]=O.n[j]*W.aliasSign;} }
-    auto creaseTan=[&](int w,V3 d,V3& t){if(hardCnt[w]!=2)return false;V3 x=tanA[w]-tanB[w];if(dot(tanA[w],tanB[w])>-0.5f)return false;t=norm(x);if(dot(t,d)<0)t=t*-1;return true;};
+    auto creaseTan=[&](int w,V3 d,V3& t,float straight){if(hardCnt[w]!=2)return false;V3 x=tanA[w]-tanB[w];if(dot(tanA[w],tanB[w])>straight)return false;t=norm(x);if(dot(t,d)<0)t=t*-1;return true;};
     if(level>0)for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1)continue;if(!smooth){W.sub=true;}else if(!W.degen)for(int k=0;k<3;k++){auto&E=edges[W.e[k]];if(E.amount<=0||E.noDisp)continue;
-            for(int s=0;s<2;s++){int ca=(k+s)%3,cb=(k+1-s)%3;V3 d=weldPos[W.w[cb]]-weldPos[W.w[ca]];V3 o{};float L=len(d); if(E.smooth)o=W.n[ca]*(-dot(d,W.n[ca])/3);else if(E.crease){V3 t;if(creaseTan(W.w[ca],d,t))o=(t*dot(d,t)-d)*(1/3.f);} o=o*E.amount;float l=len(o);if(l>0.2f*L)o=o*(0.2f*L/l);if(l>0.004f*L)W.sub=true;W.off[k][s]=o;}}
+            for(int s=0;s<2;s++){int ca=(k+s)%3,cb=(k+1-s)%3;V3 d=weldPos[W.w[cb]]-weldPos[W.w[ca]];V3 o{};float L=len(d); if(E.smooth)o=W.n[ca]*(-dot(d,W.n[ca])/3);else if(E.crease){V3 t;if(creaseTan(W.w[ca],d,t,E.open>1?-0.1f:-0.7f))o=(t*dot(d,t)-d)*(1/3.f);} o=o*E.amount;float l=len(o);if(l>0.2f*L)o=o*(0.2f*L/l);if(l>0.004f*L)W.sub=true;W.off[k][s]=o;}}
         if(W.sub){subs++;if(!W.degen)for(int e:W.e)edges[e].split=true;}}
     if(subs*n*n>220000&&n==4)n=2;
     firstVert.resize(nt+1); size_t nv=0,ni=0;
