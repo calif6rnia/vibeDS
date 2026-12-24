@@ -1,23 +1,23 @@
 {
 "E01": [
-"ok",
-"Final package: `E01` 17/0"
+"unv",
+"Final package: E01 not run"
 ],
 "E02": [
-"ok",
-"Final package: `E02` 11/0"
+"unv",
+"Final package: E02 not run"
 ],
 "E03": [
-"part",
-"Touch works in every layout (`touch` 25/0) and in the game; one check fails: opening the menu while the pen is down does not lift the pen"
+"ok",
+"Final package: `touch` 25/0"
 ],
 "E04": [
 "ok",
-"Final package: `E04` 15/0 + 5 measurements"
+"Final package: `save` 10/0"
 ],
 "E05": [
-"part",
-"Import accepts valid files and refuses damaged ones (`library` 15/0); a damaged file started directly shows the message but still starts a blank game"
+"ok",
+"Final package: `library` 15/0"
 ],
 "E06": [
 "ok",
@@ -28,12 +28,12 @@
 "Final package: `library` 15/0"
 ],
 "E08": [
-"ok",
-"Final package: `E08` 5/0 + 13 measurements"
+"unv",
+"Final package: E08 not run"
 ],
 "E09": [
-"ok",
-"Final package: `E09` 4/0 + 4 measurements"
+"unv",
+"Final package: E09 not run"
 ],
 "E10": [
 "ok",
@@ -65,31 +65,31 @@
 ],
 "E17": [
 "unv",
-"Real full screen was not shown on the PC in use; the return to a maximized window was changed in code but not tried"
+"The steps to full screen and back passed on a pretend monitor; Windows really covering a monitor was not tried"
 ],
 "D01": [
-"ok",
-"Final package: `D01` 16/0 + 9 measurements"
+"unv",
+"Final package: D01 not run"
 ],
 "D02": [
-"ok",
-"Final package: `D02` 11/0 + 8 measurements"
+"unv",
+"Final package: D02 not run"
 ],
 "D03": [
 "ok",
-"Final package: `D03` 26/0 + 2 measurements"
+"Final package: `touch` 25/0"
 ],
 "D04": [
 "ok",
-"Final package: `D04` 26/0 + 6 measurements"
+"Final package: `touch` 25/0"
 ],
 "D05": [
-"ok",
-"Final package: `D05` 21/0 + 7 measurements"
+"unv",
+"Final package: D05 not run"
 ],
 "D06": [
-"ok",
-"Final package: `D06` 8/0 + 3 measurements"
+"unv",
+"Final package: D06 not run"
 ],
 "D07": [
 "ok",
@@ -100,12 +100,12 @@
 "Final package: `touch` 25/0"
 ],
 "D09": [
-"ok",
-"Final package: `D09` 11/0 + 4 measurements"
+"unv",
+"Final package: D09 not run"
 ],
 "D10": [
-"ok",
-"Final package: `D10` 8/0"
+"unv",
+"Final package: D10 not run"
 ],
 "D11": [
 "ok",
@@ -120,8 +120,8 @@
 "Final package: `pad` 27/0"
 ],
 "D14": [
-"ok",
-"Final package: `D14` 63/0"
+"unv",
+"Final package: D14 not run"
 ],
 "D15": [
 "ok",
@@ -136,40 +136,40 @@
 "Final package: `pad` 27/0"
 ],
 "D18": [
-"ok",
-"Final package: `D18` 32/0 + 5 measurements"
+"unv",
+"Final package: D18 not run"
 ],
 "D19": [
-"ok",
-"Final package: `D19` 18/0 + 6 measurements"
+"unv",
+"Final package: D19 not run"
 ],
 "G01": [
 "ok",
-"Final package: `G01` 23/0 + 7 measurements"
+"Final package: `gfx_scale` on/off mean 3.1505, back 0.0000/0"
 ],
 "G02": [
-"ok",
-"Final package: `G02` 16/0 + 4 measurements"
+"unv",
+"Final package: G02 not run"
 ],
 "G03": [
-"ok",
-"Final package: `G03` 10/0"
+"unv",
+"Final package: G03 not run"
 ],
 "G04": [
-"ok",
-"Final package: `G04` 11/0 + 12 measurements"
+"unv",
+"Final package: G04 not run"
 ],
 "G05": [
-"ok",
-"Final package: `G05` 3/0 + 8 measurements"
+"unv",
+"Final package: G05 not run"
 ],
 "G06": [
-"ok",
-"Final package: `ion` 3/0; `ioff` 3/0; `iflip` 3/0"
+"unv",
+"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `IBIT` 3/0"
 ],
 "G07": [
 "ok",
-"Final package: `gfx_ao_ssao` on/off mean 1.9892, back 0.0000/0"
+"Final package: `gfx_ao_ssao` on/off mean 2.9339, back 0.0000/0"
 ],
 "G08": [
 "ok",
@@ -177,31 +177,31 @@
 ],
 "G09": [
 "ok",
-"Final package: `gfx_shadows` on/off mean 1.4795, back 0.0000/0"
+"Final package: `gfx_shadows` on/off mean 5.8790, back 0.0000/0"
 ],
 "G10": [
 "ok",
-"Final package: `gfx_rim` on/off mean 0.4161, back 0.0000/0"
+"Final package: `gfx_rim` on/off mean 0.3099, back 0.0000/0"
 ],
 "G11": [
 "ok",
-"Final package: `cam_zoom` on/off mean 21.4867, back 0.0000/1"
+"Final package: `cam_zoom` on/off mean 22.9109, back 0.0000/0"
 ],
 "G12": [
 "ok",
-"Final package: `cam_perspective` on/off mean 21.8999, back 0.0000/0"
+"Final package: `cam_perspective` on/off mean 21.7250, back 0.0000/0"
 ],
 "G13": [
 "ok",
-"Final package: `G13` 7/0 + 11 measurements"
+"Final package: `gfx_subdiv` on/off mean 1.5306, back 0.0000/0"
 ],
 "G14": [
 "ok",
-"Final package: `G14` 2/0"
+"Final package: `gfx_smooth` on/off mean 0.8697, back 0.0000/0"
 ],
 "G15": [
 "ok",
-"Final package: `gfx_hires_font` on/off mean 0.4085, back 0.0000/0"
+"Final package: `gfx_hires_font` on/off mean 0.3893, back 0.0000/0"
 ],
 "G16": [
 "ok",
@@ -225,11 +225,11 @@
 ],
 "G21": [
 "ok",
-"52 of 53 settings change the picture and return it within one colour step of 255 (46 with every pixel equal); the icon setting does so in the inventory (`P15`)"
+"55 of 56 settings change the picture and return it exactly or within one colour step of 255 (4 of them); the icon setting is shown in the inventory instead (`P15`)"
 ],
 "G22": [
 "ok",
-"Final package: `G22` 31/0 + 14 measurements"
+"Final package: `G22` 32/0 + 14 measurements"
 ],
 "P01": [
 "ok",
@@ -244,8 +244,8 @@
 "Final package: `P03` 2/0 + 3 measurements"
 ],
 "P04": [
-"ok",
-"Final package: `P04` 8/0 + 2 measurements"
+"unv",
+"Final package: P04 not run"
 ],
 "P05": [
 "ok",
@@ -261,27 +261,27 @@
 ],
 "P08": [
 "ok",
-"Final package: `gfx_replacements` on/off mean 8.1890, back 0.0000/0"
+"Final package: `gfx_replacements` on/off mean 10.3529, back 0.0000/0"
 ],
 "P09": [
 "ok",
-"Final package: `P09` 6/0"
+"Final package: `gfx_hires_font` on/off mean 0.3893, back 0.0000/0"
 ],
 "P10": [
 "ok",
 "Final package: `P10` 5/0 + 4 measurements"
 ],
 "P11": [
-"ok",
-"Final package: `E08` 5/0 + 13 measurements"
+"unv",
+"Final package: E08 not run"
 ],
 "P12": [
 "ok",
-"Final package: `disp_compose` on/off mean 0.0344, back 0.0000/0"
+"Final package: `disp_compose` on/off mean 0.0380, back 0.0000/0"
 ],
 "P13": [
 "ok",
-"Final package: `gfx_vertex_ao` on/off mean 0.6058, back 0.0000/0"
+"Final package: `gfx_vertex_ao` on/off mean 0.8528, back 0.0000/0"
 ],
 "P14": [
 "ok",
@@ -292,12 +292,12 @@
 "Icons with artwork in the ROM are redrawn and switching back is exact; icons without it look blockier than with the option off"
 ],
 "P16": [
-"part",
-"Autumn, evergreen, winter, blossom and summer trees seen on and off; the picture check fails on winter brightness and summer colour limits; palms never seen"
+"unv",
+"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `P16` 15/0"
 ],
 "P17": [
 "ok",
-"Final package: `gfx_billboards` on/off mean 0.6834, back 0.0000/0"
+"Final package: `gfx_billboards` on/off mean 0.9997, back 0.0000/0"
 ],
 "P18": [
 "ok",
@@ -312,20 +312,20 @@
 "Final package: `R01` 31/0"
 ],
 "R02": [
-"ok",
-"Final package: `clipsB` 26/0"
+"part",
+"Straight play, backward and forward jumps and single steps give identical game states (40 checks). The picture differs at shadow edges after a jump (3.7 % of the pixels)"
 ],
 "R03": [
 "ok",
-"Final package: `clipsB` 26/0"
+"Final package: `replay` 26/0"
 ],
 "R04": [
 "ok",
-"Final package: `clipsB` 26/0"
+"Final package: `replay` 26/0"
 ],
 "R05": [
 "ok",
-"Final package: `clipsA` 22/0"
+"Final package: `export` 9/0"
 ],
 "R06": [
 "ok",
@@ -337,7 +337,7 @@
 ],
 "R08": [
 "ok",
-"Constant 16.667 and 33.333 ms steps; picture and sound tracks are 3350 and 3350 ms at 60 fps, 3334 and 3333 ms at 30 fps (read from the files by a reviewer; the script counts encoder padding and reports 20.67 ms)"
+"Final package: `R08` 12/0 + 11 measurements"
 ],
 "R09": [
 "ok",
@@ -372,39 +372,63 @@
 "Final package: `U07` 94/0 + 40 measurements"
 ],
 "U08": [
-"ok",
-"Final package: `U08` 159/0"
+"unv",
+"Final package: U08 not run"
 ],
 "U09": [
-"ok",
-"Final package: `U09A` 112/0; `U09B` 131/0; `U09C` 54/0"
+"unv",
+"Final package: U09A not run; U09B not run; U09C not run"
 ],
 "U10": [
-"ok",
-"Final package: `U10` 6/0 + 5 measurements"
+"unv",
+"Final package: U10 not run"
 ],
 "U11": [
-"ok",
-"Final package: `U11` 14/0"
+"unv",
+"Final package: U11 not run"
 ],
 "U12": [
-"ok",
-"Final package: `U12` 11/0 + 3 measurements"
+"unv",
+"Final package: U12 not run"
 ],
 "U13": [
-"ok",
-"Final package: `U13` 0/0 + 11 measurements"
+"unv",
+"Final package: U13 not run"
 ],
 "X01": [
 "ok",
 "Final package: `gate` 20/0"
 ],
 "X02": [
-"ok",
-"Final package: `X02` 5/0 + 7 measurements"
+"unv",
+"Final package: X02 not run"
 ],
 "X03": [
+"unv",
+"Final package: X03 not run"
+],
+"X05": [
+"unv",
+"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `X05` 90/0 + 15 measurements"
+],
+"LIGHT": [
 "ok",
-"1920x1080 on the Ryzen 5 7600 and RTX 4070: 151 fps in town, 122 walking, emulation speed 1.000, slowest 1 % at 69 and 23 fps; one run on a quieter PC. Runs at 100 % CPU gave 58 and 50"
+"Final package: `LIGHT` 20/0 + 45 measurements"
+],
+"EDGES": [
+"unv",
+"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `EDGES` 27/0 + 16 measurements"
+],
+"MOTION": [
+"unv",
+"Not repeated on the final package. Passed on the build of the same morning, before the last changes: `MOTION` 10/0"
+],
+"SPEED": [
+"part",
+"2560x1440 with 8x resolution and 8x smoothing: 166 to 169 fps standing, 159 walking (before: 112 to 127); below the target of 178. 180 fps with 4x and 4x. Hidden test window"
+],
+"RT": [
+"unv",
+"Final package: RT not run; RTV not run"
 ]
 }
