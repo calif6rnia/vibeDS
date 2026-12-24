@@ -5,10 +5,10 @@ You need your own game dumps. vibeDS contains no games, BIOS files or game artwo
 
 **Status: work in progress.** See [FEATURES.md](FEATURES.md) for what is verified, partial and untested, and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for open problems. Tested with one commercial game and small homebrew programs only.
 
-This repository holds the source only: no games, no BIOS files, no game artwork and no pictures of commercial games. Not affiliated with Nintendo or the melonDS project.
+The repository and the download contain no games, no BIOS files, no game artwork and no pictures of commercial games. Not affiliated with Nintendo or the melonDS project.
 
 ## Run
-Build it (below) or unzip a packaged `vibeDS-win64.zip`, start `vibeDS.exe`, drop a `.nds` file on the window. Settings, saves, states, clips and packs go to `user/` next to the program (delete `portable.txt` to use `%APPDATA%/vibeDS`).
+[Download vibeDS for Windows](https://github.com/calif6rnia/vibeDS/releases/latest) (`vibeDS-win64.zip`) and unzip it, or build it (below). Start `vibeDS.exe`, drop a `.nds` file on the window. Settings, saves, states, clips and packs go to `user/` next to the program (delete `portable.txt` to use `%APPDATA%/vibeDS`).
 Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop), x64, a GPU with OpenGL 4.3 (GeForce, Radeon or Intel; tested on a GeForce RTX 4070 only). On a PC with two graphics chips the faster one is requested. Ray tracing is experimental and off by default; it uses OpenGL compute shaders, so it does not need an RTX card.
 
 ## Build
