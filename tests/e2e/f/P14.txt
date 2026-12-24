@@ -1,0 +1,91 @@
+# size 1280x720
+# limit 90
+# P14 Connected screens: the sky of the upper screen and the town of the lower one as one widescreen scene (reference video 2:21).
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_aspect = 1; Cfg.disp_pip = true; Cfg.disp_join = 0
+wait 1800
+eval Session.setPaused(true)
+wait 500
+expect Layout.joined === false && Layout.hasSecond === true
+shot OUT/off.png
+# the upper screen alone: reference for the check
+eval Cfg.disp_pip = false; Cfg.disp_main = 1
+wait 400
+shot OUT/upper.png
+eval Cfg.disp_main = 0; Cfg.disp_pip = true; Cfg.disp_join = 2
+waitfor 3000 Layout.joined === true
+wait 700
+# one picture: no inset, all 192 lines of the sky above the 192 lines of the town, 16:9 as before
+log "joined " + Layout.mainRect + " lines " + Layout.joinedLines
+expect Layout.hasSecond === false && Layout.joinedLines === 192 && Layout.mainRect.width === 1280 && Layout.mainRect.height === 720
+shot OUT/full.png
+# touch: DS pixel (x,y) lies at 640+(x-128)*1.875, 360+y*1.875; the sky is no touch area
+expect Math.abs(Layout.touchToWindow(64, 48).x - 520) < 0.01 && Math.abs(Layout.touchToWindow(64, 48).y - 450) < 0.01
+expect Layout.touchAt(640, 200).hit === true && Layout.touchAt(640, 200).touch === false
+expect Layout.touchAt(640, 359).touch === false && Layout.touchAt(640, 361).touch === true && Layout.touchAt(640, 361).y === 0
+expect Layout.touchAt(521, 451).x === 64 && Layout.touchAt(521, 451).y === 48 && Layout.touchAt(521, 451).inside === true
+expect Layout.touchAt(879, 719).x === 255 && Layout.touchAt(879, 719).y === 191
+eval Cfg.disp_join = 1
+wait 600
+expect Layout.joined === true && Layout.joinedLines === 60
+shot OUT/horizon.png
+# off again: the same frozen frame as before
+eval Cfg.disp_join = 0
+wait 600
+expect Layout.joined === false && Layout.hasSecond === true
+shot OUT/off2.png
+# live touches reach the console at the right pixel while joined
+eval Cfg.disp_join = 2
+eval Session.setPaused(false)
+waitfor 3000 Layout.joined === true
+wait 300
+press 521 451
+wait 200
+log "touch " + JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true && TestPad.input().x === 64 && TestPad.input().y === 48
+release 521 451
+wait 150
+press 640 200
+wait 200
+expect TestPad.input().touching === false
+release 640 200
+# the map: the upper screen is no sky, the normal layout comes back by itself; the town joins again
+eval States.importState("file:///STATE/menu.mln")
+wait 1200
+eval States.load(0)
+waitfor 6000 Layout.joined === false
+wait 800
+expect Layout.skyAbove === false && Layout.joined === false && Layout.hasSecond === true
+shot OUT/map.png
+eval States.importState("file:///STATE/town.mln")
+wait 1200
+# newest file first: menu, t7, town
+eval States.load(2)
+waitfor 6000 Layout.joined === true
+wait 800
+eval Session.setPaused(true)
+wait 400
+shot OUT/town.png
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/f.mln")
+wait 1200
+eval States.load(3)
+wait 1800
+expect Layout.joined === true
+shot OUT/hall.png
+eval States.importState("file:///STATE/a.mln")
+wait 1200
+eval States.load(4)
+wait 1800
+# the taxi: the upper screen is a 3D scene, the lower one a keyboard
+expect Layout.joined === false && Layout.hasSecond === true
+shot OUT/taxi.png
+quit

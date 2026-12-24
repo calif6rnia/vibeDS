@@ -54,9 +54,9 @@ Item {
                 id: right; spacing: 6; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 Row { spacing: 6; anchors.verticalCenter: parent.verticalCenter; visible: Ui.inGame && !root.side && header.width > 780
                     Chip { visible: text !== ""; text: root.info.region || "" }
-                    Chip { visible: root.info.revision !== undefined; text: "Rev " + (root.info.revision || 0) }
-                    Chip { visible: root.info.sizeMB !== undefined; text: Math.round(root.info.sizeMB || 0) + " MB" }
-                    Chip { visible: text !== ""; text: Session.gameCode || "" }
+                    Chip { visible: root.info.revision !== undefined && root.info.homebrew !== true; text: "Rev " + (root.info.revision || 0) }
+                    Chip { objectName: "chip_size"; visible: text !== ""; text: Ui.sizeText(root.info.sizeMB) }
+                    Chip { objectName: "chip_code"; visible: text !== ""; text: Ui.codeText(Session.gameCode) }
                     Item { width: 4; height: 1 } }
                 IconButton { visible: Ui.inGame; readonly property bool held: Session.state === "paused" && !root.shell.menuPaused; icon: held ? "play" : "pause"; checked: held; tip: held ? "Resume emulation" : "Pause emulation"; objectName: "btn_pause"; onClicked: root.shell.userPause() }
                 IconButton { visible: Ui.inGame; icon: root.side ? "expand" : "overlay"; objectName: "btn_overlay"; tip: root.side ? "Full menu" : "Change settings while watching the game"; onClicked: root.shell.setOverlay(!Ui.overlay) }

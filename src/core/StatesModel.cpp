@@ -6,10 +6,16 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QTimer>
 #include "SessionController.h"
 namespace duo {
 static bool put(const QString& p, const QByteArray& b) { QSaveFile f(p); return f.open(QIODevice::WriteOnly) && f.write(b) == b.size() && f.commit(); }
 static bool compatible(const QString& p) { QFile f(p); if (!f.open(QIODevice::ReadOnly)) return false; auto h = f.read(8); return h.size() == 8 && h.startsWith("MELN") && (uchar)h[4] == 14 && h[5] == 0; } // SAVESTATE_MAJOR 14
+static bool picturePng(const PacketPtr& p, const QString& path) {
+    QImage im(256, 384, QImage::Format_RGBX8888);
+    for (int y = 0; y < 192; y++) { memcpy(im.scanLine(y), p->top.final.data() + y * 256, 1024); memcpy(im.scanLine(y + 192), p->bottom.final.data() + y * 256, 1024); }
+    return im.save(path + ".png");
+}
 static QString local(const QUrl& u) { return u.isLocalFile() ? u.toLocalFile() : u.toString(); }
 StatesModel::StatesModel(SessionController* s, QObject* p) : QAbstractListModel(p), s_(s) {
     connect(s, &SessionController::launched, this, [this] { undo_.clear(); refresh(); });
@@ -52,20 +58,25 @@ bool StatesModel::write(const QString& path, const QString& name, bool quiet) {
     QDir().mkpath(QFileInfo(path).absolutePath());
     if (!put(path, QByteArray::fromRawData((const char*)b.data(), b.size()))) { if (!quiet) emit notice(tr("The state could not be written")); return false; }
     put(path + ".json", QJsonDocument(QJsonObject{{"name", name}, {"gameCode", s_->gameCode()}, {"title", s_->title()}, {"frame", (double)frame}, {"app", "Duolume"}}).toJson());
-    if (p) {
-        QImage im(256, 384, QImage::Format_RGBX8888);
-        for (int y = 0; y < 192; y++) { memcpy(im.scanLine(y), p->top.final.data() + y * 256, 1024); memcpy(im.scanLine(y + 192), p->bottom.final.data() + y * 256, 1024); }
-        im.save(path + ".png");
-    }
+    if (p) picturePng(p, path);
     return true;
 }
 bool StatesModel::loadFile(const QString& path, const QString& label) {
     QFile f(path); if (!f.open(QIODevice::ReadOnly)) { emit notice(tr("%1 could not be opened").arg(label)); return false; }
-    const QByteArray b = f.readAll(); std::string err; bool ok = false; std::vector<uint8_t> u;
-    const bool ran = s_->invokeOnEmuSync([&](EmuSession& e) { e.saveState(u); ok = e.loadState((const uint8_t*)b.constData(), b.size(), &err); });
+    const QByteArray b = f.readAll(); std::string err; bool ok = false; std::vector<uint8_t> u; uint64_t gen = 0, at = 0;
+    const bool ran = s_->invokeOnEmuSync([&](EmuSession& e) { e.saveState(u); ok = e.loadState((const uint8_t*)b.constData(), b.size(), &err); gen = e.generation(); at = e.frameIndex(); });
     if (!ran) { emit notice(tr("Start a game first")); return false; }
     if (!ok) { emit notice(QString::fromStdString(err)); return false; }
-    undo_ = QByteArray((const char*)u.data(), u.size()); emit changed(); emit notice(tr("Loaded %1").arg(label)); return true;
+    undo_ = QByteArray((const char*)u.data(), u.size()); emit changed(); emit notice(tr("Loaded %1").arg(label));
+    if (!QFile::exists(path + ".png")) picture(path, gen, at, 40);
+    return true;
+}
+void StatesModel::picture(const QString& path, uint64_t gen, uint64_t from, int tries) {
+    QTimer::singleShot(150, this, [=, this] {
+        if (!QFile::exists(path) || QFile::exists(path + ".png")) return;
+        PacketPtr p; bool same = false; if (!s_->invokeOnEmuSync([&](EmuSession& e) { same = e.generation() == gen; if (same && e.frameIndex() >= from + 4) p = e.lastPacket(); }) || !same) return;
+        if (p) { if (picturePng(p, path)) refresh(); } else if (tries > 0) picture(path, gen, from, tries - 1);
+    });
 }
 void StatesModel::save(const QString& n0) {
     if (!s_->running()) { emit notice(tr("Start a game first")); return; }

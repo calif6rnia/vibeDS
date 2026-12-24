@@ -46,15 +46,17 @@ namespace duo {
  X(int,   disp_rotation, 0)        /* 0,90,180,270 */ \
  X(int,   disp_aspect, 1)          /* 0 4:3, 1 16:9, 2 21:9, 3 fill window; widened 3D only where the screen has live 3D */ \
  X(bool,  disp_pip, true)          /* show the other screen as picture-in-picture in single layout */ \
- X(double,disp_pip_x, 0.985) X(double,disp_pip_y, 0.02) X(double,disp_pip_size, 0.24) X(double,disp_pip_opacity, 0.95) /* x,y: 0..1 placement of the free space */ \
+ X(double,disp_pip_x, 0.015) X(double,disp_pip_y, 0.02) X(double,disp_pip_size, 0.24) X(double,disp_pip_opacity, 0.95) /* x,y: 0..1 placement of the free space */ \
  X(double,disp_split, 0.5)         /* dual: share of the first screen */ \
  X(bool,  disp_integer, false) \
  X(bool,  disp_compose, true)      /* unified display: blend other-screen detail (stars/HUD) into the main screen when profile provides it */ \
+ X(int,   disp_join, 0)            /* both screens as one scene when the profile knows the other one shows the sky above: 0 off 1 part of the sky 2 whole screen */ \
  X(bool,  disp_onscreen_pad, false) \
  X(bool,  disp_fullscreen, false) \
  X(bool,  disp_show_fps, false) \
  /* sound */ \
  X(int,   snd_volume, 80) X(bool, snd_mute, false) X(int, snd_interp, 2) X(int, snd_latency, 64) \
+ X(int,   snd_mic, 0) X(QString,snd_mic_file, "") X(double,snd_mic_gain, 1.0) /* DS microphone: 0 off 1 sound file 2 PC microphone; the blow key always works */ \
  /* input */ \
  X(bool,  in_leftstick_touch, false) X(bool, in_rightstick_stylus, true) X(double, in_deadzone, 0.18) X(double, in_stylus_speed, 1.0) X(bool,in_rumble,true) \
  /* emulation */ \

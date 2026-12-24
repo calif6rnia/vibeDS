@@ -18,7 +18,7 @@ FocusScope {
     function navAccept() { if (options.length) root.picked(options[(index + 1) % options.length].v) }
     implicitHeight: 34
     implicitWidth: row.implicitWidth + 6
-    opacity: enabled ? 1 : 0.4
+    opacity: enabled ? 1 : 0.75
     activeFocusOnTab: true
     Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0.05, 0.13, 0.12, 0.07); border.width: 1; border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.03) }
     Rectangle {
@@ -29,10 +29,11 @@ FocusScope {
         property real tw: target ? target.width : 0
         property real l: tx; property real r: tx + tw
         // leading and trailing edge follow with different stiffness: the blob stretches while it travels
-        Behavior on l { enabled: !Theme.reduce && root.visible; SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.1 } }
-        Behavior on r { enabled: !Theme.reduce && root.visible; SpringAnimation { spring: 5.4; damping: 0.42; epsilon: 0.1 } }
-        x: l; width: Math.max(18, r - l); y: 3; height: root.height - 6; radius: height / 2
-        color: Theme.accent
+        Behavior on l { enabled: !Theme.reduce && root.visible; SpringAnimation { spring: 4.2; damping: 0.33; epsilon: 0.1 } }
+        Behavior on r { enabled: !Theme.reduce && root.visible; SpringAnimation { spring: 5.4; damping: 0.39; epsilon: 0.1 } }
+        readonly property real a: Math.max(1.5, Math.min(root.width - 19.5, l)); readonly property real b: Math.min(root.width - 1.5, r)   // squeezed at the ends, never outside
+        x: a; width: Math.max(18, b - a); y: 3; height: root.height - 6; radius: height / 2
+        color: root.enabled ? Theme.accent : Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0.05, 0.13, 0.12, 0.14)
         Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
     }
     Row {
@@ -47,7 +48,7 @@ FocusScope {
                 width: root.stretch ? (root.width - 6) / Math.max(1, root.options.length) : t.implicitWidth + 26
                 height: row.height
                 Txt { id: t; anchors.centerIn: parent; width: Math.min(implicitWidth, cell.width - 6); text: cell.modelData.t; role: "label"
-                    color: root.index === cell.index ? Theme.accentInk : ma.containsMouse ? Theme.ink : Theme.ink2
+                    color: root.index === cell.index ? (root.enabled ? Theme.accentInk : Theme.ink) : ma.containsMouse ? Theme.ink : Theme.ink2
                     Behavior on color { ColorAnimation { duration: 140 * Theme.motion } } }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: { Nav.showFocus = false; root.forceActiveFocus(Qt.MouseFocusReason); root.picked(cell.modelData.v) } }

@@ -1,0 +1,34 @@
+# size 1280x720
+# limit 70
+# Save states both ways with an UNMODIFIED melonDS 1.1 core (build-stock/tool_stock.exe = tests/tool_stock.cpp + build-stock/src/libcore.a). E10.check.py compares.
+# Made before by: cd build-stock; ./tool_stock.exe ../build_logs/wwstate/ww.nds x/in.sav ../build_logs/wwstate/town.mln x/ "w 30;k L 40;w 20;v stock_town;s stock_town"
+eval Cfg.snd_mute = true
+# the wider view and the profile codes change what the game does; off = the same machine as melonDS
+eval Cfg.emu_wide_cull = false
+eval Cfg.profile_enabled = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+wait 300
+eval Session.setPaused(true)
+waitfor 3000 Session.state === "paused"
+eval States.importState("file:///HOMEBREW/../../build-stock/x/stock_town.mln")
+wait 500
+expect States.count === 1
+eval States.load(0)
+wait 500
+# loading while paused runs one frame to show the picture: this file must equal stock melonDS one frame after the same load
+eval States.saveSlot(1)
+waitfor 5000 States.count === 2
+wait 500
+eval Session.setPaused(false)
+wait 3000
+eval Session.setPaused(true)
+wait 500
+eval States.saveSlot(2)
+waitfor 5000 States.count === 3
+wait 500
+log "SHOT_OURS " + Session.screenshot()
+shot OUT/after_stock_state.png
+quit

@@ -26,6 +26,7 @@ PageSplit {
         SegmentRow { objectName: "set_aspect"; key: "disp_aspect"; title: "Aspect ratio"; desc: "Shows more of the 3D world; 2D screens keep their shape"; options: [{ v: 0, t: "4:3" }, { v: 1, t: "16:9" }, { v: 2, t: "21:9" }, { v: 3, t: "Window" }] }
         SwitchRow { key: "disp_integer"; title: "Whole-number scaling"; desc: "Exact multiples of the original pixels" }
         SwitchRow { key: "disp_compose"; title: "Unified display"; desc: "Blends details from the other screen into the main one when the profile supports it"; reason: Profiles.current && Profiles.current.id && Cfg.profile_enabled ? "" : "Needs an active game profile" }
+        SegmentRow { objectName: "set_join"; key: "disp_join"; title: "Join both screens"; desc: "One scene from both screens while the upper one shows the sky; menus and maps bring the normal layout back"; options: [{ v: 0, t: "Off" }, { v: 1, t: "Horizon" }, { v: 2, t: "Full sky" }]; reason: page.dual ? "Used by the single layout" : Profiles.current && Profiles.current.id === "acww" && Cfg.profile_enabled ? "" : "Needs a game profile that knows the sky" }
         SwitchRow { objectName: "set_fullscreen"; key: "disp_fullscreen"; title: "Full screen"; desc: "Alt+Enter switches at any time, or F11 unless changed in Controls" }
         SwitchRow { key: "disp_show_fps"; title: "Performance readout"; desc: "Frame rate in the corner of the game" }
         SwitchRow { key: "disp_onscreen_pad"; title: "On-screen buttons"; desc: "DS buttons for touch screens and portrait windows" }

@@ -387,7 +387,9 @@ void Camera_Stop(int, void*) {}
 void Camera_CaptureFrame(int, u32* f, int w, int h, bool yuv, void*) { for (int i = 0; i < (yuv ? w * h / 2 : w * h); i++) f[i] = yuv ? 0x80008000 : 0xFF000000; }
 void Mic_Start(void*) {}
 void Mic_Stop(void*) {}
-int Mic_ReadInput(s16* d, int n, void*) { memset(d, 0, n * sizeof(s16)); return n; }
+// One sample per call keeps melonDS's own buffer empty between samples. That buffer is not part of a savestate, so replays and seeking stay exact.
+// At the end of its ring melonDS asks for 1 and then at once for the remaining 1535 of the same refill; that second call gets nothing.
+int Mic_ReadInput(s16* d, int n, void* u) { return n > 0 && u && ((duo::EmuSession*)u)->micSample(d, n) ? 1 : 0; }
 struct AACDecoder {};
 AACDecoder* AAC_Init() { return nullptr; }
 void AAC_DeInit(AACDecoder*) {}

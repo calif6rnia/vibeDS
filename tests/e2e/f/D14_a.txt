@@ -1,0 +1,55 @@
+# D14 Controller only: D-pad focus, sliders, switches and segments of every page (first five), dialogs with A and B.
+# size 1280x800
+# limit 110
+waitfor 8000 App.menuOpen === true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").createObject(back.stage)
+log Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").errorString()
+eval findItem("d14").nav = Nav
+expect findItem("d14").nav !== null
+eval App.menuOpen = true
+wait 500
+expect root.openTab("games")
+wait 250
+eval findItem("d14").start(14)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 3
+shot OUT/pad_games.png
+expect root.openTab("states")
+wait 250
+eval findItem("d14").start(10)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 4
+shot OUT/pad_states.png
+expect root.openTab("clips")
+wait 250
+eval findItem("d14").start(14)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 1
+shot OUT/pad_clips.png
+expect root.openTab("display")
+wait 250
+eval findItem("d14").start(18)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 8 && findItem("d14").segs >= 1
+shot OUT/pad_display.png
+expect root.openTab("graphics")
+wait 250
+eval findItem("d14").start(16)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 8 && findItem("d14").sliders >= 1
+shot OUT/pad_graphics.png

@@ -159,8 +159,8 @@ void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,
   imageStore(o,p,vec4(r,1)); }
 )";
 inline const char* kBloomDown = R"(
-layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tNrm; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform int uFirst; uniform float uLod; uniform vec2 uSrcPx;
-vec3 S(vec2 uv){ vec3 c=textureLod(tS,uv,uLod).rgb; if(uFirst!=0){ if(textureLod(tNrm,uv,0.0).w<-0.5)return vec3(0); float l=max(c.r,max(c.g,c.b)); float k=max(0.0,l-0.72); c*=min(1.0,k*k*7.0)/max(1.0,l*0.6); } return c; }
+layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tNrm; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform int uFirst,uHasAttr; layout(binding=2) uniform usampler2D tAttr; uniform float uLod; uniform vec2 uSrcPx;
+vec3 S(vec2 uv){ vec4 C=textureLod(tS,uv,uLod); vec3 c=C.rgb; if(uFirst!=0){ if(uHasAttr!=0){ ivec2 z=textureSize(tAttr,0); if((texelFetch(tAttr,clamp(ivec2(uv*vec2(z)),ivec2(0),z-1),0).r&AF_ORTHO)!=0u)return vec3(0); c*=clamp(C.a,0.0,1.0); } float l=max(c.r,max(c.g,c.b)); float k=max(0.0,l-0.72); c*=min(1.0,k*k*7.0)/max(1.0,l*0.6); } return c; }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx,h=uSrcPx; vec3 c=S(uv)*4.0+S(uv+vec2(-h.x,-h.y))+S(uv+vec2(h.x,-h.y))+S(uv+vec2(-h.x,h.y))+S(uv+h); imageStore(o,p,vec4(c/8.0,1)); }
 )";
 inline const char* kBloomUp = R"(
@@ -168,11 +168,11 @@ layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBas
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx,h=uSrcPx; vec3 c=vec3(0); const vec2 k[8]=vec2[8](vec2(-2,0),vec2(2,0),vec2(0,-2),vec2(0,2),vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(1,1)); for(int i=0;i<8;i++)c+=textureLod(tS,uv+k[i]*h*0.5,uLodS).rgb*(i<4?1.0:2.0); imageStore(o,p,vec4(c/12.0*0.85+textureLod(tBase,uv,uLodB).rgb,1)); }
 )";
 inline const char* kGrade = R"(
-layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBloom; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uExposure,uContrast,uSat,uBloom,uVig,uSharp;
+layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBloom; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uExposure,uContrast,uSat,uBloom,uVig,uSharp; layout(binding=2) uniform usampler2D tAttr; uniform int uHasAttr;
 vec3 F(ivec2 p){ return texelFetch(tS,clamp(p,ivec2(0),uSize-1),0).rgb; }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 C=texelFetch(tS,p,0); vec3 c=C.rgb; vec2 uv=(vec2(p)+0.5)*uPx;
   if(uSharp>0.0){ vec3 a=F(p+ivec2(0,1)),b=F(p-ivec2(0,1)),d=F(p+ivec2(1,0)),e=F(p-ivec2(1,0)); vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e))); vec3 amp=sqrt(clamp(min(mn,1.0-min(mx,1.0))/max(mx,1e-3),0.0,1.0)); vec3 w=-amp*mix(0.08,0.2,min(uSharp,1.0))*min(uSharp*4.0,1.0); c=clamp((c+(a+b+d+e)*w)/(1.0+4.0*w),0.0,2.0); }
-  if(uBloom>0.0){ vec3 b=textureLod(tBloom,uv,0.0).rgb*uBloom*0.55; c=c+b*(1.0-clamp(c,0.0,1.0)*0.6); }
+  if(uBloom>0.0&&(uHasAttr==0||(texelFetch(tAttr,p,0).r&AF_ORTHO)==0u)){ vec3 b=textureLod(tBloom,uv,0.0).rgb*uBloom*0.55; c=c+b*(1.0-clamp(c,0.0,1.0)*0.6); }
   if(uExposure!=1.0)c*=uExposure; if(uContrast!=1.0)c=max((c-0.5)*uContrast+0.5,0.0); if(uSat!=1.0)c=max(mix(vec3(luma(c)),c,uSat),0.0);
   if(uVig>0.0){ vec2 v=(uv-0.5)*vec2(1.0,0.85); float r=dot(v,v)*2.2; c*=1.0-uVig*smoothstep(0.12,1.0,r)*0.95; }
   imageStore(o,p,vec4(c,C.a)); }

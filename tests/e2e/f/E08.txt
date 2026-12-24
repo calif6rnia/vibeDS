@@ -1,9 +1,16 @@
-waitfor 8000 true
+# size 1280x720
+# Launch with an empty data folder: the profile pack is built from the ROM. E08_probe.qml records every progress message and the drawn bar; E08.check.py judges.
+eval Cfg.snd_mute = true
+eval root.probe = Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/E08_probe.qml").createObject(root)
 eval Library.importRom("file:///ROM")
 waitfor 8000 Library.count === 1
+expect root.probe.begin()
 eval launch(Library.info(0).path)
-wait 100
-expect Session.state === "loading" && Session.loadStage.length > 3 && Session.loadProgress > 0 && Session.loadProgress < 1
-shot OUT/loading.png
-waitfor 60000 Session.state === "running"
+expect Session.state === "loading"
+waitfor 40000 Session.state === "running"
 expect Session.loadProgress >= 0.99
+wait 900
+log "MSGS " + JSON.stringify(root.probe.msgs)
+log "FRAMES " + JSON.stringify(root.probe.frames)
+log "PICS " + JSON.stringify(root.probe.save("OUT"))
+quit

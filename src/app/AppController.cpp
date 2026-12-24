@@ -19,7 +19,7 @@ void AppController::openUrl(const QUrl& u){ if(!test) QDesktopServices::openUrl(
 void AppController::openPath(const QString& p){ if(!test) QDesktopServices::openUrl(QUrl::fromLocalFile(p)); }
 void AppController::reveal(const QString& p){ if(!test) QProcess::startDetached("explorer.exe",{"/select,"+QDir::toNativeSeparators(p)}); }
 void AppController::quit(){ emit aboutToQuit(); QCoreApplication::quit(); }
-QStringList AppController::shaderFiles() const { return QDir(QCoreApplication::applicationDirPath()+"/shaders").entryList({"*.glsl","*.frag"},QDir::Files); }
+QStringList AppController::shaderFiles() const { QStringList v; for(const QString& d:{QCoreApplication::applicationDirPath(),dir}) v+=QDir(d+"/shaders").entryList({"*.glsl","*.frag"},QDir::Files); v.removeDuplicates(); v.sort(Qt::CaseInsensitive); return v; }   /* the ones that came with the app and the user's own */
 QString AppController::readText(const QString& r) const { if(r.contains("..")) return {}; QFile f(QCoreApplication::applicationDirPath()+"/"+r); return f.open(QIODevice::ReadOnly)?QString::fromUtf8(f.readAll()):QString(); }
 void AppController::applyBackdrop(QQuickWindow* w,bool on,bool dark){
     // Windows 11 22H2+: type 3 = blurred desktop (Acrylic), 1 = none. The glass sheet has to cover the client area for the alpha of the GL surface to show it.

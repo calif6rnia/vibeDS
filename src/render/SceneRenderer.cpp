@@ -53,7 +53,7 @@ struct SceneRenderer::Impl {
     int w=0,h=0,ms=0; GLuint fMs=0, tMs[7]{}, fRes=0, tRes[5]{};
     struct Screen { GLuint above=0,below=0,side=0; uint64_t frame=~0ull,gen=~0ull; const void* pkt=nullptr; const void* ov=nullptr; int kind=-1; std::shared_ptr<const Overlay2D> overlay;
                     GLuint out=0,fbo=0; int ow=0,oh=0; float aspect=4.f/3; bool hiresValid=false; std::vector<uint32_t> lastFinal; uint64_t hiresFrame=0; } scr[2];
-    GLuint compTex=0; int compW=0,compH=0; ComposeLayer comp; const void* compPkt=nullptr; uint64_t compFrame=~0ull;
+    GLuint compTex=0; int compW=0,compH=0; ComposeLayer comp; const void* compPkt=nullptr; uint64_t compFrame=~0ull; GLuint skyTex=0; const void* skyPkt=nullptr; uint64_t skyFrame=~0ull; // joined upper screen
     GLuint queries[8]{}; int qi=0; bool qUsed[4]{}; double gpuMs=0;
     std::vector<Mat4> prevVP; uint64_t prevGen=0; bool havePrev=false; float pivot=0; Vec3 up{0,1,0}; bool upSet=false; int maxSamples=4, maxTex=8192;
     GLint savedFbo=0, savedVp[4]{};
@@ -83,7 +83,7 @@ struct SceneRenderer::Impl {
     }
     static void flt(GLenum f){ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,f); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE); }
     ~Impl(){ if(!ok) return; glDeleteTextures(2,rearTex); if(heldMot) glDeleteTextures(1,&heldMot); if(atlasTex) glDeleteTextures(1,&atlasTex); for(auto& e:icons) glDeleteTextures(1,&e.second); for(Prog* p:{&pScene,&pResolve,&pComp,&pSpr,&pRear}) if(p->id) glDeleteProgram(p->id); GLuint va[3]={vao,evao,svao},b[3]={vbo,ibo,svbo}; glDeleteVertexArrays(3,va); glDeleteBuffers(3,b); glDeleteQueries(8,queries); freeTargets();
-        for(auto& s:scr){ GLuint t[4]={s.above,s.below,s.side,s.out}; glDeleteTextures(4,t); if(s.fbo) glDeleteFramebuffers(1,&s.fbo); } if(compTex) glDeleteTextures(1,&compTex); }
+        for(auto& s:scr){ GLuint t[4]={s.above,s.below,s.side,s.out}; glDeleteTextures(4,t); if(s.fbo) glDeleteFramebuffers(1,&s.fbo); } if(compTex) glDeleteTextures(1,&compTex); if(skyTex) glDeleteTextures(1,&skyTex); }
     void freeTargets(){ glDeleteTextures(7,tMs); glDeleteTextures(5,tRes); if(fMs) glDeleteFramebuffers(1,&fMs); if(fRes) glDeleteFramebuffers(1,&fRes); memset(tMs,0,sizeof tMs); memset(tRes,0,sizeof tRes); fMs=fRes=0; w=h=0; }
     void targets(int W,int H,int samples){
         if(W==w&&H==h&&samples==ms) return; freeTargets(); w=W;h=H;ms=samples; havePrev=false;
@@ -114,9 +114,10 @@ struct SceneRenderer::Impl {
     const RenderScene* rs=nullptr;
 
     // Renders the 3D layer. Returns the final scene texture (straight alpha, bottom-left origin).
-    GLuint renderScene(const Request& r,const PacketPtr& prev,const PacketPtr& cur,float aspect,int outH){
+    GLuint renderScene(const Request& r,const PacketPtr& prev,const PacketPtr& cur,float aspect,int outH,int above=0){ // aspect: of the 192 lines without `above`
         const Settings& s=*r.s; auto t0=std::chrono::steady_clock::now(); const RenderScene& S=proc.build(prev,cur,r.t,s,r.profile); rs=&S; buildMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count(); glQueryCounter(queries[(qi&3)*2],GL_TIMESTAMP); if(!S.src) return 0; const CapScene& cs=*S.src;
         int scale=std::clamp(s.gfx_scale,1,8); int H=192*scale, W=(int)std::lround(H*aspect); if(W&1)W++; int lim=std::min(maxTex,8192); if(W>lim){ H=(int)(H*(double)lim/W)&~1; W=lim; }
+        const int H0=H; if(above>0) H+=(int)std::lround(H*above/192.0); const float yk=float(H0)/H; // H0: height of the DS picture, H: with the lines above it
         int smp=s.gfx_msaa>=8?8:s.gfx_msaa>=4?4:s.gfx_msaa>=2?2:0; smp=std::min(smp,maxSamples); while(smp>2&&(double)W*H*smp>36e6) smp/=2; if((double)W*H*std::max(smp,1)>50e6) smp=0; if(smp<2) smp=0;
         targets(W,H,smp);
         // ---- camera
@@ -130,18 +131,19 @@ struct SceneRenderer::Impl {
             c.yaw=std::clamp(c.yaw+q.yaw,std::min(p.camYawMin,p.camYawMax),std::max(p.camYawMin,p.camYawMax)); c.pitch=std::clamp(c.pitch+q.pitch,std::min(p.camPitchMin,p.camPitchMax),std::max(p.camPitchMin,p.camPitchMax)); }
         zoom=std::clamp(zoom,0.1f,10.f); float per=std::clamp((float)(c.perspective+s.cam_perspective),-1.f,1.f);
         bool moved=per!=0||c.yaw!=0||c.pitch!=0||c.roll!=0||c.panX!=0||c.panY!=0||c.dolly!=0; bool cut=S.cut||S.generation!=prevGen||!havePrev;
-        Mat4 C; float k=1;
+        Mat4 C; float k=1,nearCut=0;
         if(moved){ float D=c.pivotDistance; if(D<=0){ float q=pickPivot(S,fr.V,fr.K,fr.persp); if(q>0) pivot=(pivot<=0||cut)?q:pivot+(q-pivot)*0.12f; D=pivot>0?pivot:10.f; }
             k=per>=0?1-0.72f*per:1-1.5f*per; Vec3 wu=post.worldUp(); if(!(len(wu)>0.5f&&wu.y>0.25f)) wu={0,1,0}; if(!upSet||cut){ up=wu; upSet=true; } else up={up.x+(wu.x-up.x)*.1f,up.y+(wu.y-up.y)*.1f,up.z+(wu.z-up.z)*.1f};
             Mat4 R=mul(rot({0,0,1},-c.roll),mul(rot({1,0,0},c.pitch),rot(up,-c.yaw)));
+            if(k<1) nearCut=(1-k)/(2.2f-k)*k*D; // a camera moved towards the subject: new models closer than this would be drawn more than 2.2 times larger
             C=mul(trans(-c.panX,-c.panY,c.dolly-k*D),mul(R,trans(0,0,D))); }
-        float widen=(4.f/3)/aspect;
+        float widen=(4.f/3)/aspect; auto raise=[&](Mat4& K){ if(H!=H0) for(int j=0;j<4;j++) K.m[j*4+1]=K.m[j*4+1]*yk+K.m[j*4+3]*(yk-1); }; // the same view with more picture at the top
         for(size_t i=0;i<np;i++){ if(!fr.persp[i]){ fr.view[i]=Mat4(); fr.VP[i]=fr.K[i]=S.projections[i]; continue; }
             fr.view[i]=mul(C,fr.V[i]); for(int j=0;j<4;j++){ fr.K[i].m[j*4]*=zoom*k; fr.K[i].m[j*4+1]*=zoom*k; } }
         // ---- upload
         glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER,vbo); glBufferData(GL_ARRAY_BUFFER,std::max<size_t>(1,S.vertices.size())*sizeof(RVertex),S.vertices.empty()?nullptr:S.vertices.data(),GL_STREAM_DRAW);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER,std::max<size_t>(1,S.indices.size())*4,S.indices.empty()?nullptr:S.indices.data(),GL_STREAM_DRAW);
-        glActiveTexture(GL_TEXTURE0); fr.texIds.resize(S.draws.size()); fr.white.assign(S.draws.size(),1.f); fr.wide.assign(S.draws.size(),0);
+        glActiveTexture(GL_TEXTURE0); if(cs.dispCnt&1) tex.prepare(S,s,r.profile); fr.texIds.resize(S.draws.size()); fr.white.assign(S.draws.size(),1.f); fr.wide.assign(S.draws.size(),0);
         for(size_t i=0;i<S.draws.size();i++){ auto& d=S.draws[i]; fr.texIds[i]=d.texture&&(cs.dispCnt&1)?tex.get(d.texture,d.texParam,s,r.profile):0; if(s.gfx_vertex_ao&&!(d.flags&(RD_Lit|RD_Ortho))) fr.white[i]=white(S,d);
             bool full=d.viewport[2]>=256&&d.viewport[0]<=0; bool ps=d.proj>=0&&d.proj<(int)np&&fr.persp[d.proj]&&!(d.flags&RD_Ortho); fr.wide[i]=ps&&full;
             if(!ps&&full&&(d.flags&RD_Sky||!d.texture)&&d.indexCount<=600&&d.proj<(int)np){ // full-width plain quads (fades, skies) cover the sides too
@@ -156,19 +158,19 @@ struct SceneRenderer::Impl {
             glActiveTexture(GL_TEXTURE0); if(!rearTex[0]){ glGenTextures(2,rearTex); for(int i=0;i<2;i++){ glBindTexture(GL_TEXTURE_2D,rearTex[i]); glTexStorage2D(GL_TEXTURE_2D,1,i?GL_R16UI:GL_RGBA8,256,256); flt(i?GL_NEAREST:GL_LINEAR); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT); glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT); } }
             if(rearScene!=cs.sceneId||rearGen!=S.generation){ rearScene=cs.sceneId; rearGen=S.generation; glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0); glPixelStorei(GL_UNPACK_ROW_LENGTH,0); glPixelStorei(GL_UNPACK_ALIGNMENT,2); glBindTexture(GL_TEXTURE_2D,rearTex[0]); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,256,256,GL_RGBA,GL_UNSIGNED_BYTE,cs.rearColor.data()); glBindTexture(GL_TEXTURE_2D,rearTex[1]); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,256,256,GL_RED_INTEGER,GL_UNSIGNED_SHORT,cs.rearDepth.data()); glPixelStorei(GL_UNPACK_ALIGNMENT,4); }
             glUseProgram(pRear.id); glUniform1f(pRear.loc("uWide"),aspect/(4.f/3)); glUniform1f(pRear.loc("uId"),cid/63.f); glUniform2f(pRear.loc("uOff"),(float)((cs.clearAttr2>>16)&255),(float)(cs.clearAttr2>>24)); glUniform1i(pRear.loc("uW"),wb);
-            glBindTexture(GL_TEXTURE_2D,rearTex[0]); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,rearTex[1]); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_ALWAYS); glDisable(GL_STENCIL_TEST); glBindVertexArray(evao); glDrawArrays(GL_TRIANGLES,0,3); glBindTexture(GL_TEXTURE_2D,0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,0); glBindVertexArray(vao); draws=0; }
+            glBindTexture(GL_TEXTURE_2D,rearTex[0]); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,rearTex[1]); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_ALWAYS); glDisable(GL_STENCIL_TEST); glViewport(0,0,W,H0); glBindVertexArray(evao); glDrawArrays(GL_TRIANGLES,0,3); glBindTexture(GL_TEXTURE_2D,0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,0); glBindVertexArray(vao); draws=0; }
         // ---- draws
         Prog& P=pScene; glUseProgram(P.id); glEnable(GL_DEPTH_TEST); glEnable(GL_STENCIL_TEST); glEnable(GL_DEPTH_CLAMP); glEnable(GL_CLIP_DISTANCE0); glFrontFace(GL_CCW);
         float toon[96]; for(int i=0;i<32;i++) rgb5(cs.toon[i],toon+i*3); glUniform3fv(P.loc("uToon[0]"),32,toon);
         bool hl=cs.dispCnt&2, atest=cs.dispCnt&4, blend=cs.dispCnt&8, fog=cs.dispCnt&0x80, edge=cs.dispCnt&0x20;
         glUniform1i(P.loc("uHighlight"),hl); glUniform1i(P.loc("uWBuf"),wb); glUniform1f(P.loc("uAlphaRef"),atest?cs.alphaRef+0.01f:0.f);
-        const GLint lV=P.loc("uView"),lP=P.loc("uProj"),lPV=P.loc("uPrevVP"),lO=P.loc("uOrigVP"),lZ=P.loc("uZBias"),lPass=P.loc("uPass"),lMode=P.loc("uMode"),lHas=P.loc("uHasTex"),lCut=P.loc("uCut"),lA2=P.loc("uA2C"),lW=P.loc("uWhite"),lF=P.loc("uFlat"),lAt=P.loc("uAttr"),lId=P.loc("uIdFog"),lSt=P.loc("uStatic");
+        const GLint lV=P.loc("uView"),lP=P.loc("uProj"),lPV=P.loc("uPrevVP"),lO=P.loc("uOrigVP"),lZ=P.loc("uZBias"),lPass=P.loc("uPass"),lMode=P.loc("uMode"),lHas=P.loc("uHasTex"),lCut=P.loc("uCut"),lA2=P.loc("uA2C"),lW=P.loc("uWhite"),lF=P.loc("uFlat"),lAt=P.loc("uAttr"),lId=P.loc("uIdFog"),lSt=P.loc("uStatic"),lNear=P.loc("uNear");
         bool samePrev=!cut&&prevVP.size()==np; curVP.assign(np*2,Mat4()); prevVP.resize(np);
-        int lastProj=-1,lastWide=-1,lastVp[4]={-1,-1,-1,-1}; GLuint lastTex=~0u; float hs=H/192.f; int x43=(int)std::lround((W-H*4.f/3)/2); bool maskOpen=false; draws=0;
+        int lastProj=-1,lastWide=-1,lastVp[4]={-1,-1,-1,-1}; GLuint lastTex=~0u; float hs=H0/192.f; int x43=(int)std::lround((W-H0*4.f/3)/2); bool maskOpen=false; draws=0;
         auto setProj=[&](int pi,bool wide,const int* vp){
-            bool ps=pi<(int)np&&fr.persp[pi]; if(pi!=lastProj||wide!=(bool)lastWide){ Mat4 K=fr.K[pi]; if(ps&&wide) for(int j=0;j<4;j++) K.m[j*4]*=widen; Mat4 vpm=mul(K,fr.view[pi]);
+            bool ps=pi<(int)np&&fr.persp[pi]; if(pi!=lastProj||wide!=(bool)lastWide){ Mat4 K=fr.K[pi]; if(ps&&wide) for(int j=0;j<4;j++) K.m[j*4]*=widen; if(ps&&wide) raise(K); Mat4 vpm=mul(K,fr.view[pi]);
                 glUniformMatrix4fv(lV,1,0,fr.view[pi].m); glUniformMatrix4fv(lP,1,0,K.m); glUniformMatrix4fv(lPV,1,0,(samePrev&&wide?prevVP[pi]:vpm).m); glUniformMatrix4fv(lO,1,0,S.projections[pi].m); if(wide) curVP[pi]=vpm; lastProj=pi; }
-            if(wide!=(bool)lastWide||memcmp(vp,lastVp,16)){ float h=(vp[3]<=0||vp[3]>192?192:vp[3])*hs, y=H-(vp[1]*hs+h); if(wide) glViewportIndexedf(0,0,y,(float)W,h); else glViewportIndexedf(0,x43+vp[0]*hs,y,(vp[2]<=0?256:vp[2])*hs,h); lastWide=wide; memcpy(lastVp,vp,16); } };
+            if(wide!=(bool)lastWide||memcmp(vp,lastVp,16)){ float h=(vp[3]<=0||vp[3]>192?192:vp[3])*hs, y=H0-(vp[1]*hs+h); if(wide) glViewportIndexedf(0,0,y,(float)W,h+(H-H0)); else glViewportIndexedf(0,x43+vp[0]*hs,y,(vp[2]<=0?256:vp[2])*hs,h); lastWide=wide; memcpy(lastVp,vp,16); } };
         auto cmask=[&](bool col,bool geo,bool ds,bool fg){ glColorMaski(0,col,col,col,col); for(int i=1;i<4;i++) glColorMaski(i,geo,geo,geo,geo); glColorMaski(4,ds,ds,ds,ds); glColorMaski(5,geo,fg,0,0); };
         for(size_t i=0;i<S.draws.size();){
             const RDraw& d=S.draws[i]; size_t j=i+1; uint32_t n=d.indexCount;
@@ -181,7 +183,7 @@ struct SceneRenderer::Impl {
             uint32_t pid=(d.attr>>24)&63; int pa=(d.attr>>16)&31; bool pf=d.attr&(1u<<15); const auto* rule=r.profile&&d.texture?r.profile->texture(d.texture->hash):nullptr;
             bool deq=d.flags&RD_DepthEqual||(d.attr&(1u<<14)); glDepthFunc(deq?GL_LEQUAL:GL_LESS); glUniform1f(lZ,deq?6.2e-5f:0.f);
             glUniform1i(lMode,(d.attr>>4)&3); glUniform1i(lHas,t!=0); glUniform1f(lW,fr.white[i]); glUniform1f(lF,s.gfx_vertex_ao&&!(d.flags&(RD_Lit|RD_Ortho))?1.f:0.f);
-            glUniform1ui(lAt,gAttr(d,rule&&(rule->tags&TT_Terrain))); glUniform2f(lId,pid/63.f,pf?1.f:0.f); glUniform1i(lSt,(d.flags&RD_Ortho)?1:0);
+            glUniform1ui(lAt,gAttr(d,rule&&(rule->tags&TT_Terrain))); glUniform2f(lId,pid/63.f,pf?1.f:0.f); glUniform1i(lSt,(d.flags&RD_Ortho)?1:0); glUniform1f(lNear,d.flags&RD_Replaced?nearCut:0.f);
             const void* off=(const void*)(size_t)(d.firstIndex*4); auto go=[&]{ glDrawElements(GL_TRIANGLES,n,GL_UNSIGNED_INT,off); draws++; };
             if(d.flags&RD_Wireframe||(pa==0&&!mask&&!shadow)) glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
             if(mask){ if(!maskOpen){ glStencilMask(0x80); GLint z=0; glClearBufferiv(GL_STENCIL,0,&z); maskOpen=true; }
@@ -198,7 +200,7 @@ struct SceneRenderer::Impl {
                 cmask(1,geo,zw,!pf); if(!geo) glColorMaski(5,0,!pf,0,0); glDepthMask(zw); glUniform1i(lPass,2); go(); }
             glPolygonMode(GL_FRONT_AND_BACK,GL_FILL); i=j; }
         if(s.gfx_wireframe){ glPolygonMode(GL_FRONT_AND_BACK,GL_LINE); glEnable(GL_LINE_SMOOTH); glLineWidth(std::max(1.f,hs*0.3f)); glStencilFunc(GL_ALWAYS,0,0); glStencilMask(0); glEnablei(GL_BLEND,0); glBlendEquation(GL_FUNC_ADD); glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA); cmask(1,0,0,0); glDepthMask(0); glDepthFunc(GL_LEQUAL); glUniform1i(lPass,4); glUniform1f(lZ,1.5e-4f);
-            for(size_t i=0;i<S.draws.size();i++){ auto& d=S.draws[i]; int cull=(d.attr>>6)&3; if(!cull||!d.indexCount||d.proj<0||d.proj>=(int)np||(d.flags&(RD_Ortho|RD_ShadowMask|RD_Shadow))) continue; setProj(d.proj,fr.wide[i],d.viewport); if(cull==3) glDisable(GL_CULL_FACE); else { glEnable(GL_CULL_FACE); glCullFace(cull==2?GL_BACK:GL_FRONT); } glDrawElements(GL_TRIANGLES,d.indexCount,GL_UNSIGNED_INT,(void*)(size_t)(d.firstIndex*4)); draws++; }
+            for(size_t i=0;i<S.draws.size();i++){ auto& d=S.draws[i]; int cull=(d.attr>>6)&3; if(!cull||!d.indexCount||d.proj<0||d.proj>=(int)np||(d.flags&(RD_Ortho|RD_ShadowMask|RD_Shadow))) continue; setProj(d.proj,fr.wide[i],d.viewport); glUniform1f(lNear,d.flags&RD_Replaced?nearCut:0.f); if(cull==3) glDisable(GL_CULL_FACE); else { glEnable(GL_CULL_FACE); glCullFace(cull==2?GL_BACK:GL_FRONT); } glDrawElements(GL_TRIANGLES,d.indexCount,GL_UNSIGNED_INT,(void*)(size_t)(d.firstIndex*4)); draws++; }
             glPolygonMode(GL_FRONT_AND_BACK,GL_FILL); glDisable(GL_LINE_SMOOTH); glLineWidth(1); }
         // The display can repeat an instant (or the game is paused): that has no motion of its own, so the motion view keeps showing the last real one.
         bool fresh=S.sceneId!=viewId||S.t!=viewT||S.generation!=prevGen; for(size_t i=0;i<np&&!fresh;i++) fresh=memcmp(&prevVP[i],&curVP[i],sizeof(Mat4))!=0; viewId=S.sceneId; viewT=S.t;
@@ -215,7 +217,7 @@ struct SceneRenderer::Impl {
         GBuffer g; g.color=tRes[0]; g.normal=tRes[1]; g.motion=tRes[2]; g.attr=tRes[3]; g.depth=tRes[4]; g.w=W; g.h=H; if(!np) return tRes[0];
         if(s.gfx_view==1){ if(!heldMot||heldW!=W||heldH!=H){ if(heldMot) glDeleteTextures(1,&heldMot); glGenTextures(1,&heldMot); glBindTexture(GL_TEXTURE_2D,heldMot); glTexStorage2D(GL_TEXTURE_2D,1,GL_RG16F,W,H); flt(GL_NEAREST); glBindTexture(GL_TEXTURE_2D,0); heldW=W; heldH=H; held=false; }
             if(fresh||!held){ glCopyImageSubData(tRes[2],GL_TEXTURE_2D,0,0,0,0,heldMot,GL_TEXTURE_2D,0,0,0,0,W,H,1); held=true; } g.motion=heldMot; } else held=false;
-        Mat4 K=fr.K[mainProj]; if(fr.persp[mainProj]) for(int j=0;j<4;j++) K.m[j*4]*=widen;
+        Mat4 K=fr.K[mainProj]; if(fr.persp[mainProj]) { for(int j=0;j<4;j++) K.m[j*4]*=widen; raise(K); }
         const Settings* ps=&s; const ProfileRuntime* pr=r.profile; post.casterTexture=[this,ps,pr](const RDraw& d){ return d.texture?tex.get(d.texture,d.texParam,*ps,pr):0u; };
         auto t1=std::chrono::steady_clock::now(); subMs=std::chrono::duration<double,std::milli>(t1-t0).count()-buildMs; 
         // Dense replacement models (about 130k of 158k triangles in Wild World) tell the scene analysis in fx little about ground, up
@@ -245,23 +247,28 @@ struct SceneRenderer::Impl {
         uint32_t side[192]; for(int y=0;y<192;y++){ const uint32_t* q=a+y*256; uint32_t v=q[0]; bool u=true; for(int x=1;x<6&&u;x++) u=q[x]==v; for(int x=250;x<256&&u;x++) u=q[x]==v; side[y]=u?v:0xFF000000u; }
         glBindTexture(GL_TEXTURE_2D,s.side); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1,192,GL_RGBA,GL_UNSIGNED_BYTE,side);
     }
-    void composite(int idx,const PacketPtr& pk,const Request& r,int W,int H,float aspect,GLuint scene,bool has3D){
+    void composite(int idx,const PacketPtr& pk,const Request& r,int W,int H,float aspect,GLuint scene,bool has3D,int above=0){
         Screen& s=scr[idx]; const CapScreen& c=idx==0?pk->top:pk->bottom; const Settings& st=*r.s;
         if(s.ow!=W||s.oh!=H||!s.out){ if(s.out) glDeleteTextures(1,&s.out); glGenTextures(1,&s.out); glBindTexture(GL_TEXTURE_2D,s.out); glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,W,H); flt(GL_LINEAR); if(!s.fbo) glGenFramebuffers(1,&s.fbo); glBindFramebuffer(GL_FRAMEBUFFER,s.fbo); glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,s.out,0); s.ow=W; s.oh=H; }
         s.aspect=aspect; glBindFramebuffer(GL_FRAMEBUFFER,s.fbo); glViewport(0,0,W,H); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST); Prog& P=pComp; glUseProgram(P.id);
-        bool doComp=false; if(has3D&&st.disp_compose&&r.profile&&r.profile->enabled&&!r.profile->compose.empty()){ if(compPkt!=pk.get()||compFrame!=pk->frame){ compPkt=pk.get(); compFrame=pk->frame; comp=r.profile->composeLayer(idx==0?pk->bottom:pk->top); if(comp.any&&comp.w>0&&comp.h>0){ if(compTex&&(compW!=comp.w||compH!=comp.h)){ glDeleteTextures(1,&compTex); compTex=0; } if(!compTex){ glGenTextures(1,&compTex); glBindTexture(GL_TEXTURE_2D,compTex); compW=comp.w; compH=comp.h; glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,compW,compH); flt(GL_LINEAR); } glBindTexture(GL_TEXTURE_2D,compTex); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,compW,compH,GL_RGBA,GL_UNSIGNED_BYTE,comp.rgba.data()); } } doComp=comp.any; }
-        GLuint b[6]={s.above,s.below,scene,s.side,doComp?compTex:0,scene?tRes[3]:0}; for(int i=0;i<6;i++){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,b[i]); }
-        float wide=aspect/(4.f/3); int f=st.gfx_uifilter; if(!st.gfx_remaster) f=f==1?1:0;
-        glUniform1i(P.loc("uHas3D"),has3D); glUniform1i(P.loc("uFilter"),f); glUniform1i(P.loc("uHideUi"),r.hideUi); glUniform1i(P.loc("uHaveScene"),scene!=0); glUniform1f(P.loc("uWide"),wide); glUniform1f(P.loc("uScale"),H/192.f); glUniform1f(P.loc("uScroll"),(float)c.scrollX); glUniform1i(P.loc("uComp"),doComp); glUniform1i(P.loc("uCompSky"),comp.skyOnly); glUniform4fv(P.loc("uCompRect"),1,comp.dstRect); glUniform2f(P.loc("uOut"),(float)W,(float)H);
+        // Joined screens: the upper screen on the lines above; its stars are then not copied into the lower sky as well.
+        const int top=above>0?(int)std::lround(H*above/(192.0+above)):0; if(above>0){ const CapScreen& u=idx==0?pk->bottom:pk->top; if(!skyTex){ glGenTextures(1,&skyTex); glBindTexture(GL_TEXTURE_2D,skyTex); glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,768,192); flt(GL_LINEAR); }
+            if(skyPkt!=pk.get()||skyFrame!=pk->frame){ skyPkt=pk.get(); skyFrame=pk->frame; auto px=ProfileRuntime::wideSky(u); glBindTexture(GL_TEXTURE_2D,skyTex); glPixelStorei(GL_UNPACK_ALIGNMENT,4); glPixelStorei(GL_UNPACK_ROW_LENGTH,0); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,768,192,GL_RGBA,GL_UNSIGNED_BYTE,px.data()); } }
+        bool doComp=false; if(has3D&&!above&&st.disp_compose&&r.profile&&r.profile->enabled&&!r.profile->compose.empty()){ if(compPkt!=pk.get()||compFrame!=pk->frame){ compPkt=pk.get(); compFrame=pk->frame; comp=r.profile->composeLayer(idx==0?pk->bottom:pk->top); if(comp.any&&comp.w>0&&comp.h>0){ if(compTex&&(compW!=comp.w||compH!=comp.h)){ glDeleteTextures(1,&compTex); compTex=0; } if(!compTex){ glGenTextures(1,&compTex); glBindTexture(GL_TEXTURE_2D,compTex); compW=comp.w; compH=comp.h; glTexStorage2D(GL_TEXTURE_2D,1,GL_RGBA8,compW,compH); flt(GL_LINEAR); } glBindTexture(GL_TEXTURE_2D,compTex); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,compW,compH,GL_RGBA,GL_UNSIGNED_BYTE,comp.rgba.data()); } } doComp=comp.any; }
+        GLuint b[6]={s.above,s.below,scene,s.side,above>0?skyTex:doComp?compTex:0,scene?tRes[3]:0}; for(int i=0;i<6;i++){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,b[i]); }
+        float wide=aspect/(4.f/3)*H/float(H-top); glUniform1f(P.loc("uTop"),float(top)/H); int f=st.gfx_uifilter; if(!st.gfx_remaster) f=f==1?1:0;
+        glUniform1i(P.loc("uHas3D"),has3D); glUniform1i(P.loc("uFilter"),f); glUniform1i(P.loc("uHideUi"),r.hideUi); glUniform1i(P.loc("uHaveScene"),scene!=0); glUniform1f(P.loc("uWide"),wide); glUniform1f(P.loc("uScale"),(H-top)/192.f); glUniform1f(P.loc("uScroll"),(float)c.scrollX); glUniform1i(P.loc("uComp"),doComp); glUniform1i(P.loc("uCompSky"),comp.skyOnly); glUniform4fv(P.loc("uCompRect"),1,comp.dstRect); glUniform2f(P.loc("uOut"),(float)W,(float)H);
         glBindVertexArray(evao); glDrawArrays(GL_TRIANGLES,0,3); for(int i=5;i>=0;i--){ glActiveTexture(GL_TEXTURE0+i); glBindTexture(GL_TEXTURE_2D,0); }
         if(s.overlay&&!s.overlay->sprites.empty()&&!(r.hideUi&&has3D)&&st.gfx_remaster){ const auto& sp=s.overlay->sprites; spr.clear();
             for(auto& q:sp){ float v[12]={q.x,q.y,q.w,q.h,q.u0,q.v0,q.u1,q.v1,q.color[0],q.color[1],q.color[2],q.color[3]}; spr.insert(spr.end(),v,v+12); }
             GLuint at=atlas(*r.profile); if(icons.size()>512){ for(auto& e:icons) glDeleteTextures(1,&e.second); icons.clear(); }
             glBindVertexArray(svao); glBindBuffer(GL_ARRAY_BUFFER,svbo); glBufferData(GL_ARRAY_BUFFER,spr.size()*4,spr.data(),GL_STREAM_DRAW); glUseProgram(pSpr.id); glUniform1f(pSpr.loc("uWide"),wide);
+            if(top) glViewport(0,top,W,H-top);
             for(size_t i=0;i<sp.size();){ size_t j=i+1; while(j<sp.size()&&sp[j].tex==sp[i].tex) j++; GLuint t=sp[i].tex?icon(*sp[i].tex):at; // one draw per run of equal texture, order kept
                 if(t){ glBindTexture(GL_TEXTURE_2D,t); glEnable(GL_BLEND); glBlendEquation(GL_FUNC_ADD); glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE); glDrawArraysInstancedBaseInstance(GL_TRIANGLE_STRIP,0,4,(GLsizei)(j-i),(GLuint)i); draws++; } i=j; }
+            if(top) glViewport(0,0,W,H);
             glDisable(GL_BLEND); glBindTexture(GL_TEXTURE_2D,0); }
-        if(st.gfx_remaster&&!(st.gfx_view&&scene)) post.applyPicture(s.out,s.fbo,W,H,st,idx,true); // colour grading, bloom, sharpen and user shader on the finished picture
+        if(st.gfx_remaster&&!(st.gfx_view&&scene)) { Settings pic=st; pic.gfx_bloom=0; post.applyPicture(s.out,s.fbo,W,H,pic,idx,true); } // colour grading, sharpen and user shader on the finished picture; bloom is already in the 3D scene
         draws++;
     }
     std::unordered_map<uint64_t,GLuint> icons;
@@ -289,8 +296,9 @@ SceneRenderer::Output SceneRenderer::render(const Request& r){
         const CapScreen& c=scrOf(idx); Impl::Screen& sc=I.scr[idx]; float want=main&&r.aspect>0?std::clamp(r.aspect,1.f,32.f/9):4.f/3; int W,H;
         if(s.gfx_remaster&&c.bitmapDisplay&&!c.has3D&&sc.hiresValid&&r.cur->frame-sc.hiresFrame<12&&std::fabs(sc.aspect-want)<0.01f&&Impl::similar(sc.lastFinal,c.final.data())) return sc.aspect;
         sc.hiresValid=false; bool live=s.gfx_remaster&&c.has3D&&c.enabled&&r.cur->scene; float a=live?std::max(want,4.f/3):4.f/3; fit(bw,bh,a,W,H);
-        if(live&&!sceneDone){ sceneDone=true; scene=I.renderScene(r,r.prev,r.cur,a,H); o.sceneW=I.w; o.sceneH=I.h; if(I.rs){ o.vertices=(int)I.rs->vertices.size(); o.triangles=(int)I.rs->indices.size()/3; const SceneStats& t=I.proc.stats(); o.objects=t.objects; o.tracked=t.matched; o.interpolated=t.interpolated; o.trackedShare=t.polyTracked; o.steadyShare=t.polySteady; o.paired=t.paired; o.cut=t.cut; } }
-        I.upload(idx,r.cur,live?1:0,r,s.gfx_remaster); I.composite(idx,r.cur,r,W,H,a,live?scene:0,live);
+        const int above=main&&live&&idx==1?std::clamp(r.linesAbove,0,192):0; const int low=H-(above?(int)std::lround(H*above/(192.0+above)):0); // rows of the DS picture itself
+        if(live&&!sceneDone){ sceneDone=true; scene=I.renderScene(r,r.prev,r.cur,above?float(W)/low:a,low,above); o.sceneW=I.w; o.sceneH=I.h; if(I.rs){ o.vertices=(int)I.rs->vertices.size(); o.triangles=(int)I.rs->indices.size()/3; const SceneStats& t=I.proc.stats(); o.objects=t.objects; o.tracked=t.matched; o.interpolated=t.interpolated; o.trackedShare=t.polyTracked; o.steadyShare=t.polySteady; o.paired=t.paired; o.cut=t.cut; } }
+        I.upload(idx,r.cur,live?1:0,r,s.gfx_remaster); I.composite(idx,r.cur,r,W,H,a,live?scene:0,live,above);
         if(live){ sc.hiresValid=true; sc.hiresFrame=r.cur->frame; sc.lastFinal.assign(c.final.begin(),c.final.end()); } return a; };
     o.mainAspect=one(mi,rw,rh,true); auto& m=I.scr[mi]; o.main=m.out; o.mainW=m.ow; o.mainH=m.oh;
     if(r.wantSecond){ int sh=r.secondH>0?r.secondH:std::min(rh,768), sw=r.secondW>0?r.secondW:sh*4/3; o.secondAspect=one(1-mi,sw,sh,false); auto& t=I.scr[1-mi]; o.second=t.out; o.secondW=t.ow; o.secondH=t.oh; }
@@ -298,7 +306,7 @@ SceneRenderer::Output SceneRenderer::render(const Request& r){
     // leave a clean state for Qt Quick
     glUseProgram(0); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER,0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,0); glDisable(GL_BLEND); glBlendFunc(GL_ONE,GL_ZERO); glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST); glDepthMask(1); glDepthFunc(GL_LESS); glStencilMask(0xFF); glColorMask(1,1,1,1); glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
     glBindFramebuffer(GL_FRAMEBUFFER,I.savedFbo); glViewport(I.savedVp[0],I.savedVp[1],I.savedVp[2],I.savedVp[3]);
-    o.drawCalls=I.draws; o.texPending=I.tex.stats().pending; o.gpuMs=I.gpuMs; o.buildMs=I.buildMs; o.submitMs=I.subMs; o.postMs=I.postMs; return o;
+    o.drawCalls=I.draws; o.texPending=I.tex.stats().pending; o.gpuMs=I.gpuMs; o.buildMs=I.buildMs; o.submitMs=I.subMs; o.postMs=I.postMs; o.shaderError=I.post.shaderError(); return o;
 }
 std::vector<uint8_t> SceneRenderer::readback(unsigned t,int w,int h){
     std::vector<uint8_t> v((size_t)w*h*4); if(!t||w<=0||h<=0) return v; GLint tw=0,th=0,old=0; glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&old); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,t); glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&tw); glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&th); glBindTexture(GL_TEXTURE_2D,0);

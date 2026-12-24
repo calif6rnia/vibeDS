@@ -37,7 +37,7 @@ FocusScope {
             width: 26 + 6 * sq; height: 20 - 2 * sq; radius: height / 2
             anchors.verticalCenter: parent.verticalCenter
             x: root.frac * track.run - 3 * sq
-            Behavior on x { enabled: !Theme.reduce && !area.drag; SpringAnimation { spring: 5; damping: 0.42; epsilon: 0.1 } }
+            Behavior on x { enabled: !Theme.reduce && !area.drag; SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.1 } }
             gradient: Gradient { GradientStop { position: 0; color: "#ffffff" } GradientStop { position: 1; color: "#eef2f0" } }
             border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.07)
             Rectangle { z: -1; anchors.fill: parent; anchors.topMargin: 2; anchors.bottomMargin: -2; radius: height / 2; color: Qt.rgba(0, 0, 0, 0.16) }

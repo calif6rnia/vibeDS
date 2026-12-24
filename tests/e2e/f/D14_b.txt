@@ -1,0 +1,120 @@
+# D14 Controller only: the other five pages, then dialogs opened and closed with A and B.
+# size 1280x800
+# limit 110
+waitfor 8000 App.menuOpen === true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").createObject(back.stage)
+log Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/D14_probe.qml").errorString()
+eval findItem("d14").nav = Nav
+expect findItem("d14").nav !== null
+eval App.menuOpen = true
+wait 500
+expect root.openTab("sound")
+wait 250
+eval findItem("d14").start(14)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 4 && findItem("d14").sliders >= 1
+shot OUT/pad_sound.png
+expect root.openTab("controls")
+wait 250
+eval findItem("d14").start(14)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 6
+shot OUT/pad_controls.png
+expect root.openTab("cheats")
+wait 250
+eval findItem("d14").start(6)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 1
+shot OUT/pad_cheats.png
+expect root.openTab("profile")
+wait 250
+eval findItem("d14").start(14)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 2 && findItem("d14").toggles >= 1
+shot OUT/pad_profile.png
+expect root.openTab("system")
+wait 250
+eval findItem("d14").start(16)
+waitfor 30000 !findItem("d14").busy
+log findItem("d14").text
+expect findItem("d14").bad === 0
+expect findItem("d14").stops >= 6 && findItem("d14").toggles >= 1
+shot OUT/pad_system.png
+# dialogs: A opens, the focus stays inside, B closes; A on the confirm button acts and closes
+expect root.openTab("games")
+wait 250
+eval Nav.showFocus = true; Nav.focus(findItem("btn_reset"))
+wait 100
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 1
+expect Nav.current() !== null && Nav.current().objectName !== "btn_reset"
+shot OUT/pad_dialog.png
+eval TestPad.set({"buttons":2})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 0 && App.menuOpen
+expect Nav.current() !== null
+eval Nav.focus(findItem("btn_info_0"))
+wait 100
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 1
+shot OUT/info_sheet.png
+eval TestPad.set({"buttons":2})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 0
+expect root.openTab("states")
+wait 250
+eval Nav.focus(findItem("states_save_new"))
+wait 100
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 1
+eval TestPad.set({"buttons":2})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 0 && States.count === 0
+expect root.openTab("games")
+wait 250
+eval Nav.focus(findItem("btn_reset"))
+wait 100
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 400
+expect Nav.modals.length === 1
+eval TestPad.set({"buttons":16384})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 250
+expect Nav.current() !== null && Nav.current().objectName === "btn_reset_confirm"
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.set({"buttons":0})
+wait 600
+expect Nav.modals.length === 0 && !App.menuOpen
+waitfor 5000 Session.state === "running"

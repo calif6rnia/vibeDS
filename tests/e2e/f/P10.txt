@@ -1,0 +1,11 @@
+# size 1280x720
+# The pack is built from the user's ROM, inside the data folder only. P10.check.py compares the hash of the ROM and every file around it.
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count === 1
+expect Profiles.packStatus !== "ready"
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+expect Profiles.packStatus === "ready"
+expect Profiles.packProgress === 1
+quit

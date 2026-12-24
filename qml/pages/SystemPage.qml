@@ -4,7 +4,7 @@ import "../components"
 Scroll {
     id: page
     maxContentWidth: 860
-    function doc(t, names) { var s = ""; for (var i = 0; i < names.length && !s; ++i) s = App.readText(names[i]) || ""; lic.title = t; lic.text = s || names[0] + " was not found next to the application."; lic.show() }
+    function doc(t, names) { var s = ""; for (var i = 0; i < names.length && !s; ++i) s = App.readText(names[i]) || ""; lic.title = t; lic.text = s.replace(/\*\*|^# .*\r?\n+/gm, "") || names[0] + " was not found next to the application."; lic.show() }
     Card {
         title: "Appearance"
         SegmentRow { objectName: "set_theme"; key: "ui_theme"; title: "Theme"; options: [{ v: 0, t: "Light" }, { v: 1, t: "Dark" }, { v: 2, t: "System" }] }
@@ -43,7 +43,7 @@ Scroll {
         Txt { width: parent.width; wrapMode: Text.WordWrap; role: "label"; tone: "2"; lineHeight: 1.2; text: "Free software under the GNU General Public License, version 3. Emulation core: melonDS by its contributors. Duolume is not affiliated with Nintendo and includes no games." }
         Flow { width: parent.width; spacing: 10
             GlassButton { objectName: "btn_license"; icon: "info"; text: "Licence"; onClicked: page.doc("Licence", ["LICENSE.txt"]) }
-            GlassButton { objectName: "btn_notices"; text: "Third-party notices"; onClicked: page.doc("Third-party notices", ["THIRD_PARTY.md", "THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.md"]) }
+            GlassButton { objectName: "btn_notices"; text: "Third-party notices"; onClicked: page.doc("Third-party notices", ["licenses/NOTICES.md"]) }
             GlassButton { objectName: "btn_quit"; icon: "power"; text: "Quit"; onClicked: App.quit() } }
     }
     Item { width: 1; height: 8 }

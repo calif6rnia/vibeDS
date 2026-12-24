@@ -1,5 +1,6 @@
 import QtQuick
 import "../components"
+import "../clips/fmt.js" as Fmt
 
 Item {
     id: page
@@ -110,10 +111,10 @@ Item {
         Column {
             x: 14; anchors.top: label.bottom; anchors.topMargin: 11; width: parent.width - 28; spacing: 3
             Txt { text: card.model.shortTitle || card.model.title || "Untitled"; role: "body"; font.weight: Font.DemiBold; width: parent.width }
-            Txt { text: card.missing ? "File not found" : [card.model.publisher, card.model.region, (card.model.sizeMB >= 1 ? Math.round(card.model.sizeMB) + " MB" : "")].filter(function (s) { return s }).join("  \u00b7  "); tone: card.missing ? "danger" : "2"; role: "caption"; width: parent.width }
+            Txt { text: card.missing ? "File not found" : [card.model.publisher, card.model.region, Ui.sizeText(card.model.sizeMB)].filter(function (s) { return s }).join("  \u00b7  "); tone: card.missing ? "danger" : "2"; role: "caption"; width: parent.width }
             Row { spacing: 6; topPadding: 4; height: 26
                 Chip { visible: card.model.hasProfile === true; accent: true; text: "Profile" }
-                Txt { anchors.verticalCenter: parent.verticalCenter; role: "caption"; tone: "3"; text: card.current ? "Playing now" : card.model.playMinutes > 0 ? (card.model.playMinutes >= 60 ? Math.floor(card.model.playMinutes / 60) + " h " : "") + Math.round(card.model.playMinutes % 60) + " min played" : "Not played yet" } }
+                Txt { anchors.verticalCenter: parent.verticalCenter; role: "caption"; tone: "3"; text: card.current ? "Playing now" : card.model.playMinutes > 0 ? (card.model.playMinutes >= 60 ? Math.floor(card.model.playMinutes / 60) + " h " : "") + Math.round(card.model.playMinutes % 60) + " min played" : card.model.lastPlayed > 0 ? card.model.lastPlayedText : "Not played yet" } }
         }
         GlassButton { objectName: "btn_play_" + card.index; anchors { left: parent.left; right: more.left; bottom: parent.bottom; leftMargin: 12; rightMargin: 6; bottomMargin: 12 }
             navigable: false; activeFocusOnTab: false; kind: card.missing ? "normal" : "primary"; icon: "play"; text: card.current ? "Resume" : "Play"; enabled: !card.missing; onClicked: card.play() }
@@ -123,10 +124,10 @@ Item {
     Sheet {
         id: infoSheet; title: page.sheetInfo.title || "Game details"; sheetWidth: 500
         Repeater {
-            model: { var s = page.sheetInfo, r = [["Publisher", s.publisher], ["Game ID", s.gameCode], ["Region", s.region], ["Revision", s.revision !== undefined ? "Rev " + s.revision : ""], ["Size", s.sizeMB ? Math.round(s.sizeMB * 10) / 10 + " MB" : ""], ["Played", s.playMinutes ? Math.round(s.playMinutes) + " minutes" : "Not yet"], ["Profile", s.hasProfile ? "Available" : "None"], ["File", s.path]]; return r.filter(function (x) { return x[1] }) }
+            model: { var s = page.sheetInfo, r = [["Publisher", s.publisher], ["Game ID", Ui.codeText(s.gameCode)], ["Region", s.region], ["Revision", s.revision !== undefined ? "Rev " + s.revision : ""], ["Size", Ui.sizeText(s.sizeMB)], ["Last played", Ui.inGame && Ui.gamePath === s.path ? "Playing now" : s.lastPlayed ? String(s.lastPlayedText).replace(/^Played t/, "T").replace(/^Played y/, "Y").replace(/^Played /, "") : "Never"], ["Time played", s.playMinutes ? Fmt.plural(Math.round(s.playMinutes), "minute", "minutes") : s.lastPlayed ? "Less than a minute" : ""], ["Profile", s.hasProfile ? "Available" : "None"], ["File", String(s.path || "").replace(/([\/\\])/g, "$1\u200b")]]; return r.filter(function (x) { return x[1] }) }
             Item { id: ir; required property var modelData; width: parent ? parent.width : 0; height: Math.max(20, v.y + v.contentHeight + 4)
                 Txt { text: ir.modelData[0]; tone: "3"; role: "label"; width: 92 }
-                Txt { id: v; x: 100; width: ir.width - 100; text: String(ir.modelData[1]); role: "label"; wrapMode: Text.WrapAnywhere } }
+                Txt { id: v; x: 100; width: ir.width - 100; text: String(ir.modelData[1]); role: "label"; wrapMode: Text.Wrap } }
         }
         actions: [
             GlassButton { objectName: "btn_remove"; kind: "danger"; icon: "trash"; text: "Remove"; onClicked: { infoSheet.closeSheet(); removeSheet.show() } },

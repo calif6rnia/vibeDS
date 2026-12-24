@@ -1,0 +1,53 @@
+# size 1280x720
+# limit 100
+waitfor 20000 true
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.gfx_remaster = true
+eval Cfg.gfx_replacements = true
+eval Cfg.gfx_temporal = false
+eval Cfg.disp_pip = false
+wait 1000
+expect TestPad.clock(2026,7,15,13,0)
+wait 12500
+eval Session.setPaused(true)
+wait 700
+shot OUT/summer1_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/summer1_off.png
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+wait 3000
+eval Session.setPaused(true)
+wait 700
+shot OUT/summer2_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/summer2_off.png
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+wait 3000
+eval Session.setPaused(true)
+wait 700
+shot OUT/summer3_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/summer3_off.png
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+wait 3000
+eval Session.setPaused(true)
+wait 700
+shot OUT/summer4_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/summer4_off.png
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+wait 3000
+expect Session.state === "running" && Cfg.gfx_remaster === true
+quit

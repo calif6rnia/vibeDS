@@ -101,11 +101,13 @@ PageSplit {
         SliderRow { key: "gfx_sharpen"; title: "Sharpen"; from: 0; to: 1; step: 0.05; reason: page.off }
         SettingRow {
             id: shr; key: "gfx_shader"; title: "Shader"; reason: page.off
-            readonly property var files: [""].concat(typeof App.shaderFiles === "function" ? App.shaderFiles() : [])
-            desc: files.length > 1 ? "Files in the shaders folder of your data folder" : "Put a .glsl file in the shaders folder to use it here"
+            property var files: list()
+            function list() { return [""].concat(typeof App.shaderFiles === "function" ? App.shaderFiles() : []) }
+            readonly property string problem: Cfg.gfx_shader && typeof Stats !== "undefined" && Stats && Stats.shaderError ? Stats.shaderError.trim() : ""
+            desc: problem ? "This shader does not work, so the picture is shown without it.\n" + problem.split("\n").slice(0, 3).join("\n") : files.length > 1 ? "Files in the shaders folder of your data folder" : "Put a .glsl file in the shaders folder to use it here"
             Row { spacing: 8
                 GlassButton { objectName: "btn_shader"; text: Cfg.gfx_shader || "None"; icon: "swap"; tip: "Next shader"; enabled: shr.files.length > 1
-                    onClicked: { var i = shr.files.indexOf(Cfg.gfx_shader || ""); Cfg.gfx_shader = shr.files[(i + 1) % shr.files.length] } }
+                    onClicked: { shr.files = shr.list(); var i = shr.files.indexOf(Cfg.gfx_shader || ""); Cfg.gfx_shader = shr.files[(i + 1) % shr.files.length] } }
                 IconButton { icon: "folder"; tip: "Open the shaders folder"; plain: false; onClicked: App.openPath(App.dataDir + "/shaders") }
             }
         }

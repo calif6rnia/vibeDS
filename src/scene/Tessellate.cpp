@@ -16,7 +16,7 @@ void WorkPool::loop(){raiseThreadPriority();std::unique_lock l(m);for(;;){cv.wai
 void WorkPool::run(int parts,const std::function<void(int)>& f){std::unique_lock l(m);fn=&f;next=0;total=left=parts;cv.notify_all();while(next<total){int i=next++;l.unlock();f(i);l.lock();--left;}done.wait(l,[&]{return left==0;});total=next=0;}
 
 void Tessellator::run(const std::function<const In&(uint32_t)>& get,size_t vc,int level,bool smooth,std::vector<RVertex>& V,std::vector<uint32_t>& I,uint64_t key,const std::vector<V3>* canon){
-    size_t nt=tris.size(); firstIndex.assign(nt+1,0); if(!nt){V.clear();I.clear();return;} tw.resize(nt); const In* in=&get(0);
+    size_t nt=tris.size(); firstIndex.assign(nt+1,0); outVerts=outIndices=0; if(!nt)return; tw.resize(nt); const In* in=&get(0);
     if(level==0)smooth=false;
     const bool reuse=reusable(key,vc); auto cp=[&](uint32_t v){return canon?(*canon)[v]:in[v].pos;}; lastKey=key;lastTris=nt;lastVerts=vc;
     auto place=[&]{ for(size_t i=0;i<weldPos.size();i++)weldPos[i]=in[weldRep[i]].pos;
@@ -45,7 +45,7 @@ void Tessellator::run(const std::function<const In&(uint32_t)>& get,size_t vc,in
     for(auto&E:edges){ if(reuse&&E.smooth)continue; if(!reuse&&E.smooth&&E.n==2){ int a0=E.t0*3+E.c0,b0=E.t0*3+(E.c0+1)%3,b1=E.t1*3+E.c1,a1=E.t1*3+(E.c1+1)%3; uf[root(a0)]=root(a1);uf[root(b0)]=root(b1);}
         else { E.crease=E.n==2&&!E.dirSame; V3 d=norm(weldPos[E.b]-weldPos[E.a]); for(int k=0;k<2;k++){int w=k?E.b:E.a;V3 o=k?d*-1:d;auto&n=hardCnt[w];if(n==0)tanA[w]=o;else if(n==1)tanB[w]=o;if(n<9)n++;} } }
     acc.assign(nt*3,{});
-    for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1||W.degen||W.alias>=0)continue;for(int k=0;k<3;k++){V3 p=weldPos[W.w[k]],a=norm(weldPos[W.w[(k+1)%3]]-p),b=norm(weldPos[W.w[(k+2)%3]]-p);acc[root(i*3+k)]+=W.fn*std::acos(std::clamp(dot(a,b),-1.f,1.f));}}
+    for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1||W.degen||W.alias>=0)continue;V3 s[3];for(int k=0;k<3;k++)s[k]=norm(weldPos[W.w[(k+1)%3]]-weldPos[W.w[k]]); for(int k=0;k<3;k++)acc[root(i*3+k)]+=W.fn*std::acos(std::clamp(-dot(s[k],s[(k+2)%3]),-1.f,1.f));}
     int n=1<<level; size_t subs=0;
     for(int pass=0;pass<2;pass++)for(size_t i=0;i<nt;i++){auto&W=tw[i];if(tris[i].noDisp>1||W.degen||(W.alias>=0)!=(pass==1))continue; if(pass==0)for(int k=0;k<3;k++){V3 q=norm(acc[root(i*3+k)]);if(dot(q,q)>0.5f)W.n[k]=q;}
         else{auto&O=tw[W.alias];for(int k=0;k<3;k++)for(int j=0;j<3;j++)if(O.w[j]==W.w[k])W.n[k]=O.n[j]*W.aliasSign;} }
@@ -56,7 +56,7 @@ void Tessellator::run(const std::function<const In&(uint32_t)>& get,size_t vc,in
     if(subs*n*n>220000&&n==4)n=2;
     firstVert.resize(nt+1); size_t nv=0,ni=0;
     for(size_t i=0;i<nt;i++){auto&W=tw[i];firstVert[i]=nv;firstIndex[i]=ni;if(W.sub){nv+=(n+1)*(n+2)/2;ni+=3*n*n;}else{int per=0;if(!W.degen&&tris[i].noDisp<2)for(int e:W.e)per+=edges[e].split?n:1;if(per>3){nv+=per+1;ni+=per*3;}else{nv+=3;ni+=3;}}}
-    firstVert[nt]=nv;firstIndex[nt]=ni;V.resize(nv);I.resize(ni);
+    firstVert[nt]=nv;firstIndex[nt]=ni;outVerts=nv;outIndices=ni; if(V.size()<nv)V.resize(nv); if(I.size()<ni)I.resize(ni); // never shrunk here: growing again would clear all of it every frame
     auto fill=[&](size_t i0,size_t i1){for(size_t i=i0;i<i1;i++){auto&T=tris[i];auto&W=tw[i];const In&A=in[T.v[0]],&B=in[T.v[1]],&C=in[T.v[2]];RVertex*o=&V[firstVert[i]];uint32_t*x=&I[firstIndex[i]];uint32_t base=firstVert[i];
         V3 da=A.prev-A.pos,db=B.prev-B.pos,dc=C.prev-C.pos; V3 mid{}; if(W.sub){for(auto&e:W.off)mid+=e[0]+e[1];mid=mid*0.25f;} float sg=T.flip?-1.f:1.f;
         auto put=[&](float a,float b,float c){ V3 p=A.pos*a+B.pos*b+C.pos*c; if(W.sub)p+=(W.off[0][0]*(a*a*b)+W.off[0][1]*(a*b*b)+W.off[1][0]*(b*b*c)+W.off[1][1]*(b*c*c)+W.off[2][0]*(c*c*a)+W.off[2][1]*(c*a*a))*3.f+mid*(6*a*b*c);

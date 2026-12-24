@@ -23,6 +23,8 @@ struct InputFrame {
     bool touching = false;
     uint8_t x = 0, y = 0;
     bool lid = false;
+    uint32_t blow = 0;                                   // not 0: the DS microphone hears noise generated from this seed
+    std::shared_ptr<const std::vector<int16_t>> mic;     // or these samples, 47.6 kHz from the start of the frame (empty = silence)
 };
 class EmuSession {
 public:
@@ -69,6 +71,7 @@ public:
     // Called from Platform.cpp
     void onSaveWrite(const uint8_t* data, uint32_t len);
     void onStop();
+    bool micSample(int16_t* out, int room);                  // next microphone sample of the running frame; false: not now
     std::function<void(int ms)> onRumble;
 private:
     struct Impl;

@@ -35,7 +35,7 @@ QVariantMap LibraryModel::toMap(const LibraryEntry& e) const {
     }
     const double mb = i.fileSize / 1048576.0;
     return { {"path", i.path}, {"title", i.title}, {"subtitle", i.publisher}, {"publisher", i.publisher}, {"gameCode", i.gameCode}, {"region", i.region}, {"revision", i.revision},
-             {"sizeMB", mb >= 1 ? std::round(mb) : std::round(mb * 100) / 100}, {"icon", e.iconFile.isEmpty() ? QString() : QUrl::fromLocalFile(e.iconFile).toString()},
+             {"sizeMB", mb >= 1 ? std::round(mb) : std::round(mb * 1024) / 1024}, {"icon", e.iconFile.isEmpty() ? QString() : QUrl::fromLocalFile(e.iconFile).toString()},
              {"lastPlayed", e.lastPlayed}, {"hasProfile", hasProfile ? hasProfile(i.gameCode, i.revision) : false}, {"playMinutes", int(e.playSeconds / 60)}, {"missing", e.missing},
              {"series", i.series}, {"shortTitle", i.shortTitle}, {"lastPlayedText", ago}, {"homebrew", i.homebrew},
              {"makerCode", i.makerCode}, {"headerTitle", i.headerTitle}, {"unitCode", i.unitCode}, {"unit", i.unitCode == 0 ? "DS" : i.unitCode == 2 ? "DS + DSi" : i.unitCode == 3 ? "DSi" : "Unknown"},

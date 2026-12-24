@@ -24,6 +24,7 @@ A profile is one JSON file. Shipped profiles live in `profiles/` next to the pro
 * `models`: `smoothing` (`none`, `normal`, `strong`), `amount`, `subdiv`
 * `billboards`: `mode` (`auto`, `flat`, `solid`, `revolve`, `cross`), `depth`
 * `compose`: `{id, source:"other2d", from:[x,y,w,h] in DS pixels, to:[x,y,w,h] 0..1, threshold, gain, nightOnly}` copies small bright details of the other screen into the sky of the main one
+* `compose` entry `{id, source:"sky"}`: the upper screen can show the sky right above the 3D scene of the lower one; the app may then draw both as one scene (`disp_join`: 0 off, 1 part of the sky, 2 whole screen). Each frame is checked, anything else on the upper screen brings the normal layout back
 
 ## `pack` (what is built from the cartridge)
 

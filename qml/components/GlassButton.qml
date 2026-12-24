@@ -16,15 +16,15 @@ FocusScope {
     function navAccept() { bump.restart(); root.clicked() }
     implicitHeight: 36
     implicitWidth: Math.max(36, row.implicitWidth + (text ? 32 : 16))
-    opacity: enabled ? 1 : 0.42
+    opacity: enabled ? 1 : 0.7
     activeFocusOnTab: true
-    readonly property color fg: kind === "primary" ? Theme.accentInk : kind === "danger" ? Theme.danger : Theme.ink
+    readonly property color fg: !enabled ? Theme.ink2 : kind === "primary" ? Theme.accentInk : kind === "danger" ? Theme.danger : Theme.ink
     scale: area.pressed ? 0.965 : 1
     Behavior on scale { enabled: !Theme.reduce; SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.001 } }
     SequentialAnimation { id: bump; PropertyAction { target: root; property: "scale"; value: Theme.reduce ? 1 : 0.95 } PauseAnimation { duration: 60 } PropertyAction { target: root; property: "scale"; value: 1 } }
     Rectangle {
         anchors.fill: parent; radius: height / 2
-        color: root.kind === "primary" ? (area.containsMouse ? Theme.accentHover : Theme.accent)
+        color: !root.enabled ? (root.kind === "quiet" ? "transparent" : Theme.fill) : root.kind === "primary" ? (area.containsMouse ? Theme.accentHover : Theme.accent)
              : root.kind === "quiet" ? (area.containsMouse ? Theme.fillHover : "transparent")
              : (area.containsMouse ? Theme.fillHover : Theme.fill)
         Behavior on color { ColorAnimation { duration: 120 * Theme.motion } }

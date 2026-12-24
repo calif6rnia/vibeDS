@@ -95,7 +95,11 @@ Window {
     function applyFullscreen() {
         if (!realWindow) return
         if (wantFullscreen && visibility !== Window.FullScreen) { restoreVisibility = visibility === Window.Maximized ? Window.Maximized : Window.Windowed; visibility = Window.FullScreen }
-        else if (!wantFullscreen && visibility === Window.FullScreen) visibility = restoreVisibility
+        else if (!wantFullscreen && visibility === Window.FullScreen) {
+            // Windows drops "maximized" when a window leaves full screen in one step: go back to the normal window first, then maximize it
+            visibility = Window.Windowed
+            if (restoreVisibility === Window.Maximized) Qt.callLater(function () { if (!root.wantFullscreen) root.visibility = Window.Maximized })
+        }
     }
     onWantFullscreenChanged: applyFullscreen()
     onInReplayChanged: if (inReplay) App.menuOpen = true     // keeps the controller on the editor; closing it returns to Clips
@@ -224,13 +228,15 @@ Window {
                 Glass { anchors.centerIn: parent; width: 260; height: 56; radius: 28; tintStrength: 0.8
                     Txt { anchors.centerIn: parent; text: "Drop to add to your library"; role: "label" } } }
         }
-        Toast { id: toast; objectName: "toast" }
+        Toast { id: toast; objectName: "toast"        // clear of the on-screen buttons: between L and R in the portrait strip, above Select and Start otherwise
+            lift: pad.visible ? 62 : 26; topAt: pad.visible && pad.strip ? pad.pr.y + 12 : -1
+            room: pad.visible && pad.strip ? Math.max(120, pad.pr.width - 2 * (14 + pad.u * 1.9) - 20) : Theme.winW - 32 }
         MouseArea {      // while a key is being chosen, a mouse button counts as well; left clicks still reach the page
             anchors.fill: parent; z: 100; visible: Pad.capturing === true && Pad.captureDevice === "key"
             acceptedButtons: Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
             onPressed: function (m) { Pad.handleKey(0x200000 | m.button, true, 0, false) }
         }
-        FocusRing { target: { void root.activeFocusItem; var f = root.activeFocusItem; while (f && f.navigable !== true) f = f.parent; return f } }
+        FocusRing { objectName: "focus_ring"; target: { void root.activeFocusItem; var f = root.activeFocusItem; while (f && f.navigable !== true) f = f.parent; return f } }
         Splash { anchors.fill: parent; enabled: false; visible: opacity > 0 && App.testMode !== true }
     }
 

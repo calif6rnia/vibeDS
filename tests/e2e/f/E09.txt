@@ -1,0 +1,19 @@
+# size 1280x720
+# A .sav written by a program running in an UNMODIFIED melonDS core (tests/tool_stock.cpp) is imported here. The program counts its boots in the save memory:
+# melonDS booted it twice, so after the import the next boot here must be number 3. E09.check.py compares the bytes with stock melonDS doing the same.
+# Made before by: cd build-stock; NOJIT=1 ./tool_stock.exe ../build_logs/homebrew/save_test.nds - - x/h_ "w 200;b 1"; the same with x/h_1.sav gives x/stock_game.sav; with that x/stock_next.sav
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///HOMEBREW/save_test.nds")
+waitfor 8000 Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 30000 Session.state === "running"
+wait 2500
+shot OUT/before.png
+log "SHOT_BEFORE " + Session.screenshot()
+expect Session.importSave("file:///HOMEBREW/../../build-stock/x/stock_game.sav") === true
+wait 3000
+shot OUT/after.png
+log "SHOT_AFTER " + Session.screenshot()
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+quit

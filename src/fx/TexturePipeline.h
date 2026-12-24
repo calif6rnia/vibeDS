@@ -1,6 +1,7 @@
 // Texture upscaling and filtering. OWNER: fx. Every method except process() needs the GL context current.
 #pragma once
 #include "shared/FramePacket.h"
+#include "shared/RenderScene.h"
 #include "shared/Settings.h"
 #include <memory>
 #include <vector>
@@ -15,6 +16,8 @@ public:
     // set on the texture object: do not bind a sampler object. Use the normalised RVertex::uv unchanged.
     // Returns 0 for a null/empty texture. Shows a plain version until the worker finishes, unless `synchronous`.
     unsigned int get(const TexPtr&, uint32_t texParam, const Settings&, const ProfileRuntime* = nullptr);
+    // synchronous only: finishes every texture of the scene on all worker threads at once instead of one after another in get(). Same result.
+    void prepare(const RenderScene&, const Settings&, const ProfileRuntime* = nullptr);
     void trim();                                        // call once per rendered frame: LRU eviction + frame counter
     void clear();                                       // drop everything
     void shutdown();                                    // stop workers and free GL objects

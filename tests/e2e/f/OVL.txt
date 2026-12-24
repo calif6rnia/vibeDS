@@ -1,0 +1,129 @@
+# OVL Messages, the Paused pill, the inset and the toolbar keep clear of the scene centre, the on-screen buttons and the touch buttons of the game.
+# size 1280x720
+# limit 90
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1000
+eval App.menuOpen = false
+# probe.hit(rect): names of the on-screen buttons that a rect overlaps; probe.of(name): window rect of an item
+eval probe = { of: function (n) { var i = findItem(n); if (!i) return null; var p = i.mapToItem(null, 0, 0); return Qt.rect(p.x, p.y, i.width, i.height) }, cut: function (a, b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height }, hit: function (r) { var out = [], n = 0; (function walk(i) { if (!i.visible) return; if (i.act !== undefined || i.objectName === "btn_menu") { var p = i.mapToItem(null, 0, 0); ++n; if (probe.cut(r, Qt.rect(p.x, p.y, i.width, i.height))) out.push(i.act || "menu") } for (var c = 0; c < i.children.length; ++c) walk(i.children[c]) })(pad); return n === 13 ? out.join() : "found " + n + " buttons" } }
+# ---- the inset in its default place leaves the arrow button of Wild World (1026..1116, 0..60) alone
+eval Cfg.disp_pip = true
+wait 700
+log "inset " + Layout.secondRect + " cfg " + [Cfg.disp_pip_x, Cfg.disp_pip_y]
+expect Layout.hasSecond === true && Layout.secondRect.width > 250 && !probe.cut(Layout.secondRect, Qt.rect(1020, 0, 100, 64))
+shot OUT/a_inset.png
+press 1070 30
+wait 200
+log "touch " + JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 242) <= 2
+release 1070 30
+wait 1800
+shot OUT/b_menu_opened.png
+# the 4:3 game menu leaves bars at the sides: the toolbar goes there, clear of the menu tabs
+move 640 300
+wait 60
+move 660 40
+wait 700
+log "game menu " + Layout.mainRect + " bar " + probe.of("hud_bar")
+expect findItem("hud_bar") !== null && !probe.cut(probe.of("hud_bar"), Layout.mainRect)
+shot OUT/b2_menu_toolbar.png
+eval States.load(0)
+wait 1500
+move 660 300
+wait 400
+# ---- toolbar over a full picture: using the game's tabs with the pointer does not call it; resting on the top edge does
+eval Cfg.disp_pip = false
+wait 300
+move 500 40
+wait 100
+move 640 30
+wait 100
+move 700 44
+wait 500
+expect findItem("hud_bar") === null && findItem("hud_handle") !== null
+shot OUT/c_tabs_free.png
+move 660 3
+wait 600
+expect findItem("hud_bar") !== null
+shot OUT/d_toolbar_edge.png
+# its buttons work there (a test window only stores the setting)
+clickitem hud_fullscreen
+wait 100
+expect Cfg.disp_fullscreen === true
+eval Cfg.disp_fullscreen = false
+move 660 300
+wait 500
+expect findItem("hud_bar") === null
+# ---- toolbar beside a 4:3 picture
+eval Cfg.disp_aspect = 0
+wait 500
+move 640 300
+wait 60
+move 660 320
+wait 600
+log "4:3 picture " + Layout.mainRect + " bar " + probe.of("hud_bar")
+expect findItem("hud_bar") !== null && !probe.cut(probe.of("hud_bar"), Layout.mainRect) && probe.of("hud_bar").x + 50 <= 1280
+shot OUT/e_toolbar_side.png
+# ---- toolbar above a letterboxed picture
+eval Cfg.disp_aspect = 1
+size 1000 760
+wait 2600
+move 500 300
+wait 60
+move 520 320
+wait 600
+log "letterbox " + Layout.mainRect + " bar " + probe.of("hud_bar")
+expect findItem("hud_bar") !== null && !probe.cut(probe.of("hud_bar"), Layout.mainRect) && probe.of("hud_bar").y >= 0
+shot OUT/f_toolbar_top.png
+# ---- back to the town, on-screen buttons in a wide window: message and Paused pill
+size 1280 720
+eval States.load(0)
+eval Cfg.disp_onscreen_pad = true
+wait 3300
+expect probe.hit(Qt.rect(590, 650, 100, 44)).indexOf("Select") >= 0
+eval App.toast("Screenshot saved: Animal Crossing Wild World 2026-12-23 22.05.01.png")
+eval Session.setPaused(true)
+wait 700
+log "message " + probe.of("toast") + " pill " + probe.of("paused_pill")
+expect findItem("toast").up === true && probe.of("toast").width > 300 && probe.hit(probe.of("toast")) === ""
+expect probe.of("paused_pill") !== null && probe.hit(probe.of("paused_pill")) === "" && !probe.cut(probe.of("paused_pill"), Qt.rect(320, 144, 640, 432))
+shot OUT/g_wide_buttons.png
+# the pill avoids an inset that was put in its corner
+eval Cfg.disp_pip = true; Cfg.disp_pip_x = 0; Cfg.disp_pip_y = 1
+wait 500
+expect Layout.hasSecond && !probe.cut(probe.of("paused_pill"), Layout.secondRect) && probe.hit(probe.of("paused_pill")) === ""
+eval Cfg.disp_pip = false
+# ---- portrait
+size 600 900
+wait 3000
+eval App.toast("Screenshot saved: Animal Crossing Wild World 2026-12-23 22.05.01.png")
+wait 700
+log "portrait message " + probe.of("toast") + " pill " + probe.of("paused_pill") + " main " + Layout.mainRect
+expect findItem("toast").up === true && probe.hit(probe.of("toast")) === "" && !probe.cut(probe.of("toast"), Layout.mainRect)
+expect probe.of("paused_pill") !== null && probe.hit(probe.of("paused_pill")) === "" && !probe.cut(probe.of("paused_pill"), Layout.mainRect)
+shot OUT/h_portrait.png
+eval Cfg.disp_layout = 1; Cfg.disp_dual = 0
+size 480 800
+wait 700
+eval App.toast("Loaded t7")
+wait 500
+log "narrow message " + probe.of("toast") + " pill " + probe.of("paused_pill") + " " + Layout.mainRect + Layout.secondRect
+expect probe.hit(probe.of("toast")) === "" && probe.hit(probe.of("paused_pill")) === "" && !probe.cut(probe.of("paused_pill"), Layout.mainRect) && !probe.cut(probe.of("paused_pill"), Layout.secondRect)
+shot OUT/i_narrow_dual.png
+# ---- without on-screen buttons, both screens in a wide window
+eval Cfg.disp_onscreen_pad = false
+size 1280 720
+wait 700
+expect probe.of("paused_pill") !== null && !probe.cut(probe.of("paused_pill"), Layout.mainRect) && !probe.cut(probe.of("paused_pill"), Layout.secondRect)
+shot OUT/j_dual_wide.png
+clickitem paused_pill
+wait 300
+expect Session.state === "running" && findItem("paused_pill") === null
+quit

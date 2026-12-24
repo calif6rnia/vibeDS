@@ -55,6 +55,7 @@ public:
     unsigned int sceneVbo=0, sceneIbo=0;                 // set by render: buffers that already hold scene.vertices / scene.indices (saves a second upload)
     std::function<unsigned int(const RDraw&)> casterTexture;
     void resetHistory();                                 // also automatic on generation change, scene.cut and resize
+    static inline std::string userShaderDir;             // the user's own shader folder, looked in first (set once at start)
     void setShaderDir(const std::string& dir);           // folder with user .glsl files (default "<cwd>/shaders")
     std::string shaderError() const;                     // compile/IO error of the current user shader, empty = fine
     static std::vector<std::string> listShaders(const std::string& dir);

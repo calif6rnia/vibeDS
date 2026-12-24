@@ -1,3 +1,4 @@
+#include "../profile/ProfileRuntime.h"
 #include "frontend/glad/glad.h"
 #include "render/SceneRenderer.h"
 #include "input/LayoutEngine.h"
@@ -183,9 +184,10 @@ bool ReplayExporter::work(QString* err) {
         PacketPtr prev, cur; double phase; line.at(T, prev, cur, phase); if (!cur) return bad("The emulator returned no picture.");
         LayoutInput in; in.width = W; in.height = H; in.has3DTop = cur->top.has3D; in.has3DBottom = cur->bottom.has3D;
         if (!m_opt.ui) s.disp_main = in.has3DBottom || !in.has3DTop ? 0 : 1;
+        in.skyAbove = s.disp_join > 0 && prof && prof->showsSkyAbove(*cur);
         LayoutResult L = computeLayout(s, in);
         SceneRenderer::Request r; r.prev = prev; r.cur = cur; r.t = float(std::max(1e-3, phase)); r.s = &s; r.cam = CameraTrack::eval(clip.camera, std::max(0.0, T - 1)); r.hideUi = !m_opt.ui; r.profile = prof;
-        r.width = std::max(1, int(std::lround(L.main.rect.width()))); r.height = std::max(1, int(std::lround(L.main.rect.height()))); r.aspect = float(L.main.aspect); r.bottomIsMain = L.main.bottom;
+        r.width = std::max(1, int(std::lround(L.main.rect.width()))); r.height = std::max(1, int(std::lround(L.main.rect.height()))); r.aspect = float(L.main.aspect); r.linesAbove = L.main.above; r.bottomIsMain = L.main.bottom;
         r.wantSecond = L.second.visible; r.secondW = int(std::lround(L.second.rect.width())); r.secondH = int(std::lround(L.second.rect.height()));
         auto o = sr.render(r);
         auto fit = [](ScreenPlacement& p, float aspect) {               // the renderer decides the real shape (the original picture is always 4:3): never stretch it

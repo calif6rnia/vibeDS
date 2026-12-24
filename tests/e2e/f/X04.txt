@@ -1,0 +1,85 @@
+# X04: the DS microphone. mic_test.nds records through the DS's own sound service; its numbers are read from the emulated memory:
+# [0] blocks [1] samples [2] min [3] max [4] mean level [5] hash [6] zero crossings of the last block (16 ms)
+# limit 150
+eval Library.importRom("file:///HOMEBREW/mic_test.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 30000 Session.state === "running"
+eval Cfg.disp_layout = 1
+waitfor 10000 TestPad.ram("DUOMICRESULT", 7).length === 7 && TestPad.ram("DUOMICRESULT", 7)[1] > 4000
+# default: off, silence, and the PC microphone is closed
+expect Cfg.snd_mic === 0 && Mic.live === false
+log JSON.stringify(TestPad.ram("DUOMICRESULT", 7))
+expect TestPad.ram("DUOMICRESULT", 7)[4] < 40 && TestPad.ram("DUOMICRESULT", 7)[2] > -64 && TestPad.ram("DUOMICRESULT", 7)[3] < 64
+shot OUT/silence.png
+# the clip holds the blow key and the sound file
+eval Replay.startRecording()
+waitfor 5000 Replay.recordSeconds > 0.3
+key B down
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] > 3000
+wait 300
+log JSON.stringify(TestPad.ram("DUOMICRESULT", 7))
+expect Mic.level > 0.5
+shot OUT/blow.png
+key B up
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] < 40
+expect Mic.level < 0.9
+# a bad file is refused, a good one is heard: 500 Hz sine, amplitude 16000 = mean 10186, 16 crossings in 16 ms
+eval Mic.chooseFile("file:///HOMEBREW/mic_bad.wav")
+expect Cfg.snd_mic_file === ""
+eval Mic.chooseFile("file:///HOMEBREW/mic_tone.wav")
+expect Cfg.snd_mic_file.indexOf("mic_tone.wav") > 0 && Mic.fileInfo.indexOf("1.0 s") > 0
+expect TestPad.ram("DUOMICRESULT", 7)[4] < 40
+eval Cfg.snd_mic = 1
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] > 3000
+wait 400
+log JSON.stringify(TestPad.ram("DUOMICRESULT", 7))
+expect Math.abs(TestPad.ram("DUOMICRESULT", 7)[4] - 10186) < 900 && Math.abs(TestPad.ram("DUOMICRESULT", 7)[6] - 16) <= 1
+shot OUT/tone.png
+eval Cfg.snd_mic_gain = 0.5
+wait 400
+expect Math.abs(TestPad.ram("DUOMICRESULT", 7)[4] - 5093) < 500
+eval Cfg.snd_mic = 0
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] < 40
+waitfor 8000 Replay.recordSeconds > 4.2
+eval Replay.stopRecording("mic")
+waitfor 5000 !Replay.recording
+# the PC microphone (here: the silent test driver) opens on choice only, and closes with the game
+eval Cfg.snd_mic = 2
+waitfor 3000 Mic.live === true
+wait 300
+expect Mic.error === "" && TestPad.ram("DUOMICRESULT", 7)[4] < 40
+eval Session.setPaused(true)
+waitfor 3000 Mic.live === false
+eval Session.setPaused(false)
+waitfor 3000 Mic.live === true
+eval Cfg.snd_mic = 0
+waitfor 3000 Mic.live === false
+# a controller button can blow too
+eval Pad.setBinding("blow", "pad", "misc1")
+eval TestPad.set({"buttons":32768})
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] > 3000
+eval TestPad.clear()
+waitfor 5000 TestPad.ram("DUOMICRESULT", 7)[4] < 40
+# the page with its meter
+eval Cfg.snd_mic = 1; Cfg.snd_mic_gain = 1
+eval App.menuOpen = true
+wait 300
+eval openTab("sound")
+wait 700
+wheel 640 600 -1200
+wait 500
+shot OUT/page.png
+expect Mic.preview === true && Mic.level > 0.4
+eval App.menuOpen = false
+waitfor 3000 Mic.preview === false
+# the replay hears the same: every state check (whole memory, with the hash of all samples) is identical
+expect Replay.count === 1
+eval Replay.open(0)
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.verify()
+waitfor 60000 !Replay.verifying
+log Replay.frameCount + " frames; " + Replay.verifyResult
+expect Replay.verifyResult.indexOf("Identical: ") === 0
+expect Number(Replay.verifyResult.match(/recording (\d+)\/(\d+)/)[1]) === Math.floor(Replay.frameCount / 60) && Replay.frameCount > 180
+quit

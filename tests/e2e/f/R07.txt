@@ -1,0 +1,55 @@
+# R07 + R08 on one clip: 720p with three camera keys (30 fps), the same clip without keys, and one with the camera held at the keyed pose of frame 60. R07.check.py decodes them with OpenCV (not the ffmpeg.exe that wrote them).
+# limit 170
+eval Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+eval TestPad.set({"buttons":16384})
+waitfor 20000 Replay.recordSeconds >= 2
+eval TestPad.clear()
+eval Replay.stopRecording("R07")
+waitfor 8000 Replay.count === 1
+eval gameInfo = ({}); App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+log "frames=" + Replay.frameCount
+eval Replay.exportVideo("file:///OUT/plain.mp4", {width:1280, height:720, fps:30, ui:true, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Replay.seek(10)
+waitfor 20000 !Replay.seeking && Replay.frame === 10
+eval Replay.addKey()
+eval Replay.seek(100)
+waitfor 20000 !Replay.seeking && Replay.frame === 100
+eval Replay.cam.yaw = 24; Replay.cam.pitch = 5; Replay.cam.zoom = 1.6
+eval Replay.addKey()
+expect Replay.keys.length === 2
+eval Replay.exportVideo("file:///OUT/keyed.mp4", {width:1280, height:720, fps:30, ui:true, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Replay.seek(60)
+waitfor 20000 !Replay.seeking && Replay.frame === 60
+eval gameInfo.pose = JSON.stringify([Replay.cam.yaw, Replay.cam.pitch, Replay.cam.zoom])
+log gameInfo.pose
+wait 300
+shot OUT/view60.png
+eval gameInfo.p = JSON.parse(gameInfo.pose); Replay.clearKeys(); Replay.cam.yaw = gameInfo.p[0]; Replay.cam.pitch = gameInfo.p[1]; Replay.cam.zoom = gameInfo.p[2]
+eval Replay.exportVideo("file:///OUT/held.mp4", {width:1280, height:720, fps:30, ui:true, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+quit

@@ -11,7 +11,7 @@ wait 300
 eval States.load(0)
 wait 3000
 expect Cfg.gfx_remaster === true && !Session.fastForward
-eval gameInfo = ({s: [], on: false, t: 0, f: 0}); Session.statsChanged.connect(function() { if (gameInfo.on) gameInfo.s.push(Session.speed) })
+eval gameInfo = ({gameCode: Session.gameCode, s: [], on: false, t: 0, f: 0}); Session.statsChanged.connect(function() { if (gameInfo.on) gameInfo.s.push(Session.speed) })
 # a clip, watched and closed
 eval Replay.startRecording()
 wait 7000

@@ -40,9 +40,10 @@ const ActDef kActs[] = {
     {"slot1", "Quick slot 1 (Shift saves)", "Quick slots", Qt::Key_F5, -1}, {"slot2", "Quick slot 2 (Shift saves)", "Quick slots", Qt::Key_F6, -1},
     {"slot3", "Quick slot 3 (Shift saves)", "Quick slots", Qt::Key_F7, -1}, {"slot4", "Quick slot 4 (Shift saves)", "Quick slots", Qt::Key_F8, -1},
     {"slot5", "Quick slot 5 (Shift saves)", "Quick slots", Qt::Key_F9, -1}, {"slot6", "Quick slot 6 (Shift saves)", "Quick slots", Qt::Key_F10, -1},
+    {"blow", "Blow into the microphone (hold)", "Microphone", Qt::Key_B, -1},
 };
 constexpr int kActCount = (int)(sizeof(kActs) / sizeof(kActs[0]));
-constexpr int A_STYLUS = 12, A_EXPAND = 13, A_MENU = 15, A_FF = 16, A_FULLSCREEN = 21, A_SCREENSHOT = 20, A_OVERLAY = 22, A_COMPARE = 23, A_SLOT1 = 24;
+constexpr int A_STYLUS = 12, A_EXPAND = 13, A_MENU = 15, A_FF = 16, A_FULLSCREEN = 21, A_SCREENSHOT = 20, A_OVERLAY = 22, A_COMPARE = 23, A_SLOT1 = 24, A_BLOW = 30;
 enum { SRC_NONE = 0, SRC_PTR, SRC_STYLUS, SRC_LSTICK };
 
 struct PadName { int code; const char* id; const char* label; };
@@ -264,6 +265,7 @@ void InputManager::step(double dt) {
                     const uint8_t a = on(effPad(i));
                     if (a == actPrev_[i]) continue;
                     actPrev_[i] = a;
+                    if (i == A_BLOW) { padBlow_ = a; continue; }
                     if (i == A_MENU) { if (a) out.push_back([this] { emit menu(); }); continue; }
                     if (!a && i != A_FF && i != A_COMPARE) continue;
                     const bool slot = i >= A_SLOT1; const QString id = slot ? QStringLiteral("quickslot") : QString::fromStdString(b_[i].id);
@@ -318,6 +320,7 @@ InputFrame InputManager::compose(bool consume) {
     return f;
 }
 InputFrame InputManager::current() { std::lock_guard<std::mutex> g(m_); return compose(true); }
+bool InputManager::blowing() const { std::lock_guard<std::mutex> g(m_); return !menuOpen_ && (kbBlow_ || padBlow_ || uiBlow_); }
 InputFrame InputManager::peek() const { std::lock_guard<std::mutex> g(m_); return const_cast<InputManager*>(this)->compose(false); }
 
 void InputManager::setPointer(double x, double y, bool down) {
@@ -329,6 +332,7 @@ void InputManager::press(const QString& action, bool down) {
     const int i = find(action.toLower().toStdString()); if (i < 0) return;
     if (i < kDsCount) { std::lock_guard<std::mutex> g(m_); if (down) { uiKeys_ |= 1u << i; latch_ |= 1u << i; } else uiKeys_ &= ~(1u << i); return; }
     if (i == A_STYLUS) { std::lock_guard<std::mutex> g(m_); kbStylus_ = down; return; }
+    if (i == A_BLOW) { std::lock_guard<std::mutex> g(m_); uiBlow_ = down; return; }
     if (i == A_MENU) { if (down) emit menu(); return; }
     if (down || i == A_FF || i == A_COMPARE) emit hotkey(i >= A_SLOT1 ? QStringLiteral("quickslot") : action.toLower(), down, i >= A_SLOT1 ? i - A_SLOT1 + 1 : 0, false);
 }
@@ -351,6 +355,11 @@ QVariantMap InputManager::handleKey(int key, bool down, int mods, bool autoRepea
     int hit = -1;
     for (int i = 0; i < kActCount; i++) if (effKey(i) == key) { hit = i; break; }
     if (hit < 0) return r;
+    if (hit == A_BLOW) {
+        if (!down) { kbBlow_ = false; r["consumed"] = !menuOpen_; return r; }
+        if (menuOpen_ || (mods & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) return r;
+        kbBlow_ = true; r["consumed"] = true; return r;
+    }
     if (hit < kDsCount || hit == A_STYLUS) {
         // releases are always honoured; presses only while the game has the input and no command modifier is held
         if (!down) { if (hit == A_STYLUS) kbStylus_ = false; else keysDown_.erase(hit); r["consumed"] = !menuOpen_; return r; }
@@ -368,13 +377,13 @@ QVariantMap InputManager::handleKey(int key, bool down, int mods, bool autoRepea
 }
 void InputManager::releaseAll() {
     std::lock_guard<std::mutex> g(m_);
-    keysDown_.clear(); uiKeys_ = 0; kbStylus_ = false; ptrDown_ = false; ptrLatch_ = 0; latch_ = 0;
+    keysDown_.clear(); kbBlow_ = padBlow_ = uiBlow_ = false; uiKeys_ = 0; kbStylus_ = false; ptrDown_ = false; ptrLatch_ = 0; latch_ = 0;
 }
 void InputManager::setMenuOpen(bool v) {
     {
         std::lock_guard<std::mutex> g(m_);
         if (menuOpen_ == v) return;
-        menuOpen_ = v; navDir_ = 0; latch_ = 0; padKeys_ = 0; ptrDown_ = false; ptrLatch_ = 0; uiKeys_ = 0; keysDown_.clear(); kbStylus_ = false; lsOn_ = false; sDown_ = false; touching_ = false; src_ = 0;
+        menuOpen_ = v; kbBlow_ = padBlow_ = uiBlow_ = false; navDir_ = 0; latch_ = 0; padKeys_ = 0; ptrDown_ = false; ptrLatch_ = 0; uiKeys_ = 0; keysDown_.clear(); kbStylus_ = false; lsOn_ = false; sDown_ = false; touching_ = false; src_ = 0;
         const PadState& p = injected_ ? inj_ : hw_;          // buttons held across the switch must be released before they count
         for (auto& c : kPads) if (c.code < AX_LXN && padActive(p, c.code, 0.5)) suppressed_.insert(c.code);
         std::fill(actPrev_.begin(), actPrev_.end(), 0);

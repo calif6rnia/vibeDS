@@ -61,7 +61,8 @@
     { "match": { "name": "*shadow*" }, "mode": "flat" }
   ],
   "compose": [
-    { "id": "stars", "source": "other2d", "from": [0, 0, 256, 120], "to": [0.0, 0.0, 1.0, 0.45], "threshold": 0.1, "gain": 1.2, "nightOnly": true }
+    { "id": "stars", "source": "other2d", "from": [0, 0, 256, 120], "to": [0.0, 0.0, 1.0, 0.45], "threshold": 0.1, "gain": 1.2, "nightOnly": true },
+    { "id": "joined sky", "source": "sky" }
   ],
   "pack": {
     "index": ["*.nsbmd", "*.nsbtx", "bg/*.arc", "ftr/*.arc"],

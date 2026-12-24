@@ -83,6 +83,7 @@ struct EmuSession::Impl {
     std::vector<uint8_t> save; bool dirty = false; int sinceWrite = 0; mutable std::mutex saveMx;
     uint64_t frame = 0, gen = 1; PacketPtr last; bool lid = false;
     uint64_t lastSceneId = 0;
+    std::shared_ptr<const std::vector<int16_t>> mic; size_t micPos = 0; uint32_t micRnd = 0; double micLow = 0; int micRoom = 0; // restarts with every frame, so states and replays need nothing extra
     void applyClock() {
         if (hostRtc) { time_t t = time(nullptr); tm l{}; localtime_s(&l, &t); rtc = {l.tm_year + 1900, l.tm_mon + 1, l.tm_mday, l.tm_hour, l.tm_min, std::min(l.tm_sec, 59)}; }
         nds->RTC.SetDateTime(rtc[0], rtc[1], rtc[2], rtc[3], rtc[4], rtc[5]);
@@ -148,9 +149,9 @@ bool EmuSession::load(const std::string& rom, const std::string& save, std::func
     std::vector<uint8_t> sv; if (!save.empty()) readAll(u8p(save), sv);
     NDSCart::NDSCartArgs ca; if (!sv.empty()) { ca.SRAM = std::make_unique<u8[]>(sv.size()); memcpy(ca.SRAM.get(), sv.data(), sv.size()); ca.SRAMLength = (u32)sv.size(); }
     if (beforeBoot) beforeBoot();
-    step(0.65f, "Identifying the cartridge");
+    step(0.65f, "Booting the game");
     auto cart = NDSCart::ParseROM(std::move(data), (u32)n, this, std::move(ca)); if (!cart) return fail("The cartridge type was not recognised.");
-    step(0.75f, "Preparing the console");
+    step(0.75f, "Booting the game");
     NDSArgs a; a.Firmware = makeFirmware(); a.OutputSampleRate = 48000; a.Interpolation = (AudioInterpolation)std::clamp(d->set.snd_interp, 0, 4); a.BitDepth = AudioBitDepth::Auto;
     // most homebrew aborts at boot under the recompiler (tested with the ROMs in build_logs/homebrew) and is light enough to interpret
     const bool homebrew = hd.IsHomebrew() || hd.ARM9EntryAddress == 0x02004800;   // devkitPro start address: homebrew with a game code of its own (retail games start at 02000800)
@@ -158,10 +159,10 @@ bool EmuSession::load(const std::string& rom, const std::string& save, std::func
     d->nds = std::make_unique<DuoNDS>(std::move(a), this);
     d->sink.wideCull = d->wide; registerSink(d->nds.get(), &d->sink);
     { auto r = std::make_unique<SoftRenderer>(*d->nds); RendererSettings rs{}; rs.ScaleFactor = 1; rs.Threaded = true; r->SetRenderSettings(rs); d->nds->SetRenderer(std::move(r)); }
-    step(0.85f, "Inserting the cartridge");
+    step(0.85f, "Booting the game");
     d->nds->SetNDSCart(std::move(cart));
     { std::lock_guard l(d->saveMx); d->save.assign(d->nds->GetNDSSave(), d->nds->GetNDSSave() + d->nds->GetNDSSaveLength()); d->dirty = false; }
-    step(0.92f, "Starting the game"); d->boot(); d->applySettings(); d->info.running = true; step(1.f, "Ready"); return true;
+    step(0.92f, "Booting the game"); d->boot(); d->applySettings(); d->info.running = true; step(1.f, "Booting the game"); return true;
 }
 void EmuSession::setSettings(const Settings& s) { bool ch = s.snd_interp != d->set.snd_interp; d->set = s; if (!d->nds) setWideCull(s.emu_wide_cull); else if (ch) d->applySettings(); }
 void EmuSession::reset() { if (!d->nds) return; d->writeSave(); d->boot(); d->info.running = true; }
@@ -185,11 +186,18 @@ void EmuSession::setPatches(const std::vector<std::array<uint32_t, 2>>& c) {
     if (!d->nds) return; d->nds->AREngine.Cheats.clear(); if (c.empty()) return;
     ARCode a{}; a.Parent = nullptr; a.Name = "Duolume profile"; a.Enabled = true; for (auto& x : c) { a.Code.push_back(x[0]); a.Code.push_back(x[1]); } d->nds->AREngine.Cheats.push_back(std::move(a));
 }
+bool EmuSession::micSample(int16_t* out, int room) {
+    const bool again = room == 1535 && d->micRoom == 1; d->micRoom = room; if (again) return false;
+    if (d->micRnd) { uint32_t& r = d->micRnd; r ^= r << 13; r ^= r >> 17; r ^= r << 5; d->micLow += (int(r >> 16) - 32768 - d->micLow) * 0.5; *out = (int16_t)std::clamp(d->micLow * 1.4, -32768., 32767.); } // breath on the microphone
+    else *out = !d->mic || d->mic->empty() ? 0 : (*d->mic)[std::min(d->micPos++, d->mic->size() - 1)];
+    return true;
+}
 PacketPtr EmuSession::runFrame(const InputFrame& in, bool want) {
     if (!d->nds) return nullptr;
     auto t0 = std::chrono::steady_clock::now(); auto& n = *d->nds; auto& c = d->sink;
     n.SetKeyMask(in.keys & 0xFFF); if (in.touching) n.TouchScreen(std::min<int>(in.x, 255), std::min<int>(in.y, 191)); else n.ReleaseScreen();
     if (in.lid != d->lid) { d->lid = in.lid; n.SetLidClosed(in.lid); }
+    d->mic = in.mic; d->micPos = 0; d->micRnd = in.blow; d->micLow = 0;
     std::shared_ptr<FramePacket> p;
     if (want) {
         // the scene flushed before this frame is the one the display shows during it

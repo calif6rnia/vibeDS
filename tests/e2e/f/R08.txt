@@ -1,0 +1,34 @@
+# R08: 60 and 30 fps exports of one clip: length of sound and video, constant frame times, sound that belongs to the picture. Standard picture, so that the script stays short.
+# limit 120
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+eval TestPad.set({"buttons":16384})
+waitfor 20000 Replay.recordSeconds >= 3
+eval TestPad.clear()
+eval Replay.stopRecording("R08")
+waitfor 8000 Replay.count === 1
+eval gameInfo = ({}); App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+log "frames=" + Replay.frameCount
+eval Replay.exportVideo("file:///OUT/v60.mp4", {width:1280, height:720, fps:60, ui:true, picture:"standard"})
+waitfor 5000 Replay.exporting
+waitfor 60000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Replay.exportVideo("file:///OUT/v30.mp4", {width:1280, height:720, fps:30, ui:true, picture:"standard"})
+waitfor 5000 Replay.exporting
+waitfor 60000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+quit

@@ -17,6 +17,7 @@ class Tessellator {
 public:
     struct In { sm::V3 pos,prev; float uv[2],col[4]; };
     struct Tri { uint32_t v[3]{}; uint8_t noDisp=0; /*1: straight, normals only; 2: leave alone*/ bool flip=false; float amount=1; };
+    size_t outVerts=0,outIndices=0; // what the last run() wrote; V and I can be longer
     std::vector<Tri> tris; std::vector<uint32_t> firstIndex; // firstIndex[i]..firstIndex[i+1] = output of triangle i
     void begin(size_t n){tris.clear();tris.reserve(n);}
     // V and I are overwritten; their old contents only save re-initialising the memory.

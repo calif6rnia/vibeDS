@@ -1,0 +1,71 @@
+# MENU Card says when it was played, imported state gets a picture on its first load, homebrew has no "####" and no "0 MB", focus ring sits on Resume, disabled segments and buttons stay readable.
+# size 1280x800
+# limit 100
+waitfor 8000 App.menuOpen === true
+eval openTab("clips")
+wait 500
+shot OUT/clips_disabled.png
+eval openTab("games")
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+expect !(Library.info(0).lastPlayed > 0)
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+expect States.count === 1 && States.data(States.index(0, 0), 260) === ""
+eval States.load(0)
+waitfor 8000 States.data(States.index(0, 0), 260) !== ""
+log States.data(States.index(0, 0), 260)
+eval openTab("states")
+eval App.menuOpen = true
+wait 900
+shot OUT/states.png
+eval openTab("games")
+wait 600
+eval Nav.showFocus = true; Nav.focus(findItem("btn_resume"))
+wait 900
+log JSON.stringify([findItem("focus_ring").children[0].mapToItem(null, 0, 0), findItem("btn_resume").mapToItem(null, 0, 0), findItem("focus_ring").children[0].height, findItem("btn_resume").height])
+expect Math.abs(findItem("focus_ring").children[0].mapToItem(null, 0, 0).y + 4 - findItem("btn_resume").mapToItem(null, 0, 0).y) < 1
+expect Math.abs(findItem("focus_ring").children[0].mapToItem(null, 0, 0).x + 4 - findItem("btn_resume").mapToItem(null, 0, 0).x) < 1
+shot OUT/resume.png
+# the page slides in while the ring is shown: the ring has to stay on the button all the way
+eval openTab("states")
+wait 500
+eval openTab("games")
+eval Nav.showFocus = true; Nav.focus(findItem("btn_resume"))
+wait 520
+expect Math.abs(findItem("focus_ring").children[0].mapToItem(null, 0, 0).y + 4 - findItem("btn_resume").mapToItem(null, 0, 0).y) < 1.5
+eval Nav.showFocus = false
+eval App.menuOpen = false
+wait 700
+eval App.menuOpen = true
+eval Nav.showFocus = true; Nav.focus(findItem("btn_resume"))
+wait 90
+log JSON.stringify([findItem("focus_ring").children[0].mapToItem(null, 0, 0), findItem("btn_resume").mapToItem(null, 0, 0)])
+expect Math.abs(findItem("focus_ring").children[0].mapToItem(null, 0, 0).y + 4 - findItem("btn_resume").mapToItem(null, 0, 0).y) < 1.5
+wait 60
+expect Math.abs(findItem("focus_ring").children[0].mapToItem(null, 0, 0).y + 4 - findItem("btn_resume").mapToItem(null, 0, 0).y) < 1.5
+wait 500
+clickitem btn_info_0
+wait 700
+shot OUT/info_running.png
+eval Nav.back()
+wait 300
+eval Session.stop()
+waitfor 8000 Session.state === "idle"
+wait 700
+expect Library.info(0).lastPlayed > 0 && Library.info(0).lastPlayedText === "Played today"
+shot OUT/library_after.png
+eval Library.importRom("file:///HOMEBREW/touch_test.nds")
+waitfor 8000 Library.count >= 2
+wait 300
+eval launch(Library.info([0, 1].filter(function (i) { return Library.info(i).homebrew })[0]).path)
+waitfor 30000 Session.state === "running"
+wait 500
+eval App.menuOpen = true
+wait 900
+expect findItem("chip_code").text === "Homebrew"
+expect / KB$/.test(findItem("chip_size").text)
+log findItem("chip_code").text + " | " + findItem("chip_size").text
+shot OUT/homebrew.png

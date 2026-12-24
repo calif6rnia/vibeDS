@@ -1,0 +1,45 @@
+# D06 Enlarge the second screen by pressing the left stick (L3 injected through the real controller pipeline).
+# size 1280x720
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1000
+eval App.menuOpen = false
+eval TestPad.set({})
+wait 200
+eval Cfg.disp_layout = 0; Cfg.disp_pip = true; Cfg.disp_pip_opacity = 1
+wait 600
+expect Pad.connected === true && Layout.secondExpanded === false && Layout.secondRect.width < 320
+shot OUT/a_inset.png
+# press: once per press, not again while held
+eval TestPad.set({"buttons":128})
+wait 100
+expect Layout.secondExpanded === true
+wait 600
+expect Layout.secondExpanded === true
+eval TestPad.set({})
+wait 300
+log "enlarged " + Layout.secondRect
+expect Layout.secondExpanded === true && Math.abs(Layout.secondRect.height - 547) <= 2 && Math.abs(Layout.secondRect.x + Layout.secondRect.width / 2 - 640) <= 1
+shot OUT/b_enlarged.png
+eval TestPad.set({"buttons":128})
+wait 100
+eval TestPad.set({})
+wait 300
+expect Layout.secondExpanded === false && Layout.secondRect.width < 320
+shot OUT/c_inset_again.png
+# steering the stick without pressing it, or pressing the right stick (256: swaps the screens), must not do it
+eval TestPad.set({"lx":1})
+wait 200
+eval TestPad.set({"buttons":256})
+wait 200
+eval TestPad.set({})
+wait 200
+expect Layout.secondExpanded === false && Layout.mainIsBottom === false
+eval TestPad.clear()
+quit

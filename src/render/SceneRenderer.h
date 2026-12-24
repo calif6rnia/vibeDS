@@ -19,6 +19,7 @@ public:
         PacketPtr prev, cur; float t = 1; const Settings* s = nullptr; CameraParams cam;
         int width = 0, height = 0;                  // available output size (px) for the main screen; second screen uses secondW/H
         float aspect = 0;                           // wanted main aspect for screens with live 3D (0 = 4:3); 2D-only screens stay 4:3
+        int linesAbove = 0;                         // joined screens: DS lines of the upper screen drawn above the lower one; aspect is the shape of the whole
         bool bottomIsMain = true; bool hideUi = false;
         const ProfileRuntime* profile = nullptr;
         int secondW = 0, secondH = 0;               // 0 = automatic (same height as main, capped)
@@ -29,6 +30,7 @@ public:
         int mainW = 0, mainH = 0, secondW = 0, secondH = 0;
         float mainAspect = 4.f/3.f, secondAspect = 4.f/3.f;
         int drawCalls = 0; double gpuMs = 0; int texPending = 0; // textures still shown plain while the workers upscale them
+        std::string shaderError;                    // why the chosen user shader is not used, empty = fine
         bool topDown = true;                        // texture v=0 is the top edge: flip v relative to a GL framebuffer texture
         double buildMs = 0, submitMs = 0, postMs = 0; // CPU: scene build, draw submission, effects submission
         int vertices = 0, triangles = 0;

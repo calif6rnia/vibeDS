@@ -67,6 +67,9 @@ struct Track { AnPtr P,C; std::vector<int> match; std::vector<uint8_t> lerpable;
 struct SceneProcessor::Impl {
     RenderScene out; SceneStats st; Tessellator tess; uint32_t nextId=1; std::vector<AnPtr> cache; std::shared_ptr<Track> track;
     struct Hist{ std::vector<V3> p; uint64_t stamp; }; std::unordered_map<uint32_t,Hist> hist; uint64_t stamp=0,lastPrevId=0,lastCurId=0,lastGen=~0ull; float lastT=1; M4 lastG; // lastG: cur camera frame -> camera frame at lastT
+    struct Inst{const SolidMesh* solid;const ReplacementMesh* mesh;uint32_t item;V3 o,x,y,z;V3 dprev;float uv0[2],duvx[2],duvy[2];float col[4];uint32_t poly;}; struct Slot{size_t v,i;};
+    std::vector<Inst> insts,oldInsts; std::vector<Slot> places,oldPlaces; bool oldStill=false; // models written last time: what did not change stays in the buffers
+    void forgetModels(){oldInsts.clear();oldPlaces.clear();} bool fullTrees=false;
     std::unordered_map<uint64_t,SolidMeshPtr> solids; std::vector<V3> canon;
     std::shared_ptr<const CapScene> repPrev,repCur; const void* repProf=nullptr; float repT=-1; uint64_t repSet=0; bool repStill=false; int pending=0;
     std::unique_ptr<WorkPool> pool; struct Fit{float x=1,y=1,z=1;MeshPtr lod[3];}; std::unordered_map<const ReplacementMesh*,Fit> fits; const void* fitProf=nullptr;
@@ -79,7 +82,7 @@ struct SceneProcessor::Impl {
                 if(id[0]!=id[1]&&id[1]!=id[2]&&id[0]!=id[2])for(int k:id)o->indices.push_back(k); continue; }
             for(int k=0;k<3;k++){int v=m.indices[p.firstIndex+i+k];if(map[v]<0){map[v]=o->vertices.size();auto w=m.vertices[v];if(leaf){V3 ce=c.c*(1.f/c.n);float*x=w.pos;x[0]=ce.x+(x[0]-ce.x)*grow;x[1]=ce.y+(x[1]-ce.y)*grow;x[2]=ce.z+(x[2]-ce.z)*grow;}o->vertices.push_back(w);}o->indices.push_back(map[v]);}} q.indexCount=o->indices.size()-q.firstIndex; if(q.indexCount)o->parts.push_back(q); }
         return o; }
-    const ReplacementMesh* lod(const ReplacementMesh* m,int l){ const char* e=getenv("DUO_TREE_LOD"); if(l<=0||(e&&*e=='0'))return m; /* 0 = full detail, for tests */ auto&f=fits[m]; auto&p=f.lod[l-1]; if(!p)p=thin(*m,l==1?1:l==2?2:4,l==1?0.03f:l==2?0.05f:0.09f); return p.get(); }
+    const ReplacementMesh* lod(const ReplacementMesh* m,int l){ if(l<=0||fullTrees)return m; /* 0 = full detail, for tests */ auto&f=fits[m]; auto&p=f.lod[l-1]; if(!p)p=thin(*m,l==1?1:l==2?2:4,l==1?0.03f:l==2?0.05f:0.09f); return p.get(); }
     // The canopy (double-sided parts) of a generated model fills the box of the original foliage and not more.
     Fit fit(const ReplacementMesh* m){ auto i=fits.find(m); if(i!=fits.end())return i->second; Fit f; float mx=0,my=0,mz=0; for(auto&p:m->parts)if(p.doubleSided)for(uint32_t k=0;k<p.indexCount;k++){auto&v=m->vertices[m->indices[p.firstIndex+k]].pos;mx=std::max(mx,std::fabs(v[0]));my=std::max(my,v[1]);mz=std::max(mz,std::fabs(v[2]));} if(mx>0.5f)f.x=0.5f/mx; if(my>1)f.y=1/my; if(mz>0.5f)f.z=0.5f/mz; return fits[m]=f; }
     struct Tmp{V3 pos,prev;float uv[2],col[4];}; std::vector<Tmp> tmp;
@@ -134,12 +137,12 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
     { // the display runs faster than the game: the same instant again costs nothing and has no motion
         float k[]={(float)S.gfx_smooth_amount,(float)S.gfx_subdiv,(float)S.gfx_smooth,(float)S.gfx_interp,(float)S.gfx_billboards,(float)S.gfx_replacements,prof?(float)prof->enabled:-1.f}; uint64_t h=hashBytes(k,sizeof k); h=mix(h,cur?cur->generation:0);
         auto ps=prev?prev->scene:nullptr,cs=cur?cur->scene:nullptr;
-        if(cs&&cs==repCur&&(ps==repPrev||t>=1)&&t==repT&&prof==repProf&&h==repSet&&!pending){ if(!repStill){for(auto&v:out.vertices)std::memcpy(v.prev,v.pos,12);repStill=true;} st.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-T0).count(); return out; }
+        if(cs&&cs==repCur&&(ps==repPrev||t>=1)&&t==repT&&prof==repProf&&h==repSet&&!pending){ if(!repStill){for(auto&v:out.vertices)std::memcpy(v.prev,v.pos,12);repStill=true;oldStill=true;} st.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-T0).count(); return out; }
         repPrev=ps;repCur=cs;repT=t;repProf=prof;repSet=h;repStill=false;pending=0; }
-    if(solids.size()>2000)solids.clear();
-    if(fitProf!=prof){fits.clear();fitProf=prof;}
+    if(solids.size()>2000){solids.clear();forgetModels();}
+    if(fitProf!=prof){fits.clear();fitProf=prof;forgetModels();} { const char* e=getenv("DUO_TREE_LOD"); fullTrees=e&&*e=='0'; }
     st={}; out.draws.clear();out.projections.clear();out.src.reset();out.trackedObjects=out.interpolatedObjects=0;out.cut=false;out.sceneId=0;
-    if(!cur||!cur->scene){out.vertices.clear();out.indices.clear();return out;} if(prof&&!prof->enabled)prof=nullptr;
+    if(!cur||!cur->scene){forgetModels();out.vertices.clear();out.indices.clear();return out;} if(prof&&!prof->enabled)prof=nullptr;
     if(cur->generation!=lastGen){ if(lastGen!=~0ull){hist.clear();cache.clear();track.reset();} lastGen=cur->generation; lastCurId=0; }
     AnPtr C=get(cur->scene,cur->generation),P=prev&&prev->generation==cur->generation&&prev->scene&&prev->scene!=cur->scene&&prev->scene->sceneId!=cur->scene->sceneId?get(prev->scene,prev->generation):nullptr;
     t=std::clamp(t,0.f,1.f); auto Tk=match(P,C); if(!P||!S.gfx_interp)t=1;
@@ -156,11 +159,11 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
     for(size_t j=0;j<C->objs.size();j++){auto&o=C->objs[j];const Obj*po=Tk->match[j]>=0&&P?&P->objs[Tk->match[j]]:nullptr; if(t<0.5f&&!po&&P)continue; items.push_back({C.get(),&o,po&&Tk->lerpable[j]?po:nullptr,(uint32_t)nv,0});nv+=o.vtxCount;}
     if(lerping&&t<0.5f)for(int i:Tk->gone){auto&o=P->objs[i];items.push_back({P.get(),&o,nullptr,(uint32_t)nv,0});nv+=o.vtxCount;}
     if(tmp.size()<nv)tmp.resize(nv);
-    M4 goneCam; if(lerping)goneCam=interp(M4{},Tk->D,t,{});
+    std::vector<M4> ms; M4 goneCam; if(lerping)goneCam=interp(M4{},Tk->D,t,{});
     for(auto& it:items){ auto&o=*it.o; auto&A=*it.A; auto&Q=*A.scene; int pi=A.projOf[o.mats[0]]; bool gone=it.A!=C.get(); bool lp=lerping&&it.po;
         int pj=lp?P->projOf[it.po->mats[0]]:-1; auto key=std::make_pair(gone?~pi:pi,pj); auto f=projIdx.find(key);
         if(f==projIdx.end()){ Mat4 m; for(int k=0;k<16;k++)m.m[k]=float(lp&&P->ortho[pj]==A.ortho[pi]?P->proj[pj].m[k]+(A.proj[pi].m[k]-P->proj[pj].m[k])*t:A.proj[pi].m[k]); f=projIdx.emplace(key,(int)out.projections.size()).first; out.projections.push_back(m);} it.proj=f->second;
-        std::vector<M4> ms(o.mats.size()); bool snap=false; std::vector<M4> pm;
+        ms.resize(o.mats.size()); bool snap=false;
         for(size_t k=0;k<ms.size();k++){ const M4& B=A.pos[o.mats[k]]; if(!lp){ms[k]=lerping&&!o.ortho?mul(B,gone?goneCam:cam):B;continue;}
             M4 A1=P->pos[it.po->mats[k]]; if(!o.ortho)A1=mul(A1,Tk->D); double e=0; for(int c=0;c<3;c++)e=std::max(e,std::fabs(A1.m[12+c]-B.m[12+c])); for(int r=0;r<3;r++)for(int c=0;c<3;c++)e=std::max(e,std::fabs(A1.m[r*4+c]-B.m[r*4+c])*std::max(0.25f,o.radius));
             M4 m=B; if(e>0.0003*len(o.c)+0.0006)m=interp(A1,B,t,len(o.mc)<3*o.radius+0.01f?V3{}:o.mc,&snap); ms[k]=o.ortho?m:mul(m,cam); }
@@ -176,7 +179,7 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
             for(int k=0;k<2;k++){float u=v.uv[k]/16.f;if(lp){float u0=v0[i].uv[k]/16.f+shift[k];u=uvSnap[k]?(t<0.5f?u0:u):u0+(u-u0)*t;}q.uv[k]=u/dim[k];}
             for(int k=0;k<3;k++)q.col[k]=(lp?v0[i].color[k]+(v.color[k]-v0[i].color[k])*t:v.color[k])/31.f; q.col[3]=alpha;
             q.prev=hh?h->second.p[i]:o.ortho?q.pos:xf(back,q.pos); }
-        auto&H=hist[o.id]; H.stamp=stamp; H.p.resize(o.vtxCount); for(uint32_t i=0;i<o.vtxCount;i++)H.p[i]=tmp[it.base+i].pos;
+        auto&H=h!=hist.end()?h->second:hist[o.id]; H.stamp=stamp; H.p.resize(o.vtxCount); for(uint32_t i=0;i<o.vtxCount;i++)H.p[i]=tmp[it.base+i].pos;
     }
     if((stamp&63)==0)for(auto i=hist.begin();i!=hist.end();)i=i->second.stamp+30<stamp?hist.erase(i):std::next(i);
     lastG=cam; lastCurId=Sc.sceneId; lastT=t; out.interpolatedObjects=st.interpolated;
@@ -184,7 +187,7 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
 
     // polygons in DS order. Replaced objects are taken out here.
     struct PRef{uint32_t item,poly;uint32_t sort;bool trans;}; std::vector<PRef> refs; refs.reserve(Sc.polygons.size());
-    struct Inst{const SolidMesh* solid;const ReplacementMesh* mesh;uint32_t item;V3 o,x,y,z;V3 dprev;float uv0[2],duvx[2],duvy[2];float col[4];uint32_t poly;}; std::vector<Inst> insts;
+    insts.clear();
     std::vector<uint32_t> oflags(items.size()); std::vector<uint8_t> noDisp(items.size(),0),drop(items.size(),0),merged(items.size(),0); std::vector<float> amt(items.size(),1);
     float amount=S.gfx_smooth?std::clamp((float)S.gfx_smooth_amount,0.f,1.5f):0.f; int level=std::clamp(S.gfx_subdiv,0,2);
     for(size_t ii=0;ii<items.size();ii++){ auto&it=items[ii]; auto&o=*it.o; auto&Q=*it.A->scene; auto&p=Q.polygons[o.firstPoly]; uint32_t f=0; int mode=p.attr>>4&3; const CapTexture* tx=o.tex>=0?Q.textures[o.tex].get():nullptr; const TextureRule* tr=prof&&tx?prof->texture(tx->hash):nullptr; uint32_t tags=tr?tr->tags:0;
@@ -242,6 +245,13 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
             in.uv0[0]=q[tl].uv[0];in.uv0[1]=q[tl].uv[1];in.duvx[0]=du[0];in.duvy[1]=-dv[1]; for(int k=0;k<4;k++)in.col[k]=(q[0].col[k]+q[1].col[k]+q[2].col[k]+q[3].col[k])/4; in.poly=o.firstPoly; insts.push_back(in); done++; if(pp+used>=o.polyCount)used=o.polyCount-pp,drop[ii]=1; }
             if(drop[ii]){st.billboards+=done;f|=RD_Billboard|RD_Replaced;}else{insts.resize(insts.size()-done);if(noDisp[ii]==0)noDisp[ii]=1;} }
         oflags[ii]=f; }
+    // Small cut-out pictures that stay flat (fruit with solid billboards off) would hang inside a new, thicker crown: slide them out along the
+    // line of sight too. Scaling about the eye keeps their place and size on the screen.
+    if(std::any_of(insts.begin(),insts.end(),[](auto&i){return i.mesh!=nullptr;}))for(size_t ii=0;ii<items.size();ii++){ auto&it=items[ii];auto&o=*it.o;auto&Q=*it.A->scene; if(drop[ii]||o.tex<0||o.polyCount>64||(oflags[ii]&(RD_Ortho|RD_Sky|RD_Translucent|RD_Shadow|RD_ShadowMask|RD_DepthEqual)))continue;
+        const CapTexture&tx=*Q.textures[o.tex]; if(!tx.hasAlpha||tx.translucent)continue; const TextureRule*tr=prof?prof->texture(tx.hash):nullptr; if(tr&&(tr->tags&(TT_UI|TT_Shadow|TT_Sky)))continue;
+        for(uint32_t pp=0;pp<o.polyCount;){ auto&p=Q.polygons[o.firstPoly+pp]; uint32_t n=p.count; pp++; if(n==3&&pp<o.polyCount&&Q.polygons[o.firstPoly+pp].count==3&&Q.polygons[o.firstPoly+pp].firstVertex==p.firstVertex+3){n=6;pp++;} Tmp*q=&tmp[it.base+p.firstVertex-o.vtx0]; // a quad or a pair of triangles moves as one
+            V3 lo=q[0].pos,hi=lo; for(uint32_t k=1;k<n;k++){V3 v=q[k].pos;lo={std::min(lo.x,v.x),std::min(lo.y,v.y),std::min(lo.z,v.z)};hi={std::max(hi.x,v.x),std::max(hi.y,v.y),std::max(hi.z,v.z)};} const V3 c=(lo+hi)*0.5f; const float size=len(hi-lo);
+            for(auto&m:insts)if(m.mesh&&size<0.7f*len(m.x)){ V3 e=m.o+m.y*0.5f,ax[3]={m.x*0.62f,m.y*0.58f,m.z*0.62f}; double A=0,B=0,K=-1; for(auto&x:ax){double l=dot(x,x);if(l<1e-9)continue;double u=dot(c,x)/l,w=dot(e,x)/l;A+=u*u;B-=2*u*w;K+=w*w;} double d=B*B-4*A*K; if(A+B+K<0&&d>0&&A>0){float s=float((-B-std::sqrt(d))/(2*A))-0.25f*size/std::max(1e-3f,len(c)); if(s>0.3f&&s<1)for(uint32_t k=0;k<n;k++){q[k].pos=q[k].pos*s;q[k].prev=q[k].prev*s;} break;} } } }
     for(size_t ii=0;ii<items.size();ii++){ if(drop[ii])continue; auto&it=items[ii];auto&o=*it.o;auto&Q=*it.A->scene; bool tr=oflags[ii]&(RD_Translucent); auto&pm=out.projections[it.proj].m;
         for(uint32_t i=0;i<o.polyCount;i++){auto&p=Q.polygons[o.firstPoly+i]; uint32_t key=0; const Tmp*q=&tmp[it.base+p.firstVertex-o.vtx0]; V3 a=q[0].pos; bool deg=true; for(int k=1;k<p.count;k++)deg&=q[k].pos.x==a.x&&q[k].pos.y==a.y&&q[k].pos.z==a.z; if(deg)continue;
             if(tr&&!(Sc.swapFlags&1)){float y0=1e9f,y1=-1e9f;for(int k=0;k<p.count;k++){V3 v=q[k].pos;float y=v.x*pm[1]+v.y*pm[5]+v.z*pm[9]+pm[13],w=v.x*pm[3]+v.y*pm[7]+v.z*pm[11]+pm[15];float sy=w>1e-4f?std::clamp((1-y/w)*0.5f,0.f,1.f)*p.viewport[3]+p.viewport[1]:192;y0=std::min(y0,sy);y1=std::max(y1,sy);}key=uint32_t(std::clamp(y1,0.f,255.f))<<8|uint32_t(std::clamp(y0,0.f,255.f));}
@@ -262,17 +272,20 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
     // solid models: after the opaque pass, before translucent
     // Fruit hangs on the outside of a new crown: slide it along the line of sight, so it stays where the game shows it.
     for(auto&in:insts)if(in.solid)for(auto&m:insts)if(m.mesh){ V3 c=in.o+in.y*0.5f,e=m.o+m.y*0.5f,ax[3]={m.x*0.62f,m.y*0.58f,m.z*0.62f}; double A=0,B=0,K=-1; for(auto&x:ax){double l=dot(x,x);if(l<1e-9)continue;double u=dot(c,x)/l,w=dot(e,x)/l;A+=u*u;B-=2*u*w;K+=w*w;} double q=B*B-4*A*K; if(A+B+K<0&&q>0&&A>0){float s=float((-B-std::sqrt(q))/(2*A)); if(s>0.3f&&s<1){in.o=in.o*s;in.x=in.x*s;in.y=in.y*s;in.z=in.z*s;in.dprev=in.dprev*s;} break;} }
-    struct Slot{size_t v,i;}; std::vector<Slot> places; size_t nV=out.vertices.size(),nI=out.indices.size(); for(auto&in:insts){places.push_back({nV,nI});nV+=in.solid?in.solid->vertices.size():in.mesh->vertices.size();nI+=in.solid?in.solid->indices.size():in.mesh->indices.size();} const bool many=nV-out.vertices.size()>8000; out.vertices.resize(nV);out.indices.resize(nI);
-    auto one=[&](int n){ auto&in=insts[n]; RVertex* o=&out.vertices[places[n].v]; uint32_t* x=&out.indices[places[n].i]; const uint32_t base=places[n].v; V3 nx=in.x*(1/std::max(1e-9f,dot(in.x,in.x))),ny=in.y*(1/std::max(1e-9f,dot(in.y,in.y))),nz=in.z*(1/std::max(1e-9f,dot(in.z,in.z)));
+    places.clear(); size_t nV=tess.outVerts,nI=tess.outIndices; for(auto&in:insts){places.push_back({nV,nI});nV+=in.solid?in.solid->vertices.size():in.mesh->vertices.size();nI+=in.solid?in.solid->indices.size():in.mesh->indices.size();} const bool many=nV-tess.outVerts>8000; out.vertices.resize(nV);out.indices.resize(nI);
+    auto one=[&](int n){ auto&in=insts[n]; RVertex* o=&out.vertices[places[n].v]; uint32_t* x=&out.indices[places[n].i]; const uint32_t base=places[n].v; bool sameI=false,sameV=false; // a model in the same place of the buffers as last time keeps its indices, one that did not move also its vertices
+        if(n<(int)oldInsts.size()&&oldPlaces[n].v==places[n].v&&oldPlaces[n].i==places[n].i){auto&p=oldInsts[n];sameI=p.solid==in.solid&&p.mesh==in.mesh;sameV=sameI&&!std::memcmp(&p.o,&in.o,sizeof(V3)*5)&&!std::memcmp(p.uv0,in.uv0,sizeof(float)*10)&&(!oldStill||(in.dprev.x==0&&in.dprev.y==0&&in.dprev.z==0));}
+        if(sameV)return; V3 nx=in.x*(1/std::max(1e-9f,dot(in.x,in.x))),ny=in.y*(1/std::max(1e-9f,dot(in.y,in.y))),nz=in.z*(1/std::max(1e-9f,dot(in.z,in.z)));
         auto put=[&](const float*p,const float*n,float u,float v,const float*c){V3 w=in.o+in.x*p[0]+in.y*p[1]+in.z*p[2],q=w+in.dprev,m=norm(nx*n[0]+ny*n[1]+nz*n[2]);*o++={{w.x,w.y,w.z},{q.x,q.y,q.z},{m.x,m.y,m.z},{u,v},{c[0]*in.col[0],c[1]*in.col[1],c[2]*in.col[2],c[3]*in.col[3]}};};
-        if(in.solid){for(auto&v:in.solid->vertices)put(v.pos,v.normal,in.uv0[0]+in.duvx[0]*v.uv[0],in.uv0[1]+in.duvy[1]*v.uv[1],v.color);for(uint32_t i:in.solid->indices)*x++=base+i;}
-        else{for(auto&v:in.mesh->vertices)put(v.pos,v.normal,v.uv[0],v.uv[1],v.color);for(uint32_t i:in.mesh->indices)*x++=base+i;} };
+        if(in.solid){for(auto&v:in.solid->vertices)put(v.pos,v.normal,in.uv0[0]+in.duvx[0]*v.uv[0],in.uv0[1]+in.duvy[1]*v.uv[1],v.color);if(!sameI)for(uint32_t i:in.solid->indices)*x++=base+i;}
+        else{for(auto&v:in.mesh->vertices)put(v.pos,v.normal,v.uv[0],v.uv[1],v.color);if(!sameI)for(uint32_t i:in.mesh->indices)*x++=base+i;} };
     if(many){if(!pool)pool=std::make_unique<WorkPool>();pool->run((int)insts.size(),one);}else for(int n=0;n<(int)insts.size();n++)one(n);
+    oldPlaces=places;oldStill=false;
     for(size_t n=0;n<insts.size();n++){ auto&in=insts[n]; const uint32_t i0=places[n].i; RDraw d=mk(in.item,in.poly); d.attr|=0xC0; d.flags|=RD_Replaced; d.flags&=~(RD_NoShadowCast|RD_Translucent);
         if(in.solid){d.firstIndex=i0;d.indexCount=in.solid->indices.size();out.draws.push_back(d);continue;}
         d.attr=(d.attr&~0x1f0030u)|0x1f0000; if(in.mesh->parts.empty()){d.firstIndex=i0;d.indexCount=in.mesh->indices.size();out.draws.push_back(d);}
         for(auto&p:in.mesh->parts){RDraw e=d;e.firstIndex=i0+p.firstIndex;e.indexCount=p.indexCount;if(p.texture){e.texture=p.texture;e.texParam=p.texParam;}if(!p.doubleSided)e.attr=(e.attr&~0xC0u)|0x80;out.draws.push_back(e);} }
-    (void)firstTrans; out.draws.insert(out.draws.end(),trans.begin(),trans.end());
+    oldInsts=insts; (void)firstTrans; out.draws.insert(out.draws.end(),trans.begin(),trans.end());
     st.trisOut=out.indices.size()/3; st.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-T0).count(); return out;
 }
 }

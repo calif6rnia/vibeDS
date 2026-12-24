@@ -1,0 +1,45 @@
+# size 1280x720
+# limit 100
+# Picture bugs: (a) fruit stays when solid billboards are off, (b) bloom leaves the 2D panels alone, (c) no stretched leaves with a strong perspective.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 1500
+shot OUT/solid.png
+eval Cfg.gfx_billboards = false
+wait 700
+shot OUT/flat.png
+eval Cfg.gfx_replacements = false
+wait 700
+shot OUT/orig.png
+eval Cfg.gfx_replacements = true; Cfg.gfx_billboards = true
+wait 700
+eval Cfg.gfx_bloom = 1
+wait 600
+shot OUT/bloom.png
+eval Cfg.gfx_bloom = 0
+wait 600
+shot OUT/nobloom.png
+eval Cfg.cam_perspective = 0.5
+wait 900
+shot OUT/p50.png
+eval Cfg.cam_perspective = 0.8
+wait 900
+shot OUT/p80.png
+eval Cfg.cam_perspective = 1.0
+wait 900
+shot OUT/p100.png
+eval Cfg.cam_perspective = -0.5
+wait 900
+shot OUT/m50.png
+eval Cfg.cam_perspective = 0
+wait 900
+shot OUT/p0.png
+expect Session.state === "paused"

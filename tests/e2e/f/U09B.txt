@@ -1,0 +1,452 @@
+# U09 every menu control works (70_ui_ctlB, own data folder
+# limit 115
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count > 0
+eval Cfg.ui_reduce_motion = true
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+wait 300
+eval States.importState("file:///STATE/town.mln")
+wait 500
+eval States.load(States.count - 1)
+wait 900
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 250
+expect showItem("ctl_gfx_ao")
+wait 40
+clickitem ctl_gfx_ao_0
+wait 20
+expect Cfg.gfx_ao === 0
+clickitem ctl_gfx_ao_1
+wait 20
+expect Cfg.gfx_ao === 1
+clickitem ctl_gfx_ao_2
+wait 20
+expect Cfg.gfx_ao === 2
+clickitem ctl_gfx_ao_0
+wait 20
+expect Cfg.gfx_ao === 0
+eval Cfg.gfx_ao = 2
+wait 30
+expect showItem("ctl_gfx_ao_distance")
+wait 40
+eval probe = Cfg.gfx_ao_distance
+eval findItem("ctl_gfx_ao_distance").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_ao_distance !== probe
+eval probe = Cfg.gfx_ao_distance
+clickitem ctl_gfx_ao_distance
+wait 20
+expect Cfg.gfx_ao_distance !== probe
+eval Cfg.gfx_ao = 2
+wait 30
+expect showItem("ctl_gfx_ao_strength")
+wait 40
+eval probe = Cfg.gfx_ao_strength
+eval findItem("ctl_gfx_ao_strength").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_ao_strength !== probe
+eval probe = Cfg.gfx_ao_strength
+clickitem ctl_gfx_ao_strength
+wait 20
+expect Cfg.gfx_ao_strength !== probe
+expect showItem("ctl_gfx_vertex_ao")
+wait 40
+eval probe = Cfg.gfx_vertex_ao
+clickitem ctl_gfx_vertex_ao
+wait 20
+expect Cfg.gfx_vertex_ao === !probe
+clickitem ctl_gfx_vertex_ao
+wait 20
+expect Cfg.gfx_vertex_ao === probe
+expect showItem("ctl_gfx_shadows")
+wait 40
+eval probe = Cfg.gfx_shadows
+clickitem ctl_gfx_shadows
+wait 20
+expect Cfg.gfx_shadows === !probe
+clickitem ctl_gfx_shadows
+wait 20
+expect Cfg.gfx_shadows === probe
+expect showItem("ctl_gfx_shadow_strength")
+wait 40
+eval probe = Cfg.gfx_shadow_strength
+eval findItem("ctl_gfx_shadow_strength").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_shadow_strength !== probe
+eval probe = Cfg.gfx_shadow_strength
+clickitem ctl_gfx_shadow_strength
+wait 20
+expect Cfg.gfx_shadow_strength !== probe
+expect showItem("ctl_gfx_sun_azimuth")
+wait 40
+eval probe = Cfg.gfx_sun_azimuth
+eval findItem("ctl_gfx_sun_azimuth").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_sun_azimuth !== probe
+eval probe = Cfg.gfx_sun_azimuth
+clickitem ctl_gfx_sun_azimuth
+wait 20
+expect Cfg.gfx_sun_azimuth !== probe
+expect showItem("ctl_gfx_sun_elevation")
+wait 40
+eval probe = Cfg.gfx_sun_elevation
+eval findItem("ctl_gfx_sun_elevation").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_sun_elevation !== probe
+eval probe = Cfg.gfx_sun_elevation
+clickitem ctl_gfx_sun_elevation
+wait 20
+expect Cfg.gfx_sun_elevation !== probe
+expect showItem("ctl_gfx_rim")
+wait 40
+eval probe = Cfg.gfx_rim
+clickitem ctl_gfx_rim
+wait 20
+expect Cfg.gfx_rim === !probe
+clickitem ctl_gfx_rim
+wait 20
+expect Cfg.gfx_rim === probe
+expect showItem("ctl_gfx_rim_strength")
+wait 40
+eval probe = Cfg.gfx_rim_strength
+eval findItem("ctl_gfx_rim_strength").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_rim_strength !== probe
+eval probe = Cfg.gfx_rim_strength
+clickitem ctl_gfx_rim_strength
+wait 20
+expect Cfg.gfx_rim_strength !== probe
+expect showItem("ctl_gfx_subdiv")
+wait 40
+clickitem ctl_gfx_subdiv_0
+wait 20
+expect Cfg.gfx_subdiv === 0
+clickitem ctl_gfx_subdiv_1
+wait 20
+expect Cfg.gfx_subdiv === 1
+clickitem ctl_gfx_subdiv_2
+wait 20
+expect Cfg.gfx_subdiv === 2
+clickitem ctl_gfx_subdiv_0
+wait 20
+expect Cfg.gfx_subdiv === 0
+eval Cfg.gfx_subdiv = 2
+wait 30
+expect showItem("ctl_gfx_smooth")
+wait 40
+eval probe = Cfg.gfx_smooth
+clickitem ctl_gfx_smooth
+wait 20
+expect Cfg.gfx_smooth === !probe
+clickitem ctl_gfx_smooth
+wait 20
+expect Cfg.gfx_smooth === probe
+eval Cfg.gfx_smooth = true
+wait 30
+expect showItem("ctl_gfx_smooth_amount")
+wait 40
+eval probe = Cfg.gfx_smooth_amount
+eval findItem("ctl_gfx_smooth_amount").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_smooth_amount !== probe
+eval probe = Cfg.gfx_smooth_amount
+clickitem ctl_gfx_smooth_amount
+wait 20
+expect Cfg.gfx_smooth_amount !== probe
+expect showItem("ctl_gfx_billboards")
+wait 40
+eval probe = Cfg.gfx_billboards
+clickitem ctl_gfx_billboards
+wait 20
+expect Cfg.gfx_billboards === !probe
+clickitem ctl_gfx_billboards
+wait 20
+expect Cfg.gfx_billboards === probe
+expect showItem("ctl_gfx_replacements")
+wait 40
+eval probe = Cfg.gfx_replacements
+clickitem ctl_gfx_replacements
+wait 20
+expect Cfg.gfx_replacements === !probe
+clickitem ctl_gfx_replacements
+wait 20
+expect Cfg.gfx_replacements === probe
+expect showItem("ctl_gfx_wireframe")
+wait 40
+eval probe = Cfg.gfx_wireframe
+clickitem ctl_gfx_wireframe
+wait 20
+expect Cfg.gfx_wireframe === !probe
+clickitem ctl_gfx_wireframe
+wait 20
+expect Cfg.gfx_wireframe === probe
+expect showItem("ctl_gfx_texfilter")
+wait 40
+clickitem ctl_gfx_texfilter_0
+wait 20
+expect Cfg.gfx_texfilter === 0
+clickitem ctl_gfx_texfilter_1
+wait 20
+expect Cfg.gfx_texfilter === 1
+clickitem ctl_gfx_texfilter_2
+wait 20
+expect Cfg.gfx_texfilter === 2
+clickitem ctl_gfx_texfilter_3
+wait 20
+expect Cfg.gfx_texfilter === 3
+clickitem ctl_gfx_texfilter_4
+wait 20
+expect Cfg.gfx_texfilter === 4
+clickitem ctl_gfx_texfilter_0
+wait 20
+expect Cfg.gfx_texfilter === 0
+eval Cfg.gfx_texfilter = 3
+wait 60
+expect showItem("ctl_gfx_texscale")
+wait 40
+clickitem ctl_gfx_texscale_1
+wait 20
+expect Cfg.gfx_texscale === 1
+clickitem ctl_gfx_texscale_2
+wait 20
+expect Cfg.gfx_texscale === 2
+clickitem ctl_gfx_texscale_4
+wait 20
+expect Cfg.gfx_texscale === 4
+clickitem ctl_gfx_texscale_1
+wait 20
+expect Cfg.gfx_texscale === 1
+expect showItem("ctl_gfx_scale")
+wait 40
+eval probe = Cfg.gfx_scale
+eval findItem("ctl_gfx_scale").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_scale !== probe
+eval probe = Cfg.gfx_scale
+clickitem ctl_gfx_scale
+wait 20
+expect Cfg.gfx_scale !== probe
+expect showItem("ctl_gfx_msaa")
+wait 40
+clickitem ctl_gfx_msaa_0
+wait 20
+expect Cfg.gfx_msaa === 0
+clickitem ctl_gfx_msaa_2
+wait 20
+expect Cfg.gfx_msaa === 2
+clickitem ctl_gfx_msaa_4
+wait 20
+expect Cfg.gfx_msaa === 4
+clickitem ctl_gfx_msaa_8
+wait 20
+expect Cfg.gfx_msaa === 8
+clickitem ctl_gfx_msaa_0
+wait 20
+expect Cfg.gfx_msaa === 0
+expect showItem("ctl_gfx_interp")
+wait 40
+eval probe = Cfg.gfx_interp
+clickitem ctl_gfx_interp
+wait 20
+expect Cfg.gfx_interp === !probe
+clickitem ctl_gfx_interp
+wait 20
+expect Cfg.gfx_interp === probe
+expect showItem("ctl_gfx_temporal")
+wait 40
+eval probe = Cfg.gfx_temporal
+clickitem ctl_gfx_temporal
+wait 20
+expect Cfg.gfx_temporal === !probe
+clickitem ctl_gfx_temporal
+wait 20
+expect Cfg.gfx_temporal === probe
+expect showItem("ctl_cam_zoom")
+wait 40
+eval probe = Cfg.cam_zoom
+eval findItem("ctl_cam_zoom").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.cam_zoom !== probe
+eval probe = Cfg.cam_zoom
+clickitem ctl_cam_zoom
+wait 20
+expect Cfg.cam_zoom !== probe
+expect showItem("ctl_cam_perspective")
+wait 40
+eval probe = Cfg.cam_perspective
+eval findItem("ctl_cam_perspective").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.cam_perspective !== probe
+eval probe = Cfg.cam_perspective
+clickitem ctl_cam_perspective
+wait 20
+expect Cfg.cam_perspective !== probe
+expect showItem("ctl_gfx_uifilter")
+wait 40
+clickitem ctl_gfx_uifilter_0
+wait 20
+expect Cfg.gfx_uifilter === 0
+clickitem ctl_gfx_uifilter_1
+wait 20
+expect Cfg.gfx_uifilter === 1
+clickitem ctl_gfx_uifilter_2
+wait 20
+expect Cfg.gfx_uifilter === 2
+clickitem ctl_gfx_uifilter_0
+wait 20
+expect Cfg.gfx_uifilter === 0
+expect showItem("ctl_gfx_hires_font")
+wait 40
+eval probe = Cfg.gfx_hires_font
+clickitem ctl_gfx_hires_font
+wait 20
+expect Cfg.gfx_hires_font === !probe
+clickitem ctl_gfx_hires_font
+wait 20
+expect Cfg.gfx_hires_font === probe
+expect showItem("ctl_gfx_hires_icons")
+wait 40
+eval probe = Cfg.gfx_hires_icons
+clickitem ctl_gfx_hires_icons
+wait 20
+expect Cfg.gfx_hires_icons === !probe
+clickitem ctl_gfx_hires_icons
+wait 20
+expect Cfg.gfx_hires_icons === probe
+expect showItem("ctl_gfx_exposure")
+wait 40
+eval probe = Cfg.gfx_exposure
+eval findItem("ctl_gfx_exposure").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_exposure !== probe
+eval probe = Cfg.gfx_exposure
+clickitem ctl_gfx_exposure
+wait 20
+expect Cfg.gfx_exposure !== probe
+expect showItem("ctl_gfx_contrast")
+wait 40
+eval probe = Cfg.gfx_contrast
+eval findItem("ctl_gfx_contrast").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_contrast !== probe
+eval probe = Cfg.gfx_contrast
+clickitem ctl_gfx_contrast
+wait 20
+expect Cfg.gfx_contrast !== probe
+expect showItem("ctl_gfx_saturation")
+wait 40
+eval probe = Cfg.gfx_saturation
+eval findItem("ctl_gfx_saturation").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_saturation !== probe
+eval probe = Cfg.gfx_saturation
+clickitem ctl_gfx_saturation
+wait 20
+expect Cfg.gfx_saturation !== probe
+eval Cfg.gfx_bloom = 0.5
+wait 30
+expect showItem("ctl_gfx_bloom")
+wait 40
+eval probe = Cfg.gfx_bloom
+eval findItem("ctl_gfx_bloom").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_bloom !== probe
+eval probe = Cfg.gfx_bloom
+clickitem ctl_gfx_bloom
+wait 20
+expect Cfg.gfx_bloom !== probe
+eval Cfg.gfx_vignette = 0.5
+wait 30
+expect showItem("ctl_gfx_vignette")
+wait 40
+eval probe = Cfg.gfx_vignette
+eval findItem("ctl_gfx_vignette").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_vignette !== probe
+eval probe = Cfg.gfx_vignette
+clickitem ctl_gfx_vignette
+wait 20
+expect Cfg.gfx_vignette !== probe
+eval Cfg.gfx_sharpen = 0.5
+wait 30
+expect showItem("ctl_gfx_sharpen")
+wait 40
+eval probe = Cfg.gfx_sharpen
+eval findItem("ctl_gfx_sharpen").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.gfx_sharpen !== probe
+eval probe = Cfg.gfx_sharpen
+clickitem ctl_gfx_sharpen
+wait 20
+expect Cfg.gfx_sharpen !== probe
+eval openTab("controls")
+wait 250
+expect showItem("ctl_in_leftstick_touch")
+wait 40
+eval probe = Cfg.in_leftstick_touch
+clickitem ctl_in_leftstick_touch
+wait 20
+expect Cfg.in_leftstick_touch === !probe
+clickitem ctl_in_leftstick_touch
+wait 20
+expect Cfg.in_leftstick_touch === probe
+expect showItem("ctl_in_rightstick_stylus")
+wait 40
+eval probe = Cfg.in_rightstick_stylus
+clickitem ctl_in_rightstick_stylus
+wait 20
+expect Cfg.in_rightstick_stylus === !probe
+clickitem ctl_in_rightstick_stylus
+wait 20
+expect Cfg.in_rightstick_stylus === probe
+expect showItem("ctl_in_stylus_speed")
+wait 40
+eval probe = Cfg.in_stylus_speed
+eval findItem("ctl_in_stylus_speed").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.in_stylus_speed !== probe
+eval probe = Cfg.in_stylus_speed
+clickitem ctl_in_stylus_speed
+wait 20
+expect Cfg.in_stylus_speed !== probe
+expect showItem("ctl_in_deadzone")
+wait 40
+eval probe = Cfg.in_deadzone
+eval findItem("ctl_in_deadzone").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.in_deadzone !== probe
+eval probe = Cfg.in_deadzone
+clickitem ctl_in_deadzone
+wait 20
+expect Cfg.in_deadzone !== probe
+expect showItem("ctl_in_rumble")
+wait 40
+eval probe = Cfg.in_rumble
+clickitem ctl_in_rumble
+wait 20
+expect Cfg.in_rumble === !probe
+clickitem ctl_in_rumble
+wait 20
+expect Cfg.in_rumble === probe
+quit

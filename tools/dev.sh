@@ -24,7 +24,7 @@ build) L=$T/build_logs/.buildlock2; got=; busy(){ tasklist //FI "IMAGENAME eq ni
  [ -n "$got" ] || { echo "another build is running (normal, it may already include your saved files): run dev.sh build again"; exit 3; }
  trap '[ "$(cat $L/owner 2>/dev/null)" = $$ ] && { rm -f $L/owner; rmdir $L 2>/dev/null; }' EXIT
  for i in $(seq 100); do busy || break; sleep 1; done; busy && { echo "a previous build is still finishing: run dev.sh build again"; exit 3; }
- G=$T/build_logs/app_build_$$.log; nice -n 10 ninja -C $T/build-app -j3 Duolume > $G 2>&1; r=$?; grep -E "error:|undefined ref|ld returned" $G | cut -c1-260 | sort -u | head -20; echo "build exit $r ($G)"
+ G=$T/build_logs/app_build_$$.log; nice -n 10 ninja -C $T/build-app -j6 Duolume > $G 2>&1; r=$?; grep -E "error:|undefined ref|ld returned" $G | cut -c1-260 | sort -u | head -20; echo "build exit $r ($G)"
  if [ $r = 0 ] && ! grep -q "no work to do" $G; then cp $T/build-app/bin/Duolume.exe $T/build_logs/good/Duolume.exe && rm -rf $T/build_logs/good/tree.new && mkdir $T/build_logs/good/tree.new && cp -r $T/duolume/{src,qml,profiles,shaders,CMakeLists.txt} $T/build_logs/good/tree.new/ && rm -rf $T/build_logs/good/tree && mv $T/build_logs/good/tree.new $T/build_logs/good/tree; fi; exit $r;;
 feat) ID=$2; X=$3; O=${FEATOUT:-$T/build_logs/feat}/$ID; F=$T/duolume/tests/e2e/f
  S=; while [ -z "$S" ]; do for k in ${SLOTS:-1 2 3}; do mkdir $T/build_logs/slots/$k 2>/dev/null && S=$k && break; [ -n "$(find $T/build_logs/slots/$k -maxdepth 0 -mmin +4 2>/dev/null)" ] && rmdir $T/build_logs/slots/$k 2>/dev/null; done; [ -z "$S" ] && sleep 1; done; trap "rmdir $T/build_logs/slots/$S 2>/dev/null" EXIT

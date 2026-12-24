@@ -170,6 +170,14 @@ struct SessionController::Impl {
         }
         ring.setLive(false); drain(e); e.flushSave();
     }
+    // The game's own start-up up to its first picture belongs to loading: the same frames as always, only not slowed down to 60 per second
+    void bootFrames(EmuSession& e) {
+        const auto t0 = Clock::now(); const int most = 90;
+        for (int i = 0; i < most && !quit && e.info().running && Clock::now() - t0 < std::chrono::milliseconds(700); i++) {
+            progress(0.93 + 0.07 * i / most, "Booting the game"); const auto p = e.runFrame(InputFrame{}, true); if (!p) return;
+            for (auto* s : {&p->top, &p->bottom}) for (auto v : s->final) if (v != s->final[0]) return;
+        }
+    }
     void run(QString romPath, QString savePath) {
 #ifdef _WIN32
         timeBeginPeriod(1); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
@@ -178,9 +186,9 @@ struct SessionController::Impl {
             EmuSession e; Settings s; { std::lock_guard l(sm); s = set; setDirty = false; }
             e.setSettings(s); e.onRumble = [this](int ms) { if (q->onRumble) q->onRumble(ms); };
             const bool hook = !!q->beforeBoot;
-            if (hook) e.beforeBoot = [&, this] { return q->beforeBoot(romPath, [this](float f, const char* t) { progress(0.35 + 0.5 * std::clamp(f, 0.f, 1.f), t); }); };
-            // load() reports 0..0.55 before the hook and 0.65..1 after it
-            auto map = [hook](double f) { return !hook ? f : f < 0.6 ? f / 0.55 * 0.35 : 0.85 + (f - 0.65) / 0.35 * 0.15; };
+            if (hook) e.beforeBoot = [&, this] { return q->beforeBoot(romPath, [this](float f, const char* t) { progress(0.12 + 0.76 * std::clamp(f, 0.f, 1.f), t); }); };
+            // load() reports 0..0.55 before the hook and 0.65..1 after it. Building the pack is most of the work of a first launch; the last part belongs to booting
+            auto map = [hook](double f) { return !hook ? f : f < 0.6 ? f / 0.55 * 0.12 : 0.88 + (f - 0.65) / 0.35 * 0.05; };
             std::string err;
             if (!e.load(romPath.toStdString(), savePath.toStdString(), [&, this](float f, const char* t) { progress(map(f), t); }, &err)) {
                 { std::lock_guard l(tm); error = QString::fromStdString(err); } setState(Error);
@@ -188,6 +196,7 @@ struct SessionController::Impl {
                 { std::lock_guard l(tm); code = QString::fromStdString(e.info().gameCode); if (title.isEmpty()) title = QString::fromStdString(e.info().title); }
                 { std::lock_guard l(sm); if (!patches.empty()) patchDirty = true; }
                 ring.clear(); openAudio(s);
+                bootFrames(e); progress(1, "Ready");
                 if (!quit) { setState(Running); QMetaObject::invokeMethod(q, [this] { emit q->titleChanged(); emit q->launched(); }, Qt::QueuedConnection); }
                 loop(e, s); if (!quit) setState(Error);
             }

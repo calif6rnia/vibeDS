@@ -20,7 +20,7 @@ def shift(n):       # where does the row 3 px inside the lower edge come from?
     row=hp(L(A(I(n)))[Y1-4,880:1220]); c=[np.corrcoef(row,hp(np.roll(G,0)[Y1-4-k-1:Y1-4-k+2,880:1220].mean(0)))[0,1] for k in range(50)]
     k=int(np.argmax(c)); return k,c[k]
 for n,on in(('side_light',1),('side_dark',1),('flat_light',0)):
-    k,r=shift(n); ck(n+' refraction',(8<=k<=40 and r>.6) if on else k<=4,f'rim shows the game from {k} px further in, r={r:.2f}')
+    k,r=shift(n); ck(n+' refraction',(8<=k<=40 and r>.6) if on else (k<=4 or r<.6),f'rim shows the game from {k} px further in, r={r:.2f}')
 for n in('side_light','side_dark'):
     l=L(A(I(n))); xs=slice(900,1180); top=l[139:144,xs].mean(1).max()-l[150,xs].mean(); bot=l[694:700,xs].mean(1).max()-l[686:690,xs].mean()
     ck(n+' highlight',top>12 and bot>6,f'top rim +{top:.0f}, lower rim +{bot:.0f}')

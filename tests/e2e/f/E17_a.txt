@@ -67,7 +67,8 @@ move 500 300
 wait 60
 move 540 340
 wait 60
-move 560 350
+# the picture fills the window: the toolbar comes when the pointer rests on the top edge
+move 450 4
 wait 400
 clickitem hud_fullscreen
 waitfor 4000 root.visibility === 5

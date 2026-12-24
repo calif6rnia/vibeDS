@@ -43,7 +43,6 @@ Column {
         width: parent.width; spacing: 14
         visible: !Replay.exporting
         enabled: panel.ready
-        opacity: enabled ? 1 : 0.5
         Column { width: parent.width; spacing: 6
             Caption { text: "Picture" }
             Segmented { objectName: "ex_picture"; width: parent.width; stretch: true; options: [{ v: true, t: "Remastered" }, { v: false, t: "Standard" }]; value: panel.remastered; onPicked: (v) => panel.remastered = v }

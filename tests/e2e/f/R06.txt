@@ -1,0 +1,56 @@
+# R06: three camera keys; every frame shown DURING playback is traced with the camera it was really drawn with (Stats trace, render thread). R06.check.py compares it with the keyed path.
+# limit 120
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+eval TestPad.set({"buttons":16384})
+waitfor 20000 Replay.recordSeconds >= 3
+eval TestPad.clear()
+eval Replay.stopRecording("R06")
+waitfor 8000 Replay.count === 1
+eval gameInfo = ({}); App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.seek(20)
+waitfor 20000 !Replay.seeking && Replay.frame === 20
+eval Replay.addKey()
+eval Replay.seek(80)
+waitfor 20000 !Replay.seeking && Replay.frame === 80
+eval Replay.cam.yaw = 22; Replay.cam.pitch = 6; Replay.cam.zoom = 1.5; Replay.cam.panX = 0.4
+wait 300
+shot OUT/key2.png
+eval Replay.addKey()
+eval Replay.seek(150)
+waitfor 20000 !Replay.seeking && Replay.frame === 150
+eval Replay.cam.yaw = -18; Replay.cam.pitch = -3; Replay.cam.zoom = 1.1; Replay.cam.panX = -0.3
+wait 300
+shot OUT/key3.png
+eval Replay.addKey()
+expect Replay.keys.length === 3
+eval Replay.seek(0)
+waitfor 20000 !Replay.seeking && Replay.frame === 0
+wait 300
+shot OUT/start.png
+eval gameInfo.keys = JSON.stringify(Replay.keys)
+eval Stats.startTrace(); Replay.play()
+waitfor 20000 Replay.frame >= 76
+shot OUT/play1.png
+waitfor 20000 Replay.frame >= 120
+shot OUT/play2.png
+waitfor 20000 Replay.frame >= 156
+eval Replay.pause()
+eval gameInfo.trace = JSON.stringify(Stats.stopTrace())
+expect JSON.parse(gameInfo.trace).length > 30
+eval gameInfo.keysOut = gameInfo.keys
+log gameInfo.keysOut
+log gameInfo.trace
+quit

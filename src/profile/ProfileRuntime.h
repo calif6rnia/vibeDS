@@ -99,6 +99,7 @@ struct ProfileRuntime {
     std::unordered_map<uint64_t,BillboardPref> billboards; BillboardPref defaultBillboard;
     std::shared_ptr<const MeshLibrary> meshes;                  // source texture hash -> replacement, use mesh()
     std::vector<ComposeRule> compose;
+    bool skyAbove = false;                                      // compose source "sky": the upper screen can show the sky right above the 3D scene of the lower one
     std::shared_ptr<const HiresText> text; std::shared_ptr<const AtlasImage> atlas; // atlas is null when the pack has no font/icons
 
     // Lookups; all are safe on any thread and cheap. nullptr / default when there is no rule.
@@ -114,6 +115,10 @@ struct ProfileRuntime {
     std::shared_ptr<const Overlay2D> overlay(const CapScreen&, bool text, bool icons) const;
     // Detail of the other screen to blend in the sky of the main one (disp_compose).
     ComposeLayer composeLayer(const CapScreen& other) const;
+    // Joined screens (disp_join): is the upper screen the sky above the lower one in this frame? A map, a menu or a title says no.
+    bool showsSkyAbove(const FramePacket&) const;
+    // The upper screen continued to both sides: 768x192, the original in the middle 256 columns. Small stars repeat, large things (moon, clouds) do not.
+    static std::vector<uint32_t> wideSky(const CapScreen& upper);
 };
 using ProfilePtr = std::shared_ptr<const ProfileRuntime>;
 }

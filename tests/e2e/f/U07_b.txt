@@ -1,0 +1,144 @@
+# U07 dark pages: every page pictured at 1280x800 and 1920x1080 (dark); the layout probe of U08 finds cut or overlapping text.
+# size 1280x800
+# limit 100
+waitfor 8000 App.menuOpen === true
+eval Cfg.ui_reduce_motion = true
+eval Cfg.ui_theme = 1
+eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/U08_probe.qml").createObject(back.stage)
+expect findItem("u08") !== null
+expect Theme.dark === true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval App.menuOpen = true
+size 1280 800
+wait 200
+expect root.width === 1280 && root.height === 800
+expect root.openTab("games")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_games.png
+expect root.openTab("states")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_states.png
+expect root.openTab("clips")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_clips.png
+expect root.openTab("display")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_display.png
+expect root.openTab("graphics")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_graphics.png
+expect root.openTab("sound")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_sound.png
+expect root.openTab("controls")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_controls.png
+expect root.openTab("cheats")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_cheats.png
+expect root.openTab("profile")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_profile.png
+expect root.openTab("system")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1280_system.png
+size 1920 1080
+wait 200
+expect root.width === 1920 && root.height === 1080
+expect root.openTab("games")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_games.png
+expect root.openTab("states")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_states.png
+expect root.openTab("clips")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_clips.png
+expect root.openTab("display")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_display.png
+expect root.openTab("graphics")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_graphics.png
+expect root.openTab("sound")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_sound.png
+expect root.openTab("controls")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_controls.png
+expect root.openTab("cheats")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_cheats.png
+expect root.openTab("profile")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_profile.png
+expect root.openTab("system")
+wait 160
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/dark_1920_system.png

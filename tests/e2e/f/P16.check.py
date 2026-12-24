@@ -13,4 +13,14 @@ for g in ('w1','w2','town'):
     t=np.percentile(b@[.3,.59,.11],90)*.85; sa,sb=(L(a)>t).mean(),(L(b)>t).mean(); s=sa/max(sb,1e-3); ok=.80<r<1.25 and (g=='town' or s>.70)
     print(f'{g}: changed {f:.3f}  brightness {la:.0f} / original {lb:.0f} = {r:.2f}  bright cover {sa:.2f} / {sb:.2f} = {s:.2f}  {"ok" if ok else "BAD"}'); bad+=not ok; seen+=g!='town'
 if not seen: print('no winter trees seen on the title screen'); bad+=1
+# Cherry blossom (6 April) and midsummer trees by day: new shape, same brightness and same leaf colour as the original artwork.
+for g in ('spring','summer'):
+    n=0
+    for i in '1234':
+        a,b=load(f'{g}{i}_on'),load(f'{g}{i}_off'); m=np.abs(a-b).max(2)>24; f=m.mean()
+        if f<.02: continue
+        n+=1; ca,cb=a[m].mean(0),b[m].mean(0); r=ca.sum()/cb.sum(); d=np.abs(ca/ca.sum()-cb/cb.sum()).max()
+        pink=lambda x:((x[m][:,0]>x[m][:,1]*1.25)&(x[m][:,2]>x[m][:,1]*1.05)).mean(); pa,pb=pink(a),pink(b); ok=.8<r<1.25 and d<.05 and (g!='spring' or pa>.15)
+        print(f'{g}{i}: changed {f:.3f}  brightness ratio {r:.2f}  colour shift {d:.3f}  pink {pa:.2f} / {pb:.2f}  {"ok" if ok else "BAD"}'); bad+=not ok
+    if n<2: print(f'{g}: replaced trees seen in only {n} pictures'); bad+=1
 sys.exit(bool(bad))

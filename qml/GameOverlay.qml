@@ -17,35 +17,73 @@ Item {
     component Tool: IconButton { activeFocusOnTab: false; navigable: false; onClicked: hud.giveBack() }
     visible: inGame
 
+    // Where the toolbar can sit without covering the game: the bar above the picture, a bar beside it, or ("edge") hidden until the pointer rests on the top edge.
+    readonly property bool padOn: Cfg.disp_onscreen_pad === true
+    readonly property real barLong: 8 * 36 + 7 * tools.spacing + 16
+    readonly property real barThick: 50
+    readonly property rect picture: {
+        var a = Layout.mainRect, b = Layout.secondRect
+        if (!Layout.dual && !Layout.secondExpanded) return a
+        var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
+        return Qt.rect(x, y, Math.max(a.x + a.width, b.x + b.width) - x, Math.max(a.y + a.height, b.y + b.height) - y)
+    }
+    function coversInset(x, y, w, h) { if (!Layout.hasSecond || Layout.dual || Layout.secondExpanded) return false; var r = Layout.secondRect; return x < r.x + r.width && x + w > r.x && y < r.y + r.height && y + h > r.y }
+    readonly property string barPlace: {
+        var p = picture, rightGap = width - p.x - p.width
+        if (p.y >= barThick + 8 && !coversInset((width - barLong) / 2, 0, barLong, p.y)) return "top"
+        if (!padOn && height >= barLong + 40) {
+            if (rightGap >= barThick + 8 && !coversInset(width - rightGap, (height - barLong) / 2, rightGap, barLong)) return "right"
+            if (p.x >= barThick + 8 && !coversInset(0, (height - barLong) / 2, p.x, barLong)) return "left"
+        }
+        return "edge"
+    }
+    readonly property bool barSide: barPlace === "left" || barPlace === "right"
+    onBarPlaceChanged: { awake = false; dwell.stop() }
+    Timer { id: dwell; interval: 180; onTriggered: { hud.awake = true; idle.restart() } }
+    Timer { id: hintIdle; interval: 1500; onTriggered: hud.hint = false }
+    property bool hint: false
+    function pointerMoved(p) {
+        if (barPlace !== "edge") { awake = true; idle.restart(); return }
+        hint = true; hintIdle.restart()
+        if (p.y <= 8) { if (!awake && !dwell.running) dwell.start() }
+        else { dwell.stop(); if (p.y > barThick + 40) awake = false }
+    }
+    // A thin handle shows where the hidden toolbar is
+    Rectangle { objectName: "hud_handle"; anchors.horizontalCenter: parent.horizontalCenter; y: 2; width: 64; height: 4; radius: 2; color: "#e6ffffff"; border.width: 1; border.color: "#60000000"
+        visible: opacity > 0.01; opacity: hud.live && hud.barPlace === "edge" && hud.hint && !hud.barShown ? 0.8 : 0
+        Behavior on opacity { NumberAnimation { duration: 170 } } }
+
     HoverHandler {
         id: move
         enabled: hud.live
         property point last: Qt.point(-1, -1)
         onPointChanged: {
             var p = point.position
-            if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 3) { var first = last.x < 0; last = p; if (!first) { hud.awake = true; idle.restart() } }
+            if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 3) { var first = last.x < 0; last = p; if (!first) hud.pointerMoved(p) }
         }
-        onHoveredChanged: if (!hovered) { idle.restart() }
+        onHoveredChanged: if (!hovered) { dwell.stop(); idle.restart() }
     }
     Timer { id: idle; interval: 2200; onTriggered: hud.awake = false }
 
     // Toolbar
     Item {
         id: bar
+        objectName: "hud_bar"
         width: tools.implicitWidth + 16; height: tools.implicitHeight + 14
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: hud.barShown ? 14 : -height * 0.5
+        x: Math.round(hud.barPlace === "right" ? (hud.width + hud.picture.x + hud.picture.width - width) / 2 : hud.barPlace === "left" ? (hud.picture.x - width) / 2 : (hud.width - width) / 2)
+        y: hud.barSide ? Math.round((hud.height - height) / 2) : !hud.barShown ? -height * 0.5 : hud.barPlace === "top" ? Math.round((hud.picture.y - height) / 2) : 14
         opacity: hud.barShown ? 1 : 0
         visible: opacity > 0.01
         enabled: hud.barShown
         Behavior on y { enabled: !Cfg.ui_reduce_motion; SpringAnimation { spring: 4; damping: 0.42; epsilon: 0.2 } }
         Behavior on opacity { NumberAnimation { duration: 170 } }
         HoverHandler { id: barHover }
-        Glass { anchors.fill: parent; radius: height / 2; tintStrength: 0.76; depth: 0.9 }
+        Glass { anchors.fill: parent; radius: Math.min(width, height) / 2; tintStrength: 0.76; depth: 0.9 }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-        Row {
+        Grid {
             id: tools
             anchors.centerIn: parent
+            columns: hud.barSide ? 1 : 8
             spacing: hud.width < 560 ? 0 : 4
             Tool { icon: "menu"; tip: "Menu  Esc"; onClicked: App.menuOpen = true }
             Tool { icon: Session.state === "paused" ? "play" : "pause"; tip: Session.state === "paused" ? "Resume" : "Pause"; onClicked: Session.togglePause() }
@@ -60,34 +98,25 @@ Item {
         }
     }
 
-    // Badges, bottom left
+    // Badges: bottom left (bottom right when the inset is there). In portrait they sit in the free middle of the control strip.
     Row {
-        anchors { left: parent.left; bottom: parent.bottom; margins: 14 }
+        id: badges
+        readonly property bool strip: hud.padOn && Layout.padReserved === true
+        readonly property bool dodge: hud.coversInset(0, hud.height - 46, 14 + width, 46)
+        x: Math.round(strip ? Layout.padRect.x + (Layout.padRect.width - width) / 2 : dodge ? hud.width - width - 14 : 14)
+        y: strip ? hud.height - 86 : hud.height - height - 14
         spacing: 8
         visible: !App.menuOpen && !Replay.active
-        component Badge: Rectangle { property alias text: bt.text; property bool dot: false; height: 28; radius: 14; width: br.implicitWidth + 22; color: "#a8101319"; border.width: 1; border.color: "#24ffffff"
+        component Badge: Rectangle { property alias text: bt.text; property bool dot: false; property string icon: ""; height: 28; radius: 14; width: br.implicitWidth + 22; color: "#a8101319"; border.width: 1; border.color: "#24ffffff"
             Row { id: br; anchors.centerIn: parent; spacing: 7
+                Icon { visible: name !== ""; name: parent.parent.icon; size: 14; color: "white"; anchors.verticalCenter: parent.verticalCenter }
                 Rectangle { visible: parent.parent.dot; width: 9; height: 9; radius: 4.5; color: "#ff453a"; anchors.verticalCenter: parent.verticalCenter
                     SequentialAnimation on opacity { running: Replay.recording && !Cfg.ui_reduce_motion; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine } } }
                 Text { id: bt; color: "white"; font.family: Theme.fontText; font.pixelSize: 13; font.weight: Font.Medium; font.features: ({ "tnum": 1 }) } } }
+        Badge { objectName: "paused_pill"; visible: Session.state === "paused" && hud.live; icon: "pause"; text: "Paused"; TapHandler { onTapped: Session.setPaused(false) } }
         Badge { visible: Replay.recording; dot: true; text: Fmt.short(Replay.recordSeconds) }
         Badge { visible: Cfg.disp_show_fps; text: Session.fps.toFixed(0) + " fps" }
         Badge { visible: Session.fastForward; text: Session.speed.toFixed(1) + "× speed" }
-    }
-
-    // Pause state
-    Item {
-        anchors.centerIn: parent
-        width: pr.implicitWidth + 44; height: 56
-        readonly property bool on: Session.state === "paused" && hud.live
-        opacity: on ? 1 : 0; visible: opacity > 0.01; scale: on ? 1 : 0.92
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        Behavior on scale { enabled: !Cfg.ui_reduce_motion; SpringAnimation { spring: 4.5; damping: 0.42; epsilon: 0.001 } }
-        Glass { anchors.fill: parent; radius: 28; tintStrength: 0.78 }
-        Row { id: pr; anchors.centerIn: parent; spacing: 10
-            Icon { name: "pause"; size: 20; color: Theme.ink; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "Paused"; color: Theme.ink; font.family: Theme.fontText; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter } }
-        TapHandler { onTapped: Session.setPaused(false) }
     }
 
     // Stylus: Pad.stylusX/Y are DS touch pixels, 0..255 and 0..191

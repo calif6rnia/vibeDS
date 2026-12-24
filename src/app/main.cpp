@@ -34,30 +34,42 @@
 #include "../core/SessionController.h"
 #include "../core/StatesModel.h"
 #include "../input/InputManager.h"
+#include "../input/MicInput.h"
+#include "NDS.h"
 #include "../input/LayoutEngine.h"
 #include "../library/LibraryModel.h"
 #include "../profile/ProfileManager.h"
 #include "../replay/ReplayController.h"
+#include "../fx/PostPipeline.h"
 int duoUiResAnchor();
 using namespace duo;
 class StatsObject : public QObject {
 Q_OBJECT
     Q_PROPERTY(double gpuMs READ gpu NOTIFY tick) Q_PROPERTY(double cpuMs READ cpu NOTIFY tick) Q_PROPERTY(double presentFps READ fps NOTIFY tick) Q_PROPERTY(int sceneW READ w NOTIFY tick) Q_PROPERTY(int sceneH READ h NOTIFY tick) Q_PROPERTY(int draws READ draws NOTIFY tick) Q_PROPERTY(int texPending READ texPending NOTIFY tick) Q_PROPERTY(double presented READ presented NOTIFY tick) Q_PROPERTY(double newScenes READ scenes NOTIFY tick)
+    Q_PROPERTY(QString shaderError READ shaderError NOTIFY tick)   // why the chosen user shader is not used
     // Object tracking between game frames. Ratios are shares of the 3D polygons, 0..1; avg/min/steady cover the scenes since resetTracking(), camera cuts not included.
     Q_PROPERTY(int objects READ objects NOTIFY tick) Q_PROPERTY(int tracked READ tracked NOTIFY tick) Q_PROPERTY(int interpolated READ interpolated NOTIFY tick) Q_PROPERTY(double trackedRatio READ ratio NOTIFY tick) Q_PROPERTY(double trackedAvg READ avg NOTIFY tick) Q_PROPERTY(double trackedMin READ tmin NOTIFY tick) Q_PROPERTY(double trackedSteady READ steady NOTIFY tick) Q_PROPERTY(double trackedScenes READ tscenes NOTIFY tick) Q_PROPERTY(double cuts READ cuts NOTIFY tick) Q_PROPERTY(double cutLerps READ cutLerps NOTIFY tick)
 public: StatsObject(QObject* p):QObject(p){ auto* t=new QTimer(this); connect(t,&QTimer::timeout,this,&StatsObject::tick); t->start(500); }
+    QString shaderError(){ auto& v=ViewStats::get(); std::lock_guard l(v.textMx); return QString::fromStdString(v.shaderError); }
     double gpu(){return ViewStats::get().gpuMs;} double cpu(){return ViewStats::get().cpuMs;} double fps(){return ViewStats::get().presentFps;} int w(){return ViewStats::get().sceneW;} int h(){return ViewStats::get().sceneH;} int draws(){return ViewStats::get().draws;} Q_INVOKABLE int texturesPending(){return ViewStats::get().texPending;} int texPending(){return ViewStats::get().texPending;} double presented(){return double(ViewStats::get().presented);} double scenes(){return double(ViewStats::get().newScenes);}
     int objects(){return ViewStats::get().objects;} int tracked(){return ViewStats::get().tracked;} int interpolated(){return ViewStats::get().interpolated;} double ratio(){return ViewStats::get().trackShare;} double tmin(){return ViewStats::get().trackMin;} double tscenes(){return double(ViewStats::get().trackScenes);} double cuts(){return double(ViewStats::get().cuts);} double cutLerps(){return double(ViewStats::get().cutLerps);}
     double avg(){auto& v=ViewStats::get(); return v.trackScenes?v.trackSum/double(v.trackScenes):0;} double steady(){auto& v=ViewStats::get(); return v.trackScenes?v.steadySum/double(v.trackScenes):0;}
     Q_INVOKABLE void resetTracking(){auto& v=ViewStats::get(); v.trackScenes=0; v.trackSum=0; v.steadySum=0; v.trackMin=1; v.cuts=0; v.cutLerps=0;}
     Q_INVOKABLE void restart(){ ViewStats::get().frames=0; }
+    // Every shown frame between startTrace() and stopTrace(): [ms, phase between the two game frames, game frame, camera yaw, pitch, zoom, panX, panY]
+    Q_INVOKABLE void startTrace(){ auto& v=ViewStats::get(); std::lock_guard l(v.traceLock); v.trace.clear(); v.tracing=true; }
+    Q_INVOKABLE QVariantList stopTrace(){ auto& v=ViewStats::get(); v.tracing=false; std::lock_guard l(v.traceLock); QVariantList r; for(auto& t:v.trace) r.append(QVariant(QVariantList{t.ms,double(t.phase),double(t.frame),double(t.cam.yaw),double(t.cam.pitch),double(t.cam.zoom),double(t.cam.panX),double(t.cam.panY)})); return r; }
     // Shown frames since restart(): count, average ms, fps, mean of the slowest 1 % (as fps), share above 1/60 s, and CPU parts.
     Q_INVOKABLE QVariantMap summary(){ auto& v=ViewStats::get(); const int n=int(std::min<uint32_t>(v.frames,ViewStats::kFrames)); if(n<2) return {{"frames",n}}; std::vector<float> t(n); double sum=0; int slow=0; for(int i=0;i<n;i++){ t[i]=v.frameMs[i]; sum+=t[i]; slow+=t[i]>1000.f/60; } std::sort(t.begin(),t.end(),std::greater<float>()); const int w=std::max(1,n/100); double worst=0; for(int i=0;i<w;i++) worst+=t[i];
         return {{"frames",n},{"avgMs",sum/n},{"fps",1000*n/sum},{"low1Fps",1000*w/worst},{"over16",double(slow)/n},{"cpuMs",double(v.cpuMs)},{"buildMs",double(v.buildMs)},{"submitMs",double(v.submitMs)},{"postMs",double(v.postMs)},{"gpuMs",double(v.gpuMs)}}; }
 signals: void tick(); };
 class TestPad : public QObject {
 Q_OBJECT   // exposed as `TestPad` only with --test: feeds the real controller pipeline
-public: InputManager* in; TestPad(InputManager* i,QObject* p):QObject(p),in(i){}
+public: InputManager* in; SessionController* game=nullptr; TestPad(InputManager* i,QObject* p):QObject(p),in(i){}
+    // 32 bit words that follow a marker text (4 byte aligned) in the emulated main memory; empty when it is not there
+    Q_INVOKABLE QVariantList ram(const QString& marker,int words){ QVariantList r; const QByteArray k=marker.toLatin1(); if(game&&!k.isEmpty()) game->invokeOnEmuSync([&](EmuSession& e){ auto* n=e.nds(); if(!n) return; const uint32_t z=n->MainRAMMask+1,len=uint32_t(k.size()); for(uint32_t a=0;a+len+uint32_t(words)*4<=z;a+=4) if(!memcmp(n->MainRAM+a,k.constData(),len)){ for(int i=0;i<words;i++){ qint32 v; memcpy(&v,n->MainRAM+a+len+uint32_t(i)*4,4); r<<v; } return; } }); return r; }
+    // restarts the running game with this clock, for pictures of other seasons
+    Q_INVOKABLE bool clock(int y,int mo,int d,int h,int mi){ if(!game||!game->invokeOnEmuSync([=](EmuSession& e){ e.setRtc(y,mo,d,h,mi,0); })) return false; game->reset(); return true; }
     Q_INVOKABLE void set(const QVariantMap& m){ PadState s; s.buttons=m.value("buttons").toUInt(); s.lx=m.value("lx").toFloat(); s.ly=m.value("ly").toFloat(); s.rx=m.value("rx").toFloat(); s.ry=m.value("ry").toFloat(); s.lt=m.value("lt").toFloat(); s.rt=m.value("rt").toFloat(); in->injectPad(s); }
     Q_INVOKABLE void clear(){ in->clearInjectedPad(); }
     Q_INVOKABLE QVariantMap input(){ auto f=in->peek(); return {{"keys",f.keys},{"touching",f.touching},{"x",f.x},{"y",f.y}}; } };
@@ -75,14 +87,15 @@ int main(int argc,char** argv){ const qint64 tMain=sinceStart();
     QQuickStyle::setStyle("Basic");
     QCommandLineParser cl; cl.addHelpOption(); cl.addVersionOption(); cl.addOptions({{"data","Data folder","dir"},{"script","Run an automation script","file"},{"script-log","Automation log","file"},{"test","Never take the focus; expose test objects"},{"size","Window size WxH","size"}}); cl.addPositionalArgument("rom","Game to start"); cl.process(app);
     const bool test=cl.isSet("test")||cl.isSet("script"); const QString data=pickDataDir(cl.value("data")); QDir().mkpath(data); g_log=new QFile(data+"/duolume.log"); g_log->open(QIODevice::WriteOnly|QIODevice::Text); qInstallMessageHandler(logHandler); qInfo("start %lld ms main entered",(long long)tMain); qInfo("start %lld ms Qt ready",(long long)tApp); mark("log open");
+    QDir().mkpath(data+"/shaders"); PostPipeline::userShaderDir=(data+"/shaders").toStdString();
     qmlRegisterType<GameView>("Duolume",1,0,"GameView");
     SettingsStore store(data); AppController ctl(data,test); LibraryModel library; library.setDataDir(data);
-    mark("settings and library"); ProfileManager profiles(data); mark("profiles"); InputManager pad; pad.setDataDir(data); Layout layout; GameView::defaultLayout=&layout;
+    mark("settings and library"); ProfileManager profiles(data); mark("profiles"); InputManager pad; pad.setDataDir(data); MicInput mic; Layout layout; GameView::defaultLayout=&layout;
     SessionController session(data); StatesModel states(&session); ReplayController replay(&session,data); CheatsModel cheats(data); StatsObject stats(&app);
 #include "wiring.inc"
     mark("session, states, clips, cheats"); QQmlApplicationEngine engine; auto* c=engine.rootContext();
-    c->setContextProperty("Cfg",store.map()); c->setContextProperty("CfgStore",&store); c->setContextProperty("App",&ctl); c->setContextProperty("Library",&library); c->setContextProperty("Session",&session); c->setContextProperty("States",&states); c->setContextProperty("Replay",&replay); c->setContextProperty("Profiles",&profiles); c->setContextProperty("Pad",&pad); c->setContextProperty("Layout",&layout); c->setContextProperty("Cheats",&cheats); c->setContextProperty("Stats",&stats);
-    TestPad tp(&pad,&app); c->setContextProperty("TestPad",test?&tp:nullptr);
+    c->setContextProperty("Cfg",store.map()); c->setContextProperty("CfgStore",&store); c->setContextProperty("App",&ctl); c->setContextProperty("Library",&library); c->setContextProperty("Session",&session); c->setContextProperty("States",&states); c->setContextProperty("Replay",&replay); c->setContextProperty("Profiles",&profiles); c->setContextProperty("Pad",&pad); c->setContextProperty("Mic",&mic); c->setContextProperty("Layout",&layout); c->setContextProperty("Cheats",&cheats); c->setContextProperty("Stats",&stats);
+    TestPad tp(&pad,&app); tp.game=&session; c->setContextProperty("TestPad",test?&tp:nullptr);
     // A script with the line "# window real" gets real full screen and the remembered window, behind all other windows and never in focus.
     bool realWindow=!test; if(test&&cl.isSet("script")){ QFile s(cl.value("script")); if(s.open(QIODevice::ReadOnly|QIODevice::Text)) realWindow=("\n"+s.readAll()).contains("\n# window real"); }
     // automated runs stay in the upper half of the second monitor (off the screen when there is none), whatever their size

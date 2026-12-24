@@ -9,6 +9,7 @@
 #include <QOpenGLContext>
 #include <QQuickWindow>
 #include <QDebug>
+#include <chrono>
 #include <cmath>
 #undef main   // Qt headers rename main() on Windows, which would also rename Output::main
 namespace duo {
@@ -45,8 +46,9 @@ public:
             LayoutInput in; in.width=item.width(); in.height=item.height(); in.has3DTop=b->top.has3D; in.has3DBottom=b->bottom.has3D; L=computeLayout(s,in); }
         const double sx=fs.width()/std::max(1.0,item.width()), sy=fs.height()/std::max(1.0,item.height());
         auto dims=[&](const ScreenPlacement& p,int& w,int& h){ const bool sw=(p.rotation%180)!=0; w=std::lround((sw?p.rect.height():p.rect.width())*sx); h=std::lround((sw?p.rect.width():p.rect.height())*sy); };
-        SceneRenderer::Request q; q.prev=a; q.cur=b; q.t=float(ph); q.s=&s; q.cam=src.camera?src.camera():CameraParams{}; dims(L.main,q.width,q.height); q.aspect=float(L.main.aspect); q.bottomIsMain=L.main.bottom; q.hideUi=hide; q.profile=pr.get(); q.wantSecond=L.second.visible; dims(L.second,q.secondW,q.secondH);
+        SceneRenderer::Request q; q.prev=a; q.cur=b; q.t=float(ph); q.s=&s; q.cam=src.camera?src.camera():CameraParams{}; dims(L.main,q.width,q.height); q.aspect=float(L.main.aspect); q.linesAbove=L.main.above; q.bottomIsMain=L.main.bottom; q.hideUi=hide; q.profile=pr.get(); q.wantSecond=L.second.visible; dims(L.second,q.secondW,q.secondH);
         q.width=std::max(1,q.width); q.height=std::max(1,q.height);
+        if(auto& vs=ViewStats::get(); vs.tracing&&!preview&&!cmp){ std::lock_guard l(vs.traceLock); if(vs.trace.size()<4096) vs.trace.push_back({std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(),float(ph),b->frame,q.cam}); }
         auto o=sr->render(q);
         // Side by side: the same frame once more as the original. Its own renderer keeps the history and buffers of the remaster untouched.
         const bool sweep=split>0&&!cmp&&!preview&&s.gfx_remaster; SceneRenderer::Output os; if(sweep){ if(!orig) orig=std::make_unique<SceneRenderer>(); Settings t=s; t.gfx_remaster=false; auto p=q; p.s=&t; os=orig->render(p); }
@@ -58,9 +60,10 @@ public:
         if(L.main.visible) quadFit(o.main,L.main,o.mainW,o.mainH,o.mainAspect,0); if(L.second.visible) quadFit(o.second,L.second,o.secondW,o.secondH,o.secondAspect,rad);
         if(sweep&&os.main){ const int x=std::clamp(int(std::lround((L.main.rect.x()+L.main.rect.width()*std::min(split,1.0))*sx)),0,fs.width()); o.topDown=os.topDown;
             glEnable(GL_SCISSOR_TEST); glScissor(0,0,x,fs.height()); glClearColor(0,0,0,0); glClear(GL_COLOR_BUFFER_BIT);
+            if(L.main.above){ const double y=L.main.rect.height()*L.main.above/(192.0+L.main.above); L.main.rect.setTop(L.main.rect.top()+y); } // joined: the original lies on its own lines
             if(L.main.visible) quadFit(os.main,L.main,os.mainW,os.mainH,os.mainAspect,0); if(L.second.visible) quadFit(os.second,L.second,os.secondW,os.secondH,os.secondAspect,rad); glDisable(GL_SCISSOR_TEST); }
         glUseProgram(0); glBindVertexArray(0); glDisable(GL_BLEND);
-        auto& st=ViewStats::get(); st.gpuMs=o.gpuMs; st.draws=o.drawCalls; st.texPending=o.texPending; st.sceneW=o.sceneW; st.sceneH=o.sceneH; st.cpuMs=cpu.nsecsElapsed()/1e6; for(auto& e:{std::pair{&st.buildMs,o.buildMs},std::pair{&st.submitMs,o.submitMs},std::pair{&st.postMs,o.postMs}}) *e.first=e.first->load()*0.95+e.second*0.05; st.phase=ph; ++st.presented; if(b->scene&&b->scene->sceneId!=lastScene){ lastScene=b->scene->sceneId; ++st.newScenes; newPair=true; }
+        auto& st=ViewStats::get(); { std::lock_guard l(st.textMx); if(st.shaderError!=o.shaderError) st.shaderError=o.shaderError; } st.gpuMs=o.gpuMs; st.draws=o.drawCalls; st.texPending=o.texPending; st.sceneW=o.sceneW; st.sceneH=o.sceneH; st.cpuMs=cpu.nsecsElapsed()/1e6; for(auto& e:{std::pair{&st.buildMs,o.buildMs},std::pair{&st.submitMs,o.submitMs},std::pair{&st.postMs,o.postMs}}) *e.first=e.first->load()*0.95+e.second*0.05; st.phase=ph; ++st.presented; if(b->scene&&b->scene->sceneId!=lastScene){ lastScene=b->scene->sceneId; ++st.newScenes; newPair=true; }
         if(o.sceneW){ st.objects=o.objects; st.interpolated=o.interpolated; if(o.paired&&o.cut&&o.interpolated) ++st.cutLerps; // nothing may be blended across a cut
             if(newPair&&o.paired){ newPair=false; st.tracked=o.tracked; st.trackShare=o.trackedShare; st.steadyShare=o.steadyShare; if(o.cut) ++st.cuts; else { ++st.trackScenes; st.trackSum=st.trackSum+o.trackedShare; st.steadySum=st.steadySum+o.steadyShare; if(o.trackedShare<st.trackMin) st.trackMin=double(o.trackedShare); } } }
         if(!clk.isValid()) clk.start(); const qint64 n=clk.nsecsElapsed(); if(lastNs&&n>lastNs){ const double f=1e9/double(n-lastNs); fps=fps?fps*0.95+f*0.05:f; st.presentFps=fps; const uint32_t k=st.frames.load(); st.frameMs[k%ViewStats::kFrames]=float(double(n-lastNs)/1e6); st.frames=k+1; } lastNs=n;

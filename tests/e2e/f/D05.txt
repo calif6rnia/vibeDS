@@ -8,33 +8,33 @@ waitfor 20000 Session.state === "running"
 eval App.menuOpen = false; Cfg.disp_main = 1; Cfg.disp_layout = 0; Cfg.disp_aspect = 1
 wait 1000
 log "pip " + Layout.secondRect
-# default place: upper right, 24 % of the width, 4:3
+# default place: upper left, 24 % of the width, 4:3 (the upper right corner holds the arrow button of Wild World)
 expect Layout.hasSecond === true && Layout.dual === false && Layout.mainIsBottom === false
-expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.height - 230) <= 1 && Math.abs(Layout.secondRect.x - 958) <= 1
+expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.height - 230) <= 1 && Math.abs(Layout.secondRect.x - 15) <= 1
 # touch inside the PiP reaches the console; the main (top) screen is no touch area
-eval probe = Layout.secondRect; log JSON.stringify([probe.x, probe.y])
-press 1035 126
+log "place " + [Layout.secondRect.x, Layout.secondRect.y]
+press 92 126
 wait 300
 log "touch " + JSON.stringify(TestPad.input())
 expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 2 && Math.abs(TestPad.input().y - 96) <= 2
-release 1035 126
+release 92 126
 wait 150
 press 400 400
 wait 150
 expect TestPad.input().touching === false
 release 400 400
 # drag it by its grip far past the bottom left corner: stays inside the window and the pen never touches
-move 1080 100
+move 137 100
 wait 60
-move 1100 120
+move 157 120
 wait 300
 expect findItem("pip_move") !== null && findItem("pip_resize") !== null
 shot OUT/a_hover.png
 eval probe = findItem("pip_move").mapToItem(null, findItem("pip_move").width / 2, findItem("pip_move").height / 2)
 log "grip " + probe.x + " " + probe.y
-move 1111 32
+move 168 32
 wait 80
-press 1111 32
+press 168 32
 move 600 400
 wait 80
 expect TestPad.input().touching === false
@@ -86,7 +86,7 @@ eval States.importState("file:///STATE/town.mln")
 wait 300
 eval States.load(0)
 wait 1500
-eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24; Cfg.disp_pip_opacity = 1
+eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_pip = true; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24; Cfg.disp_pip_opacity = 1
 wait 800
 eval Session.setPaused(true)
 wait 400

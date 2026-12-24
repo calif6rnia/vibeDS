@@ -33,5 +33,6 @@ private:
     struct Row { int slot = 0; QString name, path, thumb; QDateTime time; bool compatible = true; };
     bool write(const QString& path, const QString& name, bool quiet = false); bool loadFile(const QString& path, const QString& label);
     SessionController* s_; std::vector<Row> rows_; QByteArray undo_;
+    void picture(const QString& path, uint64_t gen, uint64_t from, int tries);   // an imported state has no picture: takes one after its first load
 };
 }

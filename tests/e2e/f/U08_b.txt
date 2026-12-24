@@ -22,16 +22,19 @@ wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_games.png
 expect root.openTab("states")
 wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_states.png
 expect root.openTab("clips")
 wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_clips.png
 expect root.openTab("display")
 wait 130
 eval findItem("u08").scan(menu)
@@ -49,6 +52,7 @@ wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_sound.png
 expect root.openTab("controls")
 wait 130
 eval findItem("u08").scan(menu)
@@ -60,16 +64,19 @@ wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_cheats.png
 expect root.openTab("profile")
 wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_profile.png
 expect root.openTab("system")
 wait 130
 eval findItem("u08").scan(menu)
 log findItem("u08").text
 expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_system.png
 size 3640 1920
 wait 200
 expect root.width === 3640 && root.height === 1920

@@ -23,9 +23,11 @@ FocusScope {
         readonly property Item target: rep.count > root.index && root.index >= 0 ? rep.itemAt(root.index) : null
         property real l: target ? target.x + 5 : 5
         property real r: target ? target.x + target.width + 5 : 5
-        Behavior on l { enabled: !Theme.reduce; SpringAnimation { spring: 3.6; damping: 0.4; epsilon: 0.1 } }
-        Behavior on r { enabled: !Theme.reduce; SpringAnimation { spring: 4.8; damping: 0.4; epsilon: 0.1 } }
-        x: l; width: Math.max(24, r - l); y: 5; height: root.height - 10
+        Behavior on l { enabled: !Theme.reduce; SpringAnimation { spring: 3.6; damping: 0.36; epsilon: 0.1 } }
+        Behavior on r { enabled: !Theme.reduce; SpringAnimation { spring: 4.8; damping: 0.38; epsilon: 0.1 } }
+        // at the ends the marker is squeezed against the rim, it never leaves the strip
+        readonly property real a: Math.max(3, Math.min(root.width - 27, l)); readonly property real b: Math.min(root.width - 3, r)
+        x: a; width: Math.max(24, b - a); y: 5; height: root.height - 10
         Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent
             Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.24) } }
     }

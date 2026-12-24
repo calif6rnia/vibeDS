@@ -66,6 +66,7 @@ void Automation::step(){
     else if(c=="wheel"){ const QPointF p(a.section(' ',0,0).toDouble(),a.section(' ',1,1).toDouble()); QWheelEvent e(p,win->mapToGlobal(p),QPoint(),QPoint(0,a.section(' ',2,2).toInt()),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false); QCoreApplication::sendEvent(win,&e); }
     else if(c=="shot"){ QDir().mkpath(QFileInfo(a).absolutePath()); const QImage im=win->grabWindow(); const bool ok=im.save(a); say(QString(ok?"shot %1 %2x%3":"FAIL shot %1").arg(a).arg(im.width()).arg(im.height())); if(!ok) ++fails; delay=30; }
     else if(c=="deskshot"){ const bool ok=deskShot(a.section(' ',0,0),a.section(' ',1,1)=="active"); if(!ok) ++fails; delay=30; }
+    else if(c=="copy"){ const QString to=a.section(' ',1,1); QDir().mkpath(QFileInfo(to).absolutePath()); QFile::remove(to); const bool ok=QFile::copy(a.section(' ',0,0),to); say(QString(ok?"copied %1":"FAIL copy %1").arg(to)); if(!ok) ++fails; }
     else if(c=="size"){ win->resize(a.section(' ',0,0).toInt(),a.section(' ',1,1).toInt()); delay=250; }
     else if(c=="quit"){ ip=lines.size(); }
     else { ++fails; say("FAIL unknown command "+l); }

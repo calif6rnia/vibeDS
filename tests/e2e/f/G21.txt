@@ -1,0 +1,106 @@
+# size 1280x720
+# limit 120
+# G21: the settings that used to come back only within one colour step of 255 (the stray pixels were in the "Paused" pill, which sat in the middle of the picture).
+eval Cfg.snd_mute = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 3500
+eval Cfg.gfx_wireframe = false
+wait 500
+shot OUT/gfx_wireframe_off.png
+eval Cfg.gfx_wireframe = true
+wait 500
+shot OUT/gfx_wireframe_on.png
+eval Cfg.gfx_wireframe = false
+wait 500
+shot OUT/gfx_wireframe_back.png
+eval Cfg.cam_perspective = 0
+wait 900
+shot OUT/cam_perspective_off.png
+eval Cfg.cam_perspective = 0.8
+wait 900
+shot OUT/cam_perspective_on.png
+eval Cfg.cam_perspective = 0
+wait 900
+shot OUT/cam_perspective_back.png
+eval Cfg.cam_zoom = 1
+wait 800
+shot OUT/cam_zoom_off.png
+eval Cfg.cam_zoom = 0.85
+wait 800
+shot OUT/cam_zoom_on.png
+eval Cfg.cam_zoom = 1
+wait 800
+shot OUT/cam_zoom_back.png
+eval Cfg.disp_layout = 0
+wait 600
+shot OUT/disp_layout_off.png
+eval Cfg.disp_layout = 1
+wait 600
+shot OUT/disp_layout_on.png
+eval Cfg.disp_layout = 0
+wait 600
+shot OUT/disp_layout_back.png
+eval Cfg.disp_main = 0
+wait 600
+shot OUT/disp_main_off.png
+eval Cfg.disp_main = 1
+wait 600
+shot OUT/disp_main_on.png
+eval Cfg.disp_main = 0
+wait 600
+shot OUT/disp_main_back.png
+eval Cfg.disp_pip = false
+wait 500
+shot OUT/disp_pip_off.png
+eval Cfg.disp_pip = true
+wait 500
+shot OUT/disp_pip_on.png
+eval Cfg.disp_pip = false
+wait 500
+shot OUT/disp_pip_back.png
+eval Cfg.disp_pip = true
+wait 400
+eval Cfg.disp_pip_size = 0.24
+wait 500
+shot OUT/disp_pip_size_off.png
+eval Cfg.disp_pip_size = 0.4
+wait 500
+shot OUT/disp_pip_size_on.png
+eval Cfg.disp_pip_size = 0.24
+wait 500
+shot OUT/disp_pip_size_back.png
+eval Cfg.disp_pip_opacity = 0.95
+wait 500
+shot OUT/disp_pip_opacity_off.png
+eval Cfg.disp_pip_opacity = 0.5
+wait 500
+shot OUT/disp_pip_opacity_on.png
+eval Cfg.disp_pip_opacity = 0.95
+wait 500
+shot OUT/disp_pip_opacity_back.png
+eval Session.setPaused(false)
+eval Cfg.disp_pip = false
+eval States.importState("file:///STATE/menu.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 3500
+eval Cfg.gfx_hires_icons = false
+wait 900
+shot OUT/gfx_hires_icons_off.png
+eval Cfg.gfx_hires_icons = true
+wait 900
+shot OUT/gfx_hires_icons_on.png
+eval Cfg.gfx_hires_icons = false
+wait 900
+shot OUT/gfx_hires_icons_back.png
+expect Session.state === "paused"

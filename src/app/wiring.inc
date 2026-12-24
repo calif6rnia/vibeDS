@@ -1,5 +1,5 @@
     // ---- connects the modules (included inside main())
-    auto pushSettings=[&]{ const Settings s=store.snapshot(); session.setSettings(s); pad.setSettings(s); layout.setSettings(s); };
+    auto pushSettings=[&]{ const Settings s=store.snapshot(); session.setSettings(s); pad.setSettings(s); layout.setSettings(s); mic.setSettings(s); };
     pushSettings(); QObject::connect(&store,&SettingsStore::snapshotChanged,&app,pushSettings);
     // profile runtime handed to the render thread
     std::mutex profMx; ProfilePtr profRt; auto currentProfile=[&]{ std::lock_guard l(profMx); return profRt; };
@@ -12,7 +12,10 @@
     QObject::connect(&store,&SettingsStore::changed,&app,[&](const QString& k){ if(k=="profile_enabled"){ if(profiles.enabled()!=store.snapshot().profile_enabled) profiles.setEnabled(store.snapshot().profile_enabled); applyProfile(); } });
     library.hasProfile=[&](const QString& code,int rev){ return profiles.hasProfile(code,rev); }; library.profilesChanged();
     // per-frame input
-    session.setInputProvider([&]{ return pad.current(); }); session.onRumble=[&](int ms){ if(store.snapshot().in_rumble) pad.rumble(0.5,0.7,ms); };
+    session.setInputProvider([&]{ auto in=pad.current(); mic.fill(in,pad.blowing()); return in; });
+    QObject::connect(&mic,&MicInput::fileChosen,&app,[&](const QString& p){ store.map()->insert("snd_mic_file",p); store.write("snd_mic_file",p); }); QObject::connect(&mic,&MicInput::notice,&session,&SessionController::notice);
+    QObject::connect(&session,&SessionController::stateChanged,&app,[&]{ mic.setGameRunning(session.state()=="running"); });
+    session.onRumble=[&](int ms){ if(store.snapshot().in_rumble) pad.rumble(0.5,0.7,ms); };
     QObject::connect(&ctl,&AppController::menuOpenChanged,&app,[&]{ pad.setMenuOpen(ctl.menuOpen()); }); pad.setMenuOpen(ctl.menuOpen());
     // launch
     session.savePathProvider=[&](const QString& rom){ return library.savePathFor(rom); };
@@ -33,7 +36,9 @@
         else if(!replay.active()&&clipGame){ clipGame=false; if(noGame){ store.setGame({}); profiles.unload(); } } });
     // view
     auto& vs=ViewSources::get(); vs.settings=[&]{ return store.snapshot(); }; vs.profile=currentProfile; vs.camera=[&]{ return replay.active()?replay.effectiveCamera():CameraParams{}; };
-    std::atomic<int> flags3D{-1};
-    vs.packets=[&](PacketPtr& a,PacketPtr& b,double& ph){ session.latestPackets(a,b,ph); session.reportPresented(); if(b){ const int f=(b->top.has3D?1:0)|(b->bottom.has3D?2:0); if(flags3D.exchange(f)!=f) QMetaObject::invokeMethod(&layout,[&,f]{ layout.setHas3DTop(f&1); layout.setHas3DBottom(f&2); }); } };
+    std::atomic<int> flags3D{-1}; uint64_t skyFrame=~0ull,skyGen=0; int skyRun=0; bool skyOn=false,skyWant=false; // sky*: render thread only
+    vs.packets=[&](PacketPtr& a,PacketPtr& b,double& ph){ session.latestPackets(a,b,ph); session.reportPresented(); if(b){ const int f=(b->top.has3D?1:0)|(b->bottom.has3D?2:0); if(flags3D.exchange(f)!=f) QMetaObject::invokeMethod(&layout,[&,f]{ layout.setHas3DTop(f&1); layout.setHas3DBottom(f&2); });
+        // joined screens: look at each new frame once; join after 3 frames of sky (at once when just switched on, also in a pause), part at the first frame of anything else
+        const bool want=store.snapshot().disp_join>0; if(b->frame!=skyFrame||b->generation!=skyGen||want!=skyWant){ if(want&&!skyWant) skyRun=2; skyWant=want; skyFrame=b->frame; skyGen=b->generation; bool y=false; if(want) if(auto p=currentProfile()) y=p->showsSkyAbove(*b); skyRun=y?skyRun+1:0; const bool on=skyRun>=3; if(on!=skyOn){ skyOn=on; QMetaObject::invokeMethod(&layout,[&,on]{ layout.setSkyAbove(on); }); } } } };
     QObject::connect(&app,&QGuiApplication::applicationStateChanged,&app,[&](Qt::ApplicationState s){ if(test) return; if(s!=Qt::ApplicationActive){ pad.releaseAll(); if(store.snapshot().emu_pause_unfocused&&session.state()=="running") session.setPaused(true); } });
     auto shutdown=[&]{ endPlay(); vs.packets=nullptr; if(replay.recording()) replay.stopRecording(QString()); if(replay.active()) replay.close(); if(session.running()) states.saveResume(); session.stop(); pad.stop(); store.flush(); };

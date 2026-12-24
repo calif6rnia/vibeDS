@@ -1,0 +1,54 @@
+# G02: the game draws a new 3D picture every second or third frame (30 or 20 fps). In the view (four single steps of a paused replay) and in 60 fps exports the frame in between must be a new picture that lies between its neighbours; with the setting off it must not exist.
+# limit 170
+eval Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval TestPad.set({"buttons":16384})
+wait 600
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+waitfor 20000 Replay.recordSeconds >= 1
+eval Replay.stopRecording("G02")
+eval TestPad.clear()
+waitfor 8000 Replay.count === 1
+eval gameInfo = ({}); App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Cfg.gfx_interp = true
+eval Replay.seek(30)
+waitfor 20000 !Replay.seeking && Replay.frame === 30
+wait 1500
+shot OUT/on0.png
+eval Replay.step(1)
+waitfor 9000 !Replay.seeking && Replay.frame === 31
+wait 400
+shot OUT/on1.png
+eval Replay.step(1)
+waitfor 9000 !Replay.seeking && Replay.frame === 32
+wait 400
+shot OUT/on2.png
+eval Replay.step(1)
+waitfor 9000 !Replay.seeking && Replay.frame === 33
+wait 400
+shot OUT/on3.png
+eval Replay.exportVideo("file:///OUT/on.mp4", {width:1280, height:720, fps:60, ui:false, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Cfg.gfx_interp = false
+wait 300
+eval Replay.exportVideo("file:///OUT/off.mp4", {width:1280, height:720, fps:60, ui:false, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+quit

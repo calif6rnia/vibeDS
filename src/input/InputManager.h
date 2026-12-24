@@ -65,6 +65,7 @@ public:
     void step(double dtSeconds);                // done by the thread
     bool initSdl();
 
+    bool blowing() const;                       // the blow key or button is held (any thread)
     bool connected() const { return connected_; } QString name() const { return name_; }
     QVariantList bindings() const; bool capturing() const { return capturing_; }
     QString captureAction() const { return capAction_; } QString captureDevice() const { return capDevice_; }
@@ -104,6 +105,7 @@ private:
     // state
     std::set<int> keysDown_; uint32_t uiKeys_ = 0, padKeys_ = 0, latch_ = 0; std::set<int> suppressed_;
     std::vector<uint8_t> actPrev_;
+    bool kbBlow_ = false, padBlow_ = false, uiBlow_ = false;
     bool ptrDown_ = false, kbStylus_ = false; double ptrX_ = 0, ptrY_ = 0; int ptrLatch_ = 0;
     double sx_ = 128, sy_ = 96, sHeld_ = 0, sIdle_ = 1e9; bool sDown_ = false, sVisible_ = false;
     bool lsOn_ = false; double lsX_ = 128, lsY_ = 96, lsCool_ = 0, lsAge_ = 0;

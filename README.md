@@ -17,7 +17,8 @@ Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop)
    `pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,qt6-base,qt6-declarative,qt6-svg,qt6-shadertools,sdl2-compat,sdl3,libarchive,zlib}`
 2. Put the melonDS 1.1 source in `../melonDS-master` (or pass `-DMELONDS_DIR=...`). It is never modified: the build makes a shadow copy and overlays `src/core/patched`.
 3. `cmake -S . -B ../build-app -G Ninja -DCMAKE_BUILD_TYPE=Release` then `ninja -C ../build-app Duolume`
-4. `tools/package.sh ../build-app ../release` makes the portable folder. Set `DUOLUME_FFMPEG` to an `ffmpeg.exe` with libx264 and aac for video export.
+4. `bash tools/package.sh ../build-app ../release` (Git Bash or an MSYS2 shell, MSYS2 in `C:\msys64`) makes the portable folder `../release/Duolume` with every DLL and its licence text. Set `DUOLUME_FFMPEG` to an `ffmpeg.exe` with libx264 and aac first; it is needed for video export.
+5. When you give the folder to others, add the source: this repository and `melonDS-master` (GPLv3).
 
 ## How it works
 The core emulates the DS exactly. While it does, Duolume records each frame's 3D polygons in model space, before the DS clips them, and the 2D layers around the 3D picture (`src/shared/FramePacket.h`). A separate renderer draws those at high resolution with a wider view, another camera, smoother models, shadows and in-between frames. None of this touches the emulated machine, so saves, states and replays stay compatible with melonDS.

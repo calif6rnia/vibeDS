@@ -4,12 +4,13 @@ namespace duo::rsh {
 static const char* kHead = "#version 430 core\n";
 static const char* kSceneVS = R"(
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aPrev; layout(location=2) in vec3 aN; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aCol;
-uniform mat4 uView, uProj, uPrevVP, uOrigVP; uniform float uZBias; uniform int uWBuf;
+uniform mat4 uView, uProj, uPrevVP, uOrigVP; uniform float uZBias,uNear; uniform int uWBuf; flat out float vNear;
 out vec4 vCol; out vec2 vUV; out vec3 vN; noperspective out float vDummy; out vec4 vClip; out vec4 vPrev; out vec4 vOrig; out vec3 vEye;
 void main(){
   vec4 e=uView*vec4(aPos,1); vec4 c=uProj*e; vClip=c; vPrev=uPrevVP*vec4(aPrev,1); vOrig=uOrigVP*vec4(aPos,1);
   vN=mat3(uView)*aN; vEye=e.xyz; vUV=aUV; vCol=aCol; vDummy=0;
-  gl_ClipDistance[0]=c.z+c.w;           // near plane by hand: depth clamp stays on for the far plane
+  gl_ClipDistance[0]=uNear>0.0?min(c.z+c.w,-e.z-uNear):c.z+c.w;           // near plane by hand: depth clamp stays on for the far plane
+  vNear=-e.z;
   c.z-=uZBias*c.w; gl_Position=c;
 })";
 static const char* kSceneFS = R"(
@@ -17,7 +18,7 @@ in vec4 vCol; in vec2 vUV; in vec3 vN; noperspective in float vDummy; in vec4 vC
 layout(location=0) out vec4 oCol; layout(location=1) out vec4 oN; layout(location=2) out vec2 oMot; layout(location=3) out uint oAttr; layout(location=4) out float oDs; layout(location=5) out vec4 oAux;
 layout(binding=0) uniform sampler2D uTex;
 uniform int uPass;      // 0 opaque, 1 opaque texels of a translucent draw, 2 translucent, 3 shadow mask, 4 wireframe
-uniform int uMode, uHasTex, uCut, uA2C, uHighlight, uWBuf; uniform float uAlphaRef, uWhite, uFlat; uniform uint uAttr; uniform vec2 uIdFog; uniform vec3 uToon[32]; uniform int uStatic;
+uniform int uMode, uHasTex, uCut, uA2C, uHighlight, uWBuf; uniform float uAlphaRef, uWhite, uFlat; uniform uint uAttr; uniform vec2 uIdFog; uniform vec3 uToon[32]; uniform int uStatic; uniform float uNear; flat in float vNear;
 //FLATTEN//
 vec4 shade(){
   vec4 v=vCol; v.rgb=clamp(v.rgb,0,1); float toonIdx=v.r;
@@ -32,6 +33,7 @@ vec4 shade(){
 }
 void main(){
   oN=vec4(0); oMot=vec2(0); oAttr=uAttr; oDs=1; oAux=vec4(uIdFog,0,1);
+  if(uNear>0.0&&vNear<uNear*1.3) discard;           // whole leaves go before they stretch in front of a moved camera
   if(uPass==3){ oCol=vec4(0); return; }
   if(uPass==4){ oCol=vec4(vec3(0.05,0.09,0.16)*0.6,0.6); return; }
   vec4 c=shade();
@@ -94,7 +96,8 @@ void main(){
 static const char* kCompFS = R"(
 in vec2 vP; out vec4 o;
 layout(binding=0) uniform sampler2D tAbove; layout(binding=1) uniform sampler2D tBelow; layout(binding=2) uniform sampler2D tScene; layout(binding=3) uniform sampler2D tSide; layout(binding=4) uniform sampler2D tComp; layout(binding=5) uniform usampler2D tAttr;
-uniform int uHas3D, uFilter, uHideUi, uHaveScene, uComp, uCompSky; uniform float uWide, uScale, uScroll; uniform vec4 uCompRect; uniform vec2 uOut; // uWide = aspect/(4/3)
+uniform int uHas3D, uFilter, uHideUi, uHaveScene, uComp, uCompSky; uniform float uWide, uScale, uScroll; uniform vec4 uCompRect; uniform vec2 uOut; uniform float uTop; // uTop: share of the picture that shows the joined upper screen (tComp, 768x192)
+// uWide = aspect/(4/3)
 const ivec2 M=ivec2(255,191);
 vec4 px(sampler2D t, ivec2 p){ return texelFetch(t,clamp(p,ivec2(0),M),0); }
 float key(vec4 c){ return dot(c,vec4(0.299*1.6,0.587*1.6,0.114*1.6,-1.0))*48.0; }
@@ -143,11 +146,15 @@ vec4 scene(vec2 uv){                      // Catmull-Rom when magnified, 4 taps 
   c/=(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y); return clamp(c,0,1);
 }
 void main(){
-  vec2 p=vec2(vP.x,vP.y); float cx=(p.x-0.5)*uWide+0.5; vec2 q=vec2(cx*256.0,p.y*192.0); bool side=cx<0.0||cx>1.0;
+  vec2 p=vec2(vP.x,(vP.y-uTop)/(1.0-uTop)); float cx=(p.x-0.5)*uWide+0.5; vec2 q=vec2(cx*256.0,p.y*192.0); bool side=cx<0.0||cx>1.0;
   if(uHas3D==0){ o=vec4(side?vec3(0):layer(tAbove,q).rgb,1); return; }
   float mxp=q.x<0.0?-q.x:(q.x>256.0?512.0-q.x:q.x); mxp=clamp(mxp,0.0,256.0);
   vec3 col=layer(tBelow,vec2(mxp,q.y)).rgb;
-  vec2 suv=vec2(p.x+uScroll/(256.0*uWide),1.0-p.y);
+  vec2 suv=vec2(p.x+uScroll/(256.0*uWide),1.0-vP.y);
+  if(p.y<0.0){                            // joined upper screen: its last line lies on the first line of this one, 3D objects reach into it
+    vec2 g=vec2(q.x+256.0,q.y+192.0)-0.5, b=floor(g), f=clamp((g-b-0.5)*max(uScale,1.0)*0.5+0.5,0,1); col=textureLod(tComp,(b+f+0.5)/vec2(768,192),0).rgb;
+    if(uHaveScene==1 && suv.x>=0.0 && suv.x<=1.0){ ivec2 as=textureSize(tAttr,0),c=ivec2(suv*vec2(as)); float n=0.0; for(int i=0;i<9;i++){ uint a=texelFetch(tAttr,clamp(c+ivec2(i%3-1,i/3-1),ivec2(0),as-1),0).r; if((a&5u)==1u) n+=1.0; } col=mix(col,scene(suv).rgb,n/9.0); }
+    o=vec4(col,1); return; }
   float sa=0.0; bool sky=true;
   if(uHaveScene==1 && suv.x>=0.0 && suv.x<=1.0){ vec4 s=scene(suv); col=mix(col,s.rgb,s.a); sa=s.a;
     if(uComp==1){ ivec2 as=textureSize(tAttr,0); uint a=texelFetch(tAttr,clamp(ivec2(suv*vec2(as)),ivec2(0),as-1),0).r; sky=(a&5u)!=1u; } }

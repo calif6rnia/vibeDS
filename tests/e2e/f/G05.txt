@@ -1,0 +1,146 @@
+# size 1280x720
+# limit 110
+# G05: the same slow camera movement (12 small zoom steps) with stabilisation off and on; then a walking character, caught in motion and again after the picture has settled.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 1200
+eval Cfg.gfx_temporal = false
+eval Cfg.cam_zoom = 0.996
+wait 900
+eval Cfg.cam_zoom = 0.998
+wait 30
+eval Cfg.cam_zoom = 1.000
+wait 17
+shot OUT/off00.png
+eval Cfg.cam_zoom = 1.002
+wait 17
+shot OUT/off01.png
+eval Cfg.cam_zoom = 1.004
+wait 17
+shot OUT/off02.png
+eval Cfg.cam_zoom = 1.006
+wait 17
+shot OUT/off03.png
+eval Cfg.cam_zoom = 1.008
+wait 17
+shot OUT/off04.png
+eval Cfg.cam_zoom = 1.010
+wait 17
+shot OUT/off05.png
+eval Cfg.cam_zoom = 1.012
+wait 17
+shot OUT/off06.png
+eval Cfg.cam_zoom = 1.014
+wait 17
+shot OUT/off07.png
+eval Cfg.cam_zoom = 1.016
+wait 17
+shot OUT/off08.png
+eval Cfg.cam_zoom = 1.018
+wait 17
+shot OUT/off09.png
+eval Cfg.cam_zoom = 1.020
+wait 17
+shot OUT/off10.png
+eval Cfg.cam_zoom = 1.022
+wait 17
+shot OUT/off11.png
+eval Cfg.gfx_temporal = true
+eval Cfg.cam_zoom = 0.996
+wait 900
+eval Cfg.cam_zoom = 0.998
+wait 30
+eval Cfg.cam_zoom = 1.000
+wait 17
+shot OUT/on00.png
+eval Cfg.cam_zoom = 1.002
+wait 17
+shot OUT/on01.png
+eval Cfg.cam_zoom = 1.004
+wait 17
+shot OUT/on02.png
+eval Cfg.cam_zoom = 1.006
+wait 17
+shot OUT/on03.png
+eval Cfg.cam_zoom = 1.008
+wait 17
+shot OUT/on04.png
+eval Cfg.cam_zoom = 1.010
+wait 17
+shot OUT/on05.png
+eval Cfg.cam_zoom = 1.012
+wait 17
+shot OUT/on06.png
+eval Cfg.cam_zoom = 1.014
+wait 17
+shot OUT/on07.png
+eval Cfg.cam_zoom = 1.016
+wait 17
+shot OUT/on08.png
+eval Cfg.cam_zoom = 1.018
+wait 17
+shot OUT/on09.png
+eval Cfg.cam_zoom = 1.020
+wait 17
+shot OUT/on10.png
+eval Cfg.cam_zoom = 1.022
+wait 17
+shot OUT/on11.png
+eval Cfg.cam_zoom = 1; Cfg.gfx_interp = false
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 400
+eval Session.setPaused(false)
+wait 1500
+eval TestPad.set({"lx":1,"ly":0})
+wait 900
+eval Session.setPaused(true)
+wait 17
+shot OUT/walk0.png
+wait 1300
+shot OUT/still0.png
+eval Cfg.gfx_temporal = false
+wait 500
+shot OUT/ref0.png
+eval Cfg.gfx_temporal = true
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 400
+eval TestPad.set({"lx":-1,"ly":0})
+wait 900
+eval Session.setPaused(true)
+wait 17
+shot OUT/walk1.png
+wait 1300
+shot OUT/still1.png
+eval Cfg.gfx_temporal = false
+wait 500
+shot OUT/ref1.png
+eval Cfg.gfx_temporal = true
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 400
+eval TestPad.set({"lx":0,"ly":1})
+wait 900
+eval Session.setPaused(true)
+wait 17
+shot OUT/walk2.png
+wait 1300
+shot OUT/still2.png
+eval Cfg.gfx_temporal = false
+wait 500
+shot OUT/ref2.png
+eval Cfg.gfx_temporal = true
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 400
+expect Session.state === "running"

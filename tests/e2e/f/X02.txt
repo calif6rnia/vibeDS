@@ -1,0 +1,13 @@
+# size 1000x800
+# the two licence buttons in System > About show the files that lie next to the program
+waitfor 8000 App.menuOpen === true
+eval openTab("system")
+wait 600
+expect App.readText("LICENSE.txt").indexOf("GNU GENERAL PUBLIC LICENSE") >= 0
+expect showItem("btn_notices")
+wait 500
+clickitem btn_notices
+wait 800
+expect Nav.modals.length === 1
+expect App.readText("licenses/NOTICES.md").indexOf("melonDS 1.1") > 0
+shot OUT/notices.png

@@ -52,7 +52,14 @@ LayoutResult computeLayout(const Settings& s, const LayoutInput& in) {
     if (!L.dual) {
         double a = wantedAspect(main3D ? s.disp_aspect : 0, cw / ch);
         double h = std::min(ch, cw / a);
-        if (s.disp_integer) { double n = std::floor(std::min(ch / 192.0, cw / std::round(192 * a))); if (n >= 1) h = n * 192; }
+        // Joined screens: the lines of the sky go on top and the picture is as much wider, so the whole keeps the wanted shape.
+        if (s.disp_join > 0 && in.skyAbove && main3D && L.main.bottom && rot == 0 && !in.secondExpanded) {
+            const double most = 192 * (32.0 / 9.0) / a - 192;           // widest 3D view the renderer draws
+            const double part = clampd(192 * (21.0 / 9.0) / a - 192, 48, 144);
+            L.main.above = (int)clampd(std::floor(s.disp_join >= 2 ? 192.0 : part), 0, std::floor(most)); L.joined = L.main.above > 0;
+        }
+        const double lines = 192.0 + L.main.above;
+        if (s.disp_integer) { double n = std::floor(std::min(ch / lines, cw / std::round(lines * a))); if (n >= 1) h = n * lines; }
         const double w = h * a;
         L.main.aspect = a;
         m = QRectF((cw - w) / 2, (ch - h) / 2, w, h);
@@ -108,7 +115,7 @@ LayoutResult computeLayout(const Settings& s, const LayoutInput& in) {
         if (w / pa > base.height()) w = base.height() * pa;
         const double h = w / pa;
         L.pipRect = snap(QRectF(base.x() + (base.width() - w) * clampd(s.disp_pip_x, 0, 1), base.y() + (base.height() - h) * clampd(s.disp_pip_y, 0, 1), w, h));
-        L.second.rect = L.pipRect; L.second.visible = s.disp_pip; L.second.z = 1; L.second.opacity = clampd(s.disp_pip_opacity, 0.05, 1);
+        L.second.rect = L.pipRect; L.second.visible = s.disp_pip && !L.joined; L.second.z = 1; L.second.opacity = clampd(s.disp_pip_opacity, 0.05, 1);
     }
     if (in.secondExpanded) {
         const QRectF base = L.portrait && !L.dual ? area : area;
@@ -124,7 +131,7 @@ static TouchHit mapInto(const ScreenPlacement& p, double px, double py) {
     const double nx = (px - p.rect.x()) / p.rect.width(), ny = (py - p.rect.y()) / p.rect.height();
     double u = nx, v = ny;
     switch (p.rotation) { case 90: u = ny; v = 1 - nx; break; case 180: u = 1 - nx; v = 1 - ny; break; case 270: u = 1 - ny; v = nx; break; default: break; }
-    const double dx = (u - 0.5) * 192.0 * p.aspect + 128.0, dy = v * 192.0;   // the DS picture is the centre 256 columns
+    const double lines = 192.0 + p.above, dx = (u - 0.5) * lines * p.aspect + 128.0, dy = v * lines - p.above;   // the DS picture is the centre 256 columns (and the last 192 lines)
     t.touch = true; t.inside = dx >= 0 && dx < 256 && dy >= 0 && dy < 192;
     t.x = (int)clampd(std::floor(dx), 0, 255); t.y = (int)clampd(std::floor(dy), 0, 191);
     return t;
@@ -134,7 +141,10 @@ TouchHit hitTest(const LayoutResult& l, double px, double py) {
     if (l.main.z > l.second.z) std::swap(order[0], order[1]);
     for (auto* p : order) {
         const QRectF& r = p->rect;
-        if (p->visible && px >= r.left() && px < r.right() && py >= r.top() && py < r.bottom()) return mapInto(*p, px, py);
+        if (p->visible && px >= r.left() && px < r.right() && py >= r.top() && py < r.bottom()) {
+            if (p->above && (py - r.top()) * (192 + p->above) < p->above * r.height()) { TouchHit t; t.hit = true; return t; }   // the joined sky is no touch area (joined only unrotated)
+            return mapInto(*p, px, py);
+        }
     }
     return {};
 }
@@ -142,7 +152,7 @@ TouchHit mapToTouchScreen(const LayoutResult& l, double px, double py) { return 
 QPointF touchToWindow(const LayoutResult& l, double dsx, double dsy, bool* ok) {
     const ScreenPlacement& p = l.main.bottom ? l.main : l.second;
     if (ok) *ok = p.visible;
-    const double u = (dsx - 128.0) / (192.0 * p.aspect) + 0.5, v = dsy / 192.0;
+    const double lines = 192.0 + p.above, u = (dsx - 128.0) / (lines * p.aspect) + 0.5, v = (dsy + p.above) / lines;
     double nx = u, ny = v;
     switch (p.rotation) { case 90: nx = 1 - v; ny = u; break; case 180: nx = 1 - u; ny = 1 - v; break; case 270: nx = v; ny = 1 - u; break; default: break; }
     return { p.rect.x() + nx * p.rect.width(), p.rect.y() + ny * p.rect.height() };
@@ -157,6 +167,7 @@ DUO_LAYOUT_SET(setWindowWidth, width, double)
 DUO_LAYOUT_SET(setWindowHeight, height, double)
 DUO_LAYOUT_SET(setHas3DTop, has3DTop, bool)
 DUO_LAYOUT_SET(setHas3DBottom, has3DBottom, bool)
+DUO_LAYOUT_SET(setSkyAbove, skyAbove, bool)
 #undef DUO_LAYOUT_SET
 void Layout::setInsets(double l, double t, double r, double b) { in_.insetLeft = l; in_.insetTop = t; in_.insetRight = r; in_.insetBottom = b; update(); }
 static QVariantMap toMap(const TouchHit& t) { return { {"hit", t.hit}, {"touch", t.touch}, {"inside", t.inside}, {"x", t.x}, {"y", t.y} }; }

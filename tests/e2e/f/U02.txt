@@ -20,6 +20,11 @@ shot OUT/full_light.png
 eval root.setOverlay(true)
 wait 900
 expect Ui.overlay === true && Theme.dark === false
+# the panel can open on either side (away from the second screen); put on the right for the measurements,
+# where the game picture behind it has much more detail
+
+eval menu.dockLeft = false
+wait 1200
 shot OUT/side_light.png
 eval Cfg.ui_glass = 0
 wait 300

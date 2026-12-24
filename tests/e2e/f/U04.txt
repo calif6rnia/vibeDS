@@ -21,11 +21,11 @@ expect root.probe.last.x.moves >= 12
 expect root.probe.last.x.over > 0.02
 expect root.probe.last.x.settle > 100 && root.probe.last.x.settle < 1100
 expect root.probe.last.x.from !== root.probe.last.x.to
-expect showItem("ctl_gfx_scale")
-eval Cfg.gfx_scale = 1
+expect showItem("ctl_gfx_msaa")
+eval Cfg.gfx_msaa = 0
 wait 1000
-expect root.probe.begin(root.probe.part("ctl_gfx_scale", "tx"), ["l","r"])
-clickitem ctl_gfx_scale_6
+expect root.probe.begin(root.probe.part("ctl_gfx_msaa", "tx"), ["l","r"])
+clickitem ctl_gfx_msaa_8
 wait 1400
 eval root.probe.last = root.probe.result()
 log "segments " + JSON.stringify(root.probe.last)
@@ -43,10 +43,10 @@ expect root.probe.record("switch", "ctl_gfx_rim", root.probe.part("ctl_gfx_rim",
 clickitem ctl_gfx_rim
 wait 1200
 expect root.probe.save("OUT") > 12
-expect showItem("ctl_gfx_scale")
+expect showItem("ctl_gfx_msaa")
 wait 500
-expect root.probe.record("segments", "ctl_gfx_scale", root.probe.part("ctl_gfx_scale", "tx"), ["l"])
-clickitem ctl_gfx_scale_1
+expect root.probe.record("segments", "ctl_gfx_msaa", root.probe.part("ctl_gfx_msaa", "tx"), ["l"])
+clickitem ctl_gfx_msaa_0
 wait 1200
 expect root.probe.save("OUT") > 12
 expect root.probe.begin(root.probe.part("tabs", "target"), ["l","r"])
@@ -100,17 +100,13 @@ expect root.probe.last.opacity.to === 1
 shot OUT/sheet_open.png
 eval Nav.back()
 wait 700
-# pictures of the whole window while the tab marker and the sheet move
+# pictures of the tab strip while the marker travels from the first to the last tab
 eval openTab("games")
 wait 900
+expect root.probe.record("tabs", "tabs", root.probe.part("tabs", "target"), ["l"])
 clickitem tab_system
-shot OUT/tabs_0.png
-shot OUT/tabs_1.png
-shot OUT/tabs_2.png
-shot OUT/tabs_3.png
-shot OUT/tabs_4.png
-wait 900
-shot OUT/tabs_end.png
+wait 1200
+expect root.probe.save("OUT") > 12
 # the real switch in System > Appearance turns it off
 expect showItem("ctl_ui_reduce_motion")
 wait 600
@@ -131,11 +127,11 @@ log "track reduced_switch " + root.probe.csv()
 expect root.probe.last.x.moves <= 1
 expect root.probe.last.x.over < 0.001
 expect root.probe.last.x.from !== root.probe.last.x.to
-expect showItem("ctl_gfx_scale")
-eval Cfg.gfx_scale = 1
+expect showItem("ctl_gfx_msaa")
+eval Cfg.gfx_msaa = 0
 wait 1000
-expect root.probe.begin(root.probe.part("ctl_gfx_scale", "tx"), ["l","r"])
-clickitem ctl_gfx_scale_6
+expect root.probe.begin(root.probe.part("ctl_gfx_msaa", "tx"), ["l","r"])
+clickitem ctl_gfx_msaa_8
 wait 1400
 eval root.probe.last = root.probe.result()
 log "reduced_segments " + JSON.stringify(root.probe.last)

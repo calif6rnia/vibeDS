@@ -37,7 +37,7 @@ Item {
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.94
         Behavior on opacity { NumberAnimation { duration: 160 * Theme.motion } }
-        Behavior on scale { enabled: !Theme.reduce; SpringAnimation { spring: 3.6; damping: 0.36; epsilon: 0.001 } }
+        Behavior on scale { enabled: !Theme.reduce; SpringAnimation { spring: 3.6; damping: 0.28; epsilon: 0.0005 } }
         tintStrength: 0.86; depth: 1
         MouseArea { anchors.fill: parent; hoverEnabled: true }
         Item { id: head; x: 24; y: 20; width: panel.width - 48; height: Math.max(32, ht.implicitHeight)

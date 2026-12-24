@@ -10,14 +10,15 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 120 * Theme.motion } }
     z: 800
     property bool fresh: true
+    property real glideEnd: 0          // springs only on the way to another control; a control that moves by itself (page slide, scrolling) keeps its ring
     function sync() {
         if (!target || !parent) return
         var p = target.mapToItem(parent, 0, 0)
-        fresh = halo.width < 2 || opacity < 0.05
+        fresh = halo.width < 2 || opacity < 0.05 || Date.now() > glideEnd
         halo.x = p.x - 4; halo.y = p.y - 4; halo.width = target.width + 8; halo.height = target.height + 8
         halo.radius = Math.min(halo.height / 2, (target.focusRadius !== undefined ? target.focusRadius : Theme.rCtl) + 4)
     }
-    onTargetChanged: sync()
+    onTargetChanged: { glideEnd = opacity > 0.5 ? Date.now() + 450 : 0; sync() }
     FrameAnimation { running: root.on; onTriggered: root.sync() }
     Rectangle {
         id: halo; color: "transparent"; border.width: 2.5; border.color: Theme.accent

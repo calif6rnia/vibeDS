@@ -1,0 +1,49 @@
+# D09 Portrait window with the original layout: the drawn buttons below the picture reach the game.
+# size 600x900
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1000
+eval App.menuOpen = false
+eval Cfg.disp_onscreen_pad = true
+wait 3200
+expect Layout.portrait === true && Layout.padReserved === true && findItem("btn_menu") !== null
+log "main " + Layout.mainRect + " pad " + Layout.padRect
+expect Layout.mainRect.y === 0 && Layout.mainRect.y + Layout.mainRect.height <= Layout.padRect.y + 1
+expect (TestPad.input().keys & 4095) === 4095
+shot OUT/a_before.png
+# A
+press 553 619
+wait 200
+log "A held " + (TestPad.input().keys & 4095)
+expect (TestPad.input().keys & 4095) === 4094
+shot OUT/b_a_down.png
+release 553 619
+wait 200
+expect (TestPad.input().keys & 4095) === 4095
+# Right: the player walks
+press 177 619
+wait 900
+log "Right held " + (TestPad.input().keys & 4095)
+expect (TestPad.input().keys & 4095) === 4079
+release 177 619
+wait 300
+expect (TestPad.input().keys & 4095) === 4095
+shot OUT/c_walked.png
+# a press between the buttons does nothing
+press 300 560
+wait 150
+expect (TestPad.input().keys & 4095) === 4095 && TestPad.input().touching === false
+release 300 560
+# both screens, one above the other
+eval Cfg.disp_layout = 1; Cfg.disp_dual = 0
+wait 700
+log "dual " + Layout.mainRect + " " + Layout.secondRect + " pad " + Layout.padRect
+expect Layout.dual === true && Math.max(Layout.mainRect.y + Layout.mainRect.height, Layout.secondRect.y + Layout.secondRect.height) <= Layout.padRect.y + 1
+shot OUT/d_dual.png
+quit

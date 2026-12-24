@@ -151,9 +151,9 @@ struct TexturePipeline::Impl {
     struct Entry{ GLuint tex=0; size_t bytes=0; uint64_t used=0; bool ready=false; int w=0,h=0; };
     struct Job{ Key k; TexPtr t; uint32_t tp; int filter,scale; };
     struct Res{ Key k; std::vector<uint32_t> px; int w,h; double ms; };
-    std::unordered_map<Key,Entry,KH> map; std::vector<std::thread> th; std::mutex m; std::condition_variable cv,done; std::deque<Job> q; std::deque<Res> r; bool quit=false; int inflight=0;
+    std::unordered_map<Key,Entry,KH> map; std::vector<std::thread> th; std::mutex m; std::condition_variable cv,done; std::deque<Job> q; std::deque<Res> r; bool quit=false; int inflight=0; bool batch=false,many=false;
     size_t bytes=0; uint64_t frame=1,processed=0; double lastMs=0; size_t uploaded=0; float aniso=0;
-    void start(){ if(!th.empty())return; int n=std::clamp(int(std::thread::hardware_concurrency())/3,1,5); for(int i=0;i<n;i++)th.emplace_back([this]{ for(;;){ Job j; { std::unique_lock l(m); cv.wait(l,[&]{return quit||!q.empty();}); if(quit)return; j=std::move(q.front());q.pop_front();inflight++; }
+    void start(){ if(!th.empty())return; const int hc=int(std::thread::hardware_concurrency()), n=many?std::clamp(hc*2/3,2,12):std::clamp(hc/3,1,5); for(int i=0;i<n;i++)th.emplace_back([this]{ for(;;){ Job j; { std::unique_lock l(m); cv.wait(l,[&]{return quit||!q.empty();}); if(quit)return; j=std::move(q.front());q.pop_front();inflight++; }
             Res x; x.k=j.k; auto a=std::chrono::steady_clock::now(); try{ process(*j.t,j.tp,j.filter,j.scale,x.px,x.w,x.h); }catch(const std::bad_alloc&){ x.px=std::vector<uint32_t>(); x.w=x.h=0; } /* out of memory: keep the plain texture */ x.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-a).count(); { std::lock_guard l(m); r.push_back(std::move(x)); inflight--; } done.notify_all(); } }); }
     void stop(){ { std::lock_guard l(m); quit=true; q.clear(); } cv.notify_all(); for(auto&t:th)t.join(); th.clear(); quit=false; r.clear(); }
     void upload(Entry&e,const uint32_t* px,int w,int h,uint32_t tp,int filter){
@@ -178,10 +178,16 @@ unsigned TexturePipeline::get(const TexPtr& t0,uint32_t tp,const Settings& s,con
 #endif
     if(t->w<=0||t->h<=0||t->rgba.size()<size_t(t->w)*t->h)return 0;
     if(f<=1)sc=1; uint32_t wrap=tp>>16&15; Impl::Key k{t->hash,wrap|uint32_t(f)<<8|uint32_t(sc)<<12}; auto it=d->map.find(k);
-    if(it!=d->map.end()&&(it->second.ready||!synchronous)){ it->second.used=d->frame; return it->second.tex; }
+    if(it!=d->map.end()&&(it->second.ready||!synchronous||d->batch)){ it->second.used=d->frame; return it->second.tex; }
+    if(d->batch){ if(f>1){ d->map[k].used=d->frame; std::lock_guard l(d->m); d->q.push_back({k,t,tp,f,sc}); } return 0; }
     if(synchronous||f<=1){ Impl::Res x; x.k=k; auto a=std::chrono::steady_clock::now(); try{ process(*t,tp,f,sc,x.px,x.w,x.h); }catch(const std::bad_alloc&){ process(*t,tp,1,1,x.px,x.w,x.h); } x.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-a).count(); auto&e=d->map[k]; e.used=d->frame; d->finish(x); return e.tex; }
     auto&e=d->map[k]; e.used=d->frame; std::vector<uint32_t> px;int w,h; process(*t,tp,1,1,px,w,h); d->upload(e,px.data(),w,h,tp,1);
     { std::lock_guard l(d->m); d->q.push_back({k,t,tp,f,sc}); } d->start(); d->cv.notify_one(); return e.tex;
+}
+void TexturePipeline::prepare(const RenderScene& S,const Settings& s,const ProfileRuntime* prof){
+    if(!synchronous)return; d->batch=true; for(auto& i:S.draws)if(i.texture)get(i.texture,i.texParam,s,prof); d->batch=false;
+    { std::lock_guard l(d->m); if(d->q.empty()&&!d->inflight&&d->r.empty())return; } d->many=true; d->start(); d->cv.notify_all();
+    for(;;){ Impl::Res x; { std::unique_lock l(d->m); d->done.wait(l,[&]{ return !d->r.empty()||(d->q.empty()&&!d->inflight); }); if(d->r.empty())return; x=std::move(d->r.front()); d->r.pop_front(); } d->finish(x); } // uploaded one by one: the memory stays small
 }
 void TexturePipeline::trim(){ d->uploaded=0; d->poll(false); d->frame++; if(d->bytes<=budgetBytes)return;
     std::vector<std::pair<uint64_t,Impl::Key>> v; for(auto&[k,e]:d->map)if(e.used+2<d->frame)v.push_back({e.used,k}); std::sort(v.begin(),v.end(),[](auto&a,auto&b){return a.first<b.first;});
