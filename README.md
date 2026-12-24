@@ -1,0 +1,37 @@
+# Duolume
+Two screens, one light. A Nintendo DS emulator for Windows x64 with a remastered picture, game profiles and a replay editor. Built on [melonDS](https://melonds.kuribo64.net) 1.1; licensed GPLv3.
+
+You need your own game dumps. Duolume contains no games, BIOS files or game artwork. Enhancement packs are built on your PC from your own ROM.
+
+**Status: work in progress.** See [FEATURES.md](FEATURES.md) for what is verified, partial and untested, and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for open problems. Tested with one commercial game and small homebrew programs only.
+
+This repository holds the source only: no games, no BIOS files, no game artwork and no pictures of commercial games. Not affiliated with Nintendo or the melonDS project.
+
+## Run
+Build it (below) or unzip a packaged `Duolume-win64.zip`, start `Duolume.exe`, drop a `.nds` file on the window. Settings, saves, states, clips and packs go to `user/` next to the program (delete `portable.txt` to use `%APPDATA%/Duolume`).
+Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop), x64, a GPU with OpenGL 4.3.
+
+## Build
+0. Folder layout: this repository as `duolume/`, with the melonDS 1.1 source beside it as `melonDS-master/`: `git clone --branch 1.1 --depth 1 https://github.com/melonDS-emu/melonDS melonDS-master`.
+1. Install [MSYS2](https://www.msys2.org), open the UCRT64 shell and run
+   `pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,qt6-base,qt6-declarative,qt6-svg,qt6-shadertools,sdl2-compat,sdl3,libarchive,zlib}`
+2. Put the melonDS 1.1 source in `../melonDS-master` (or pass `-DMELONDS_DIR=...`). It is never modified: the build makes a shadow copy and overlays `src/core/patched`.
+3. `cmake -S . -B ../build-app -G Ninja -DCMAKE_BUILD_TYPE=Release` then `ninja -C ../build-app Duolume`
+4. `tools/package.sh ../build-app ../release` makes the portable folder. Set `DUOLUME_FFMPEG` to an `ffmpeg.exe` with libx264 and aac for video export.
+
+## How it works
+The core emulates the DS exactly. While it does, Duolume records each frame's 3D polygons in model space, before the DS clips them, and the 2D layers around the 3D picture (`src/shared/FramePacket.h`). A separate renderer draws those at high resolution with a wider view, another camera, smoother models, shadows and in-between frames. None of this touches the emulated machine, so saves, states and replays stay compatible with melonDS.
+
+| Folder | Content |
+|---|---|
+| `src/core` | emulator session, audio, saves, states, capture hooks (`patched/`) |
+| `src/scene` | object tracking, interpolation, subdivision, smoothing, solid billboards |
+| `src/render`, `src/fx` | OpenGL renderer, texture filters, shadows, AO, temporal, post |
+| `src/profile`, `profiles/` | game profiles and the local pack builder |
+| `src/replay` | clips, seeking, camera keys, video export |
+| `src/input`, `src/library` | controllers, layouts, game library |
+| `qml`, `assets`, `shaders/ui` | interface |
+| `src/app` | program, settings, automation |
+| `tests` | module tests; `docs/CONTRACT.md` explains the module interfaces |
+
+`Duolume.exe --help` lists options. `--script file` runs an automation script inside the program (used for the release tests in `tests/e2e`).

@@ -1,0 +1,22 @@
+# size 1280x720
+# limit 75
+# Control: the same walk with the game profile (and its draw range patches) off. The building must be missing here, else the test proves nothing.
+waitfor 8000 true
+eval Cfg.profile_enabled = false
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.disp_layout = 0
+eval Cfg.disp_aspect = 2
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false
+eval TestPad.set({"lx":1})
+wait 1500
+eval TestPad.clear()
+wait 300
+eval Session.setPaused(true)
+wait 500
+expect Cfg.profile_enabled === false && Layout.mainAspect > 2.3
+shot OUT/n1.png
+quit

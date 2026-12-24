@@ -1,0 +1,39 @@
+# P15 Redrawn item icons in the inventory: from the open town map to the pockets page, then the icons on, off and on again in one frozen frame.
+# size 1280x720
+# limit 90
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval CfgStore.scope = "game"; Cfg.disp_pip = false
+eval Cheats.add("p0", "121CFC26 00001369\n121CFC28 00001378\n121CFC2A 000014FE\n121CFC2C 00001518\n121CFC2E 00001520\n121CFC30 00001530\n121CFC32 000012B0\n121CFC34 00001322\n121CFC36 000011A8\n121CFC38 000012E8\n121CFC3A 000013A8\n121CFC3C 00001000\n121CFC3E 00001100\n121CFC40 00001500\n121CFC42 00001544")
+eval Cheats.add("p1", "121D88FE 00001369\n121D8900 00001378\n121D8902 000014FE\n121D8904 00001518\n121D8906 00001520\n121D8908 00001530\n121D890A 000012B0\n121D890C 00001322\n121D890E 000011A8\n121D8910 000012E8\n121D8912 000013A8\n121D8914 00001000\n121D8916 00001100\n121D8918 00001500\n121D891A 00001544")
+eval States.importState("file:///STATE/menu.mln")
+wait 400
+eval States.load(0)
+wait 1500
+press 394 34
+wait 250
+release 394 34
+wait 3500
+shot OUT/pockets.png
+press 490 34
+wait 250
+release 490 34
+wait 2500
+shot OUT/tab2.png
+press 394 34
+wait 250
+release 394 34
+wait 2500
+eval Session.setPaused(true)
+wait 800
+shot OUT/on.png
+eval Cfg.gfx_hires_icons = false
+wait 700
+shot OUT/off.png
+eval Cfg.gfx_hires_icons = true
+wait 700
+shot OUT/back.png
+quit

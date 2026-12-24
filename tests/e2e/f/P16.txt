@@ -1,0 +1,51 @@
+# size 1280x720
+# limit 75
+waitfor 8000 true
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.gfx_temporal = false
+eval Cfg.disp_pip = false
+wait 13500
+eval Session.setPaused(true)
+wait 900
+shot OUT/w1_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/w1_off.png
+eval Cfg.gfx_remaster = false
+wait 350
+shot OUT/w1_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+wait 3500
+eval Session.setPaused(true)
+wait 900
+shot OUT/w2_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/w2_off.png
+eval Cfg.gfx_remaster = false
+wait 350
+shot OUT/w2_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.gfx_replacements = true
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/town.mln")
+wait 400
+eval States.load(0)
+wait 2000
+eval Session.setPaused(true)
+wait 900
+shot OUT/town_on.png
+eval Cfg.gfx_replacements = false
+wait 350
+shot OUT/town_off.png
+eval Cfg.gfx_remaster = false
+wait 350
+shot OUT/town_std.png
+expect Session.state === "paused"
+quit

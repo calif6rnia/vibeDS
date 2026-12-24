@@ -1,0 +1,52 @@
+waitfor 8000 true
+wait 500
+expect Library.count === 0
+shot OUT/g01_empty.png
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count === 1
+expect Library.info(0).gameCode === "ADME"
+wait 400
+shot OUT/g02_library.png
+clickitem btn_play_0
+wait 150
+log Session.loadStage + " " + Session.loadProgress
+shot OUT/g03_loading.png
+waitfor 60000 Session.state === "running"
+expect Profiles.current.specific === true
+log Profiles.current.name + " " + Profiles.packStatus
+wait 5000
+shot OUT/g04_title.png
+expect Session.speed > 0.98 && Session.speed < 1.02
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+shot OUT/g05_town.png
+eval TestPad.set({"lx":1})
+wait 1500
+shot OUT/g06_walk.png
+eval TestPad.clear()
+wait 300
+key Return down
+wait 120
+key Return up
+wait 1500
+shot OUT/g07_start.png
+key X down
+wait 120
+key X up
+wait 1500
+shot OUT/g08_save1.png
+key X down
+wait 120
+key X up
+wait 4000
+shot OUT/g09_save2.png
+eval States.saveSlot(1)
+wait 500
+eval Cfg.ui_theme = 1
+eval Cfg.gfx_scale = 6
+eval Cfg.disp_layout = 1
+wait 800
+shot OUT/g10_dual.png
+quit

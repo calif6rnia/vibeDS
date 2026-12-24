@@ -1,0 +1,61 @@
+# size 1920x1080
+# limit 100
+# G13: every triangle becomes 16. The same frozen frame is drawn as wireframe with 1, 4 and 16 triangles per original one (smoothing off so that every one is split), then with smoothing on.
+# G13.check.py counts the triangles inside faces of the rock in the pictures.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_scale = 6; Cfg.gfx_msaa = 0; Cfg.gfx_ao = 0; Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_texscale = 1; Cfg.disp_pip = false
+expect Cfg.gfx_subdiv === 2
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 300
+# the real controls
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_subdiv")
+wait 200
+clickitem ctl_gfx_subdiv_0
+wait 200
+expect Cfg.gfx_subdiv === 0
+clickitem ctl_gfx_subdiv_2
+wait 200
+expect Cfg.gfx_subdiv === 2
+expect showItem("set_wireframe")
+wait 200
+shot OUT/page.png
+eval App.menuOpen = false
+wait 900
+eval Session.setPaused(true)
+eval Cfg.gfx_smooth = false; Cfg.gfx_wireframe = false; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false
+wait 400
+shot OUT/plain16.png
+eval Cfg.gfx_subdiv = 0
+wait 400
+shot OUT/plain1.png
+eval Cfg.gfx_subdiv = 1
+wait 400
+shot OUT/plain4.png
+eval Cfg.gfx_subdiv = 0
+wait 400
+eval Cfg.gfx_wireframe = true
+wait 400
+shot OUT/wire1.png
+eval Cfg.gfx_subdiv = 1
+wait 400
+shot OUT/wire4.png
+eval Cfg.gfx_subdiv = 2
+wait 400
+shot OUT/wire16.png
+eval Cfg.gfx_smooth = true
+wait 400
+shot OUT/wire16_smooth.png
+eval Cfg.gfx_wireframe = false
+wait 400
+shot OUT/smooth.png

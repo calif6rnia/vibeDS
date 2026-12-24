@@ -1,0 +1,32 @@
+# size 760x640
+# limit 60
+waitfor 8000 App.backdropActive === true
+wait 600
+log App.backdropInfo(root)
+expect App.backdropInfo(root).typeResult === 0 && App.backdropInfo(root).extendResult === 0 && App.backdropInfo(root).readResult === 0
+expect App.backdropInfo(root).type === 3 && App.backdropInfo(root).composition === true
+expect App.backdropInfo(root).alphaBits === 8 && App.backdropInfo(root).windowAlpha === 0
+expect App.backdropInfo(root).noActivate === true && App.backdropInfo(root).hasFocus === false
+deskshot OUT/light_active.png active
+deskshot OUT/light_inactive.png
+eval Cfg.ui_theme = 1
+wait 700
+expect App.backdropInfo(root).dark === true
+deskshot OUT/dark_active.png active
+eval Cfg.ui_backdrop = false
+wait 500
+expect App.backdropActive === false && App.backdropInfo(root).type === 1 && App.backdropInfo(root).windowAlpha === 255
+deskshot OUT/dark_off.png active
+eval Cfg.ui_backdrop = true
+wait 300
+expect App.backdropActive === true && App.backdropInfo(root).type === 3
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+wait 500
+deskshot OUT/dark_library.png active
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 1000
+expect App.backdropInfo(root).windowAlpha === 255
+deskshot OUT/game.png active
+expect App.backdropInfo(root).hasFocus === false

@@ -1,0 +1,30 @@
+# P07 Smoothing rules of a profile: characters are rounded, ground and buildings keep their shape. Without the profile the general rule also touches the scenery.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 2000
+eval Cfg.gfx_temporal = false; CfgStore.scope = "game"; Cfg.gfx_shadows = false; Cfg.gfx_ao = 0; Cfg.gfx_smooth_amount = 1.0; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.disp_compose = false; Cfg.gfx_scale = 4
+eval Session.setPaused(true)
+wait 2500
+eval Cfg.gfx_smooth = false
+wait 600
+shot OUT/rule_off.png
+eval Cfg.gfx_smooth = true
+wait 600
+shot OUT/rule_on.png
+eval Profiles.enabled = false
+wait 1500
+eval Cfg.gfx_smooth = false
+wait 600
+shot OUT/plain_off.png
+eval Cfg.gfx_smooth = true
+wait 600
+shot OUT/plain_on.png
+quit

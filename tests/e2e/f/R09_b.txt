@@ -1,0 +1,60 @@
+# limit 170
+# Same clip, second launch: 1080p60 remastered without game UI, 1440p30, 2160p60. Compared with R09_a by R09.check.py.
+eval Cfg.disp_pip = false
+eval gameInfo = ({}); openTab("clips")
+waitfor 8000 Replay.count === 1
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+wait 500
+clickitem ex_open
+wait 700
+eval showItem("ex_ui")
+wait 200
+clickitem ex_ui
+wait 200
+expect findItem("ex_panel").gameUi === false
+eval findItem("ex_panel").output = "file:///OUT/c1080_noui.mp4"
+eval showItem("ex_start")
+wait 300
+clickitem ex_start
+waitfor 3000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+wait 200
+eval showItem("ex_size")
+wait 200
+# the second screen as a small picture belongs to the game UI: on for 1440p, off again for 2160p
+log "pip " + Cfg.disp_pip
+eval Cfg.disp_pip = true
+clickitem ex_size_1440
+clickitem ex_fps_30
+eval showItem("ex_ui")
+wait 200
+clickitem ex_ui
+wait 200
+expect findItem("ex_panel").gameUi === true && findItem("ex_panel").heightPx === 1440
+eval findItem("ex_panel").output = "file:///OUT/d1440.mp4"
+eval showItem("ex_start")
+wait 300
+clickitem ex_start
+waitfor 3000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+wait 200
+eval showItem("ex_size")
+wait 200
+eval Cfg.disp_pip = false
+clickitem ex_size_2160
+clickitem ex_fps_60
+eval findItem("ex_panel").output = "file:///OUT/e2160.mp4"
+eval showItem("ex_start")
+wait 300
+clickitem ex_start
+waitfor 3000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+quit

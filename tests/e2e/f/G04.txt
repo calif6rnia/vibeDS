@@ -1,0 +1,98 @@
+# size 1280x720
+# limit 100
+# G04: the renderer's motion vectors, shown by Graphics > Inspect > 3D view, compared with the movement measured between two plain pictures.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_scale = 4; Cfg.gfx_msaa = 0; Cfg.gfx_ao = 0; Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_texscale = 1; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 2500
+expect Cfg.gfx_view === 0
+eval TestPad.set({"lx":-1,"ly":0})
+wait 900
+eval Session.setPaused(true)
+wait 300
+shot OUT/left_p0.png
+eval Cfg.gfx_view = 1
+wait 150
+shot OUT/left_hold.png
+# step game frames until the game has drawn its next 3D picture
+eval probe = Stats.newScenes
+waitfor 6000 Stats.newScenes > probe || (Math.floor(Date.now() / 50) % 6 === 0 && Session.stepFrame())
+expect Stats.newScenes === probe + 1
+wait 200
+shot OUT/left_m.png
+eval Cfg.gfx_view = 0
+wait 200
+shot OUT/left_p1.png
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 300
+eval TestPad.set({"lx":0,"ly":1})
+wait 900
+eval Session.setPaused(true)
+wait 300
+shot OUT/down_p0.png
+eval Cfg.gfx_view = 1
+wait 150
+shot OUT/down_hold.png
+# step game frames until the game has drawn its next 3D picture
+eval probe = Stats.newScenes
+waitfor 6000 Stats.newScenes > probe || (Math.floor(Date.now() / 50) % 6 === 0 && Session.stepFrame())
+expect Stats.newScenes === probe + 1
+wait 200
+shot OUT/down_m.png
+eval Cfg.gfx_view = 0
+wait 200
+shot OUT/down_p1.png
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 300
+eval TestPad.set({"lx":1,"ly":0})
+wait 900
+eval Session.setPaused(true)
+wait 300
+shot OUT/right_p0.png
+eval Cfg.gfx_view = 1
+wait 150
+shot OUT/right_hold.png
+# step game frames until the game has drawn its next 3D picture
+eval probe = Stats.newScenes
+waitfor 6000 Stats.newScenes > probe || (Math.floor(Date.now() / 50) % 6 === 0 && Session.stepFrame())
+expect Stats.newScenes === probe + 1
+wait 200
+shot OUT/right_m.png
+eval Cfg.gfx_view = 0
+wait 200
+shot OUT/right_p1.png
+eval TestPad.clear()
+eval Session.setPaused(false)
+wait 300
+# the real control, clicked in the settings page
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_view")
+wait 200
+clickitem ctl_gfx_view_3
+wait 200
+expect Cfg.gfx_view === 3
+shot OUT/page.png
+eval App.menuOpen = false
+wait 900
+shot OUT/normals.png
+eval Cfg.gfx_view = 2
+wait 300
+shot OUT/depth.png
+eval Cfg.gfx_view = 1
+wait 1500
+# nobody walks: only things that move by themselves may have colour
+shot OUT/still.png
+# back to the picture
+eval Cfg.gfx_view = 0
+wait 300
+shot OUT/back.png

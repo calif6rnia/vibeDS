@@ -1,0 +1,26 @@
+# size 1920x1080
+# fullrate
+# limit 75
+waitfor 8000 true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 4000
+eval Stats.restart()
+wait 8000
+log "town " + JSON.stringify(Stats.summary()) + " emu " + Session.speed + " scene " + Stats.sceneW + "x" + Stats.sceneH
+expect Stats.summary().frames > 200
+expect Stats.summary().fps >= 60
+expect Session.speed > 0.97
+shot OUT/town.png
+key Right down
+eval Stats.restart()
+wait 4000
+log "walk " + JSON.stringify(Stats.summary())
+expect Stats.summary().fps >= 60
+key Right up
+shot OUT/after_walk.png

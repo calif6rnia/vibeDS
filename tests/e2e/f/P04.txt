@@ -1,0 +1,33 @@
+# P04 Graphics presets come from the profile, change the picture, and never overwrite the user's own values.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.gfx_temporal = false
+expect Cfg.gfx_ao_distance === 1.6 && Cfg.disp_pip === false && Cfg.gfx_ao_strength === 0.42 && CfgStore.fromProfile("gfx_ao_strength") === true
+expect CfgStore.defaultValue("gfx_ao_distance") !== 1.6 && CfgStore.defaultValue("disp_pip") === true
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 2000
+eval Session.setPaused(true)
+wait 3500
+shot OUT/on.png
+eval Profiles.enabled = false
+wait 2500
+log Cfg.gfx_ao_strength + " " + Cfg.gfx_shadow_strength
+expect Cfg.gfx_ao_distance === CfgStore.defaultValue("gfx_ao_distance") && Cfg.disp_pip === true && CfgStore.fromProfile("gfx_ao_strength") === false
+shot OUT/off.png
+eval Profiles.enabled = true
+wait 2500
+expect Cfg.gfx_ao_strength === 0.42
+shot OUT/back.png
+eval CfgStore.scope = "game"; Cfg.gfx_ao_strength = 0.9
+wait 300
+expect Cfg.gfx_ao_strength === 0.9 && CfgStore.isOverridden("gfx_ao_strength") === true
+eval CfgStore.reset("gfx_ao_strength")
+expect Cfg.gfx_ao_strength === 0.42
+quit

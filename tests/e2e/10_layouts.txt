@@ -1,0 +1,84 @@
+# Every screen arrangement on a running 3D game (homebrew, live 3D on the top screen). Numbers are window pixels at 1280x800.
+size 1280 800
+eval Library.importRom("file:///HBDIR/Toon_Shading.nds")
+waitfor 5000 Library.count === 1
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+waitfor 5000 Layout.has3DTop === true
+expect Layout.windowWidth === 1280 && Layout.windowHeight === 800
+# --- single, top screen, widescreen shapes
+eval Cfg.disp_main = 1; Cfg.disp_layout = 0; Cfg.disp_aspect = 1; Cfg.disp_onscreen_pad = false; Cfg.disp_rotation = 0
+wait 250
+log Layout.mainRect + " pip " + Layout.secondRect
+expect Layout.mainRect.width === 1280 && Layout.mainRect.height === 720 && Layout.mainRect.y === 40
+expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.x - 958) <= 1 && Math.abs(Layout.secondRect.y - 11) <= 1
+shot OUT/10_single_16x9_pip.png
+eval Cfg.disp_aspect = 0
+wait 250
+expect Math.abs(Layout.mainRect.width - 1066) <= 1 && Layout.mainRect.height === 800
+shot OUT/10_single_4x3.png
+eval Cfg.disp_aspect = 2
+wait 250
+expect Layout.mainRect.width === 1280 && Math.abs(Layout.mainRect.height - 549) <= 1
+shot OUT/10_single_21x9.png
+eval Cfg.disp_aspect = 3
+wait 250
+expect Layout.mainRect.width === 1280 && Layout.mainRect.height === 800
+shot OUT/10_single_fill.png
+# --- PiP place, size, off
+eval Cfg.disp_pip_x = 0; Cfg.disp_pip_y = 1; Cfg.disp_pip_size = 0.4; Cfg.disp_pip_opacity = 0.6
+wait 250
+expect Layout.secondRect.x === 0 && Layout.secondRect.width === 512 && Layout.secondRect.height === 384 && Layout.secondRect.y === 416 && Math.abs(Layout.secondOpacity - 0.6) < 0.001
+shot OUT/10_pip_bottom_left.png
+eval Cfg.disp_pip = false
+wait 250
+expect Layout.hasSecond === false
+shot OUT/10_pip_off.png
+eval Cfg.disp_pip = true; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24; Cfg.disp_pip_opacity = 0.95; Cfg.disp_aspect = 1
+# --- enlarge the second screen with its shortcut
+key C
+wait 500
+expect Layout.secondExpanded === true && Layout.secondRect.height === 608 && Math.abs(Layout.secondRect.x + Layout.secondRect.width / 2 - 640) <= 1
+shot OUT/10_second_enlarged.png
+key C
+wait 300
+expect Layout.secondExpanded === false && Math.abs(Layout.secondRect.width - 307) <= 1
+# --- swap with its shortcut: the flat touch screen stays 4:3
+key V
+wait 300
+expect Cfg.disp_main === 0 && Layout.mainIsBottom === true && Math.abs(Layout.mainRect.width - 1066) <= 1 && Layout.mainRect.height === 800
+shot OUT/10_swapped.png
+# --- dual
+eval Cfg.disp_layout = 1; Cfg.disp_dual = 0
+wait 250
+expect Layout.dual === true && Layout.secondRect.y === 0 && Layout.secondRect.height === 400 && Layout.mainRect.y === 400 && Math.abs(Layout.mainRect.width - 533) <= 1
+shot OUT/10_dual_stacked.png
+eval Cfg.disp_gap = 64; Cfg.disp_split = 0.7
+wait 250
+expect Math.abs(Layout.secondRect.height - 515) <= 1 && Math.abs(Layout.mainRect.height - 221) <= 1 && Math.abs(Layout.mainRect.y - Layout.secondRect.height - 64) <= 1
+shot OUT/10_dual_gap_split.png
+eval Cfg.disp_gap = 0; Cfg.disp_split = 0.5; Cfg.disp_dual = 1
+wait 250
+expect Layout.secondRect.x === 0 && Layout.secondRect.width === 640 && Layout.mainRect.x === 640 && Layout.mainRect.width === 640 && Layout.mainRect.height === 480
+shot OUT/10_dual_side.png
+eval Cfg.disp_touch_first = true
+wait 250
+expect Layout.mainRect.x === 0 && Layout.secondRect.x === 640
+shot OUT/10_dual_touch_first.png
+eval Cfg.disp_touch_first = false; Cfg.disp_dual = 0; Cfg.disp_rotation = 90
+wait 250
+expect Layout.rotation === 90 && Layout.secondRect.x === 640 && Layout.mainRect.x === 40 && Layout.mainRect.width === 600 && Layout.mainRect.height === 800
+shot OUT/10_dual_rotated.png
+eval Cfg.disp_rotation = 0
+# --- portrait window with the on-screen controls
+size 600 1000
+eval Cfg.disp_onscreen_pad = true
+wait 500
+expect Layout.windowWidth === 600 && Layout.portrait === true && Layout.padReserved === true
+expect Layout.secondRect.y === 0 && Math.abs(Layout.mainRect.y - Layout.secondRect.height) <= 1 && Layout.padRect.y >= Layout.mainRect.y + Layout.mainRect.height - 1 && Math.abs(Layout.padRect.y + Layout.padRect.height - 1000) <= 1
+shot OUT/10_portrait_pad.png
+clickitem btn_menu
+wait 500
+expect App.menuOpen === true
+quit

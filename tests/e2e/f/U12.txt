@@ -1,0 +1,42 @@
+# U12 ROM details, reset, import of a save and stop, through the real buttons. The test cartridge counts its boots in the save.
+# size 1280x800
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///HOMEBREW/save_test.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval Cfg.disp_main = 1
+wait 6000
+shot OUT/boot.png
+eval App.menuOpen = true; openTab("games")
+wait 500
+clickitem btn_info_0
+wait 500
+expect Nav.modals.length === 1
+expect Library.info(0).title.length > 0 && Library.info(0).sizeMB > 0
+shot OUT/info.png
+key Escape down
+wait 80
+key Escape up
+wait 400
+expect Nav.modals.length === 0
+clickitem btn_reset
+wait 400
+expect Nav.modals.length === 1
+clickitem btn_reset_confirm
+wait 500
+waitfor 5000 Session.state === "running"
+wait 5000
+shot OUT/reset.png
+expect Session.importSave("file:///OUT/nothing.sav") === false
+expect Session.importSave("file:///FIXDIR/u12.sav") === true
+waitfor 5000 Session.state === "running"
+wait 5000
+shot OUT/imported.png
+eval App.menuOpen = true; openTab("games")
+wait 500
+clickitem btn_stop
+waitfor 5000 Session.state === "idle"
+wait 400
+shot OUT/stopped.png
+quit

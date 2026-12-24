@@ -1,0 +1,17 @@
+# limit 90
+# launch 2: the game is reset once (two boots), then the app quits with the game still running and never stopped. Counter 3.
+waitfor 5000 Library.count === 1
+expect Library.info(0).gameCode === "DLST"
+eval Cfg.emu_jit = false
+wait 300
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 2500
+expect Session.state === "running" && Session.gameCode === "DLST"
+shot OUT/boot2.png
+eval Session.reset()
+wait 2500
+shot OUT/boot3.png
+expect Session.state === "running"
+quit

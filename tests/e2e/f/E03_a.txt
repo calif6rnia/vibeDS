@@ -1,0 +1,149 @@
+# Clicks in every layout must reach the console at the right place. touch_test prints the coordinates it receives (see the shots).
+
+eval Library.importRom("file:///HOMEBREW/touch_test.nds")
+waitfor 5000 Library.count === 1
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+eval App.menuOpen = false
+wait 4000
+eval Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_aspect = 1; Cfg.disp_pip = true
+wait 1500
+expect TestPad.input().touching === false
+# single
+press 200 100
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 22) <= 1 && Math.abs(TestPad.input().y - 24) <= 1
+shot OUT/single.png
+release 200 100
+wait 120
+expect TestPad.input().touching === false
+# the picture-in-picture shows the top screen: a click on it must not touch what lies below
+press 1100 120
+wait 150
+expect TestPad.input().touching === false
+release 1100 120
+# dragging off the picture keeps the pen down and clamps
+press 200 100
+move 640 400
+wait 100
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 128) <= 1 && Math.abs(TestPad.input().y - 96) <= 1
+move 20 790
+wait 100
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 0) <= 1 && Math.abs(TestPad.input().y - 189) <= 1
+release 20 790
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_main = 1
+wait 300
+# pip
+press 1035 126
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 96) <= 1
+shot OUT/pip.png
+release 1035 126
+wait 120
+expect TestPad.input().touching === false
+eval Layout.secondExpanded = true
+wait 500
+# enlarged
+press 438 248
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 48) <= 1
+shot OUT/enlarged.png
+release 438 248
+wait 120
+expect TestPad.input().touching === false
+eval Layout.secondExpanded = false; Cfg.disp_main = 0; Cfg.disp_layout = 1; Cfg.disp_dual = 0
+wait 300
+# stacked
+press 440 450
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 32) <= 1 && Math.abs(TestPad.input().y - 24) <= 1
+shot OUT/stacked.png
+release 440 450
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_dual = 1
+wait 300
+# side
+press 800 280
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 48) <= 1
+shot OUT/side.png
+release 800 280
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_touch_first = true
+wait 300
+# touch_first
+press 160 280
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 48) <= 1
+shot OUT/touch_first.png
+release 160 280
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_touch_first = false; Cfg.disp_layout = 0; Cfg.disp_pip = false; Cfg.disp_rotation = 90
+wait 300
+# rot90
+press 490 200
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 144) <= 1
+shot OUT/rot90.png
+release 490 200
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_rotation = 180
+wait 300
+# rot180
+press 200 100
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 233) <= 1 && Math.abs(TestPad.input().y - 168) <= 1
+shot OUT/rot180.png
+release 200 100
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_rotation = 270
+wait 300
+# rot270
+press 490 200
+wait 250
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 192) <= 1 && Math.abs(TestPad.input().y - 48) <= 1
+shot OUT/rot270.png
+release 490 200
+wait 120
+expect TestPad.input().touching === false
+eval Cfg.disp_rotation = 0
+wait 300
+# extra: a tap shorter than one frame still reaches the console (the ball jumps to it)
+press 400 300
+release 400 300
+wait 250
+expect TestPad.input().touching === false
+shot OUT/tap.png
+# extra: opening the menu while the pen is down lifts it, and clicks in the menu never reach the game
+press 700 600
+wait 150
+expect TestPad.input().touching === true
+eval App.menuOpen = true
+wait 500
+press 640 780
+wait 200
+expect TestPad.input().touching === false
+release 640 780
+release 700 600
+eval App.menuOpen = false
+wait 600
+expect TestPad.input().touching === false
+# extra: the mapping follows a resized window
+size 1000 700
+wait 600
+press 700 500
+wait 250
+expect TestPad.input().touching === true
+shot OUT/resized.png
+release 700 500
+wait 120
+expect TestPad.input().touching === false
+quit

@@ -1,0 +1,101 @@
+# size 1280x800
+# E13 part 1: rebind keys and mouse buttons in the Controls page, use them, relaunch in part 2.
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///HOMEBREW/touch_test.nds")
+waitfor 5000 Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+eval App.menuOpen = false
+wait 1500
+shot OUT/start.png
+wait 300
+log [Layout.windowWidth, Layout.windowHeight, Session.state, JSON.stringify(Layout.touchAt(640,400))]
+# defaults: X = A, mouse = stylus
+eval Cfg.disp_layout = 0; Cfg.disp_main = 0
+key X down
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 1
+key X up
+press 640 400
+wait 200
+log TestPad.input()
+expect TestPad.input().touching === true && TestPad.input().x > 100 && TestPad.input().x < 156
+release 640 400
+wait 150
+expect TestPad.input().touching === false
+# an unbound right button does nothing
+press 640 400 right
+wait 80
+expect TestPad.input().keys === 0xFFF && TestPad.input().touching === false
+release 640 400 right
+# rebind A to K through the page
+eval openTab("controls"); App.menuOpen = true
+wait 500
+shot OUT/open.png
+waitfor 9000 (findItem("bind_key_a") || {width:0}).width > 60
+wait 1200
+clickitem bind_key_a
+wait 150
+expect Pad.capturing === true && Pad.captureAction === "a"
+shot OUT/capture.png
+# Escape cancels and changes nothing
+key Esc
+wait 100
+expect Pad.capturing === false && Pad.bindings[0].key === "X"
+clickitem bind_key_a
+wait 100
+key K
+wait 150
+expect Pad.capturing === false && Pad.bindings[0].key === "K"
+# a taken key is swapped, never doubled: B (Z) takes K, A receives Z
+eval showItem("bind_key_b")
+wait 400
+clickitem bind_key_b
+wait 100
+key K
+wait 150
+expect Pad.bindings[1].key === "K" && Pad.bindings[0].key === "Z" && Pad.bindings.every(b => b.conflict === "")
+# mouse buttons: right = L (Start ends this homebrew), side button = X, middle = Y
+eval showItem("bind_key_l")
+wait 400
+clickitem bind_key_l
+wait 100
+click 640 400 right
+wait 150
+expect Pad.capturing === false && Pad.bindings[9].action === "l" && Pad.bindings[9].key === "Right click"
+eval showItem("bind_key_x")
+wait 400
+clickitem bind_key_x
+wait 100
+click 640 400 back
+wait 150
+expect Pad.bindings[10].action === "x" && Pad.bindings[10].key === "Mouse back"
+eval showItem("bind_key_y")
+wait 400
+clickitem bind_key_y
+wait 100
+click 640 400 middle
+wait 150
+expect Pad.bindings[11].action === "y" && Pad.bindings[11].key === "Middle click"
+shot OUT/bound.png
+# F11 can be given to another action (it was hard wired to full screen)
+eval Pad.setBinding("r", "key", "F11")
+expect Pad.bindings[8].action === "r" && Pad.bindings[8].key === "F11"
+eval App.menuOpen = false
+waitfor 5000 Session.state === "running"
+wait 300
+key F11 down
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x100 && Cfg.disp_fullscreen !== true
+key F11 up
+key X down
+wait 80
+expect TestPad.input().keys === 0xFFF
+key X up
+press 640 400 right
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x200 && TestPad.input().touching === false
+release 640 400 right
+wait 80
+expect TestPad.input().keys === 0xFFF
+quit

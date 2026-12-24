@@ -1,0 +1,33 @@
+# P02 Control mapping of a profile: the same pad button gives another DS button. keys: DS order, active low, bit 0 = A, bit 1 = B.
+# size 960x720
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///HOMEBREW/lesson08.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Profiles.current.id === "homebrew" && Profiles.current.controls.length > 0
+wait 500
+eval TestPad.set({"buttons":1})
+wait 200
+log "profile " + (TestPad.input().keys & 3)
+expect (TestPad.input().keys & 3) === 2
+eval TestPad.clear()
+wait 200
+expect (TestPad.input().keys & 3) === 3
+eval Profiles.enabled = false
+wait 400
+eval TestPad.set({"buttons":1})
+wait 200
+log "standard " + (TestPad.input().keys & 3)
+expect (TestPad.input().keys & 3) === 1
+eval TestPad.clear()
+eval Profiles.enabled = true
+wait 400
+eval TestPad.set({"buttons":1})
+wait 200
+expect (TestPad.input().keys & 3) === 2
+eval TestPad.clear()
+eval App.menuOpen = true; openTab("controls")
+wait 700
+shot OUT/controls.png
+quit

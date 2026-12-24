@@ -1,0 +1,346 @@
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count > 0
+eval Cfg.ui_reduce_motion = false
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+wait 300
+eval States.importState("file:///STATE/town.mln")
+wait 500
+eval States.load(States.count - 1)
+wait 900
+expect !App.menuOpen
+eval TestPad.set({"buttons":32})
+wait 70
+eval TestPad.clear()
+wait 500
+expect App.menuOpen && tabIndex === 0
+log Nav.current() ? Nav.current().objectName : "none"
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 1
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 2
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 3
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 4
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 5
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 6
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 7
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 8
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 9
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 0
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabIndex === 9
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":512})
+wait 70
+eval TestPad.clear()
+wait 130
+wait 300
+expect tabs[tabIndex].id === "graphics"
+log Nav.current().objectName
+shot OUT/focus0.png
+expect Nav.current().objectName === "ctl_gfx_ao"
+eval TestPad.set({"buttons":8192})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Cfg.gfx_ao === 1
+eval TestPad.set({"buttons":16384})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Cfg.gfx_ao === 2
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Nav.current().objectName === "ctl_gfx_ao_distance"
+eval probe = Cfg.gfx_ao_distance
+eval TestPad.set({"buttons":16384})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Cfg.gfx_ao_distance > probe
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Nav.current().objectName === "ctl_gfx_vertex_ao"
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Cfg.gfx_vertex_ao === true
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.clear()
+wait 130
+expect Cfg.gfx_vertex_ao === false
+shot OUT/focus1.png
+wait 70
+eval TestPad.clear()
+wait 130
+log Nav.current().objectName
+shot OUT/focus_side.png
+eval TestPad.set({"buttons":8192})
+wait 70
+eval TestPad.clear()
+wait 130
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 60
+log Nav.current().objectName
+wait 300
+shot OUT/focus2.png
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+eval TestPad.set({"buttons":2048})
+wait 70
+eval TestPad.clear()
+wait 40
+log Nav.current().objectName
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":1024})
+wait 70
+eval TestPad.clear()
+wait 130
+expect tabs[tabIndex].id === "cheats"
+wait 250
+log Nav.current().objectName
+eval TestPad.set({"buttons":1})
+wait 70
+eval TestPad.clear()
+wait 500
+expect Nav.modals.length === 1
+log Nav.current().objectName
+shot OUT/pad_sheet.png
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 130
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 130
+log Nav.current().objectName
+eval TestPad.set({"buttons":2})
+wait 70
+eval TestPad.clear()
+wait 300
+expect Nav.modals.length === 0 && App.menuOpen
+log Nav.current() ? Nav.current().objectName : "none"
+eval TestPad.set({"buttons":2})
+wait 70
+eval TestPad.clear()
+wait 400
+log "menu "+App.menuOpen+" state "+Session.state
+waitfor 3000 Session.state === "running"
+expect !App.menuOpen && Session.state === "running"
+quit

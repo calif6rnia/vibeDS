@@ -1,0 +1,189 @@
+# size 1280x720
+# limit 90
+# fullrate
+# G03: objects are followed from game frame to game frame while walking in town, and nothing is blended across a camera cut (entering the town hall).
+# Ratios are shares of the 3D polygons over every shown scene; "steady" also demands the same model at the place the camera motion predicts (no swaps).
+# Costly effects are off so that enough scenes are drawn on a busy PC; they take no part in tracking.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true; Cfg.gfx_scale = 1; Cfg.gfx_msaa = 0; Cfg.gfx_ao = 0; Cfg.gfx_texscale = 1; Cfg.gfx_shadows = false; Cfg.gfx_replacements = false
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+waitfor 15000 Stats.interpolated > 20
+eval TestPad.set({"lx":1})
+eval Stats.resetTracking()
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+eval TestPad.set({"lx":-1})
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 150
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+shot OUT/walk.png
+log "WALK " + "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+waitfor 10000 Stats.trackedScenes >= 60
+expect Stats.trackedAvg >= 0.95
+expect Stats.trackedSteady >= 0.9
+expect Stats.cuts === 0
+eval TestPad.clear()
+eval States.importState("file:///STATE/f.mln")
+wait 300
+eval States.load(0)
+wait 300
+eval TestPad.set({"ly":-1})
+wait 6500
+shot OUT/hall0.png
+eval TestPad.clear()
+eval Stats.resetTracking()
+key X down
+wait 150
+key X up
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+wait 100
+log "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+shot OUT/hall1.png
+log "DOOR " + "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+expect Stats.cuts >= 1
+expect Stats.cutLerps === 0
+eval Stats.resetTracking()
+wait 1500
+log "AFTER " + "@ " + [Stats.trackedRatio.toFixed(3),Stats.trackedAvg.toFixed(3),Stats.trackedMin.toFixed(3),Stats.trackedSteady.toFixed(3),Stats.trackedScenes,Stats.tracked,Stats.objects,Stats.interpolated,Stats.cuts,Stats.cutLerps,Stats.newScenes,Stats.presentFps.toFixed(0)].join(" ")
+expect Stats.trackedScenes >= 5 && Stats.trackedAvg >= 0.95 && Stats.cuts === 0

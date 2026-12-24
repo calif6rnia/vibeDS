@@ -1,0 +1,17 @@
+# 60 s of real play in the package at 1080p: emulation speed and audio buffer
+waitfor 8000 true
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.loadSlot(1)
+wait 5000
+log "speed " + Session.speed + " emu " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+wait 15000
+log "speed " + Session.speed + " emu " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+eval TestPad.set({"lx":-1})
+wait 15000
+log "speed " + Session.speed + " emu " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+wait 15000
+log "speed " + Session.speed + " emu " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+wait 10000
+expect Session.speed > 0.99 && Session.speed < 1.01
+log "speed " + Session.speed + " emu " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs

@@ -1,0 +1,18 @@
+# limit 90
+# launch 3: the .sav must be on disk while the game still runs (a crash after this point loses nothing): the check compares its time with live.png. Then quit while paused. Counter 4.
+waitfor 5000 Library.count === 1
+expect Library.info(0).gameCode === "DLST"
+eval Cfg.emu_jit = false
+wait 300
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 2500
+expect Session.state === "running" && Session.gameCode === "DLST"
+wait 2000
+shot OUT/live.png
+wait 300
+eval Session.setPaused(true)
+wait 200
+expect Session.state === "paused"
+quit

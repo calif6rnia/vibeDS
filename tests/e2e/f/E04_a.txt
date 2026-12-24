@@ -1,0 +1,17 @@
+# limit 90
+# Save memory survives restarts. save_test.nds reads a boot counter from cartridge EEPROM and writes back +1; E04.check.py reads the .sav.
+# launch 1: empty data folder, normal stop. Counter 1.
+eval Library.importRom("file:///HOMEBREW/save_test.nds")
+waitfor 5000 Library.count === 1
+expect Library.info(0).gameCode === "DLST"
+eval Cfg.emu_jit = false; Cfg.disp_layout = 1
+wait 300
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 2500
+expect Session.state === "running" && Session.gameCode === "DLST"
+shot OUT/boot1.png
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+quit

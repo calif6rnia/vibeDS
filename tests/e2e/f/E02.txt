@@ -1,0 +1,44 @@
+# audio real
+# fullrate
+# limit 100
+eval Cfg.snd_mute = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 3000
+shot OUT/start.png
+log "start " + JSON.stringify(Session.audioStats())
+expect Cfg.snd_mute === true && Session.audioStats().device === true
+eval TestPad.set({"lx":1})
+wait 1500
+eval TestPad.set({"lx":-1})
+wait 1500
+eval TestPad.clear()
+wait 8000
+log "level " + Session.audioStats().level + " emu " + Session.emuFps
+wait 15000
+log "level " + Session.audioStats().level + " emu " + Session.emuFps
+wait 14000
+log "after 40 s " + JSON.stringify(Session.audioStats())
+log "shown fps " + Stats.presentFps + " scenes " + Session.emuFps + " draws " + Stats.draws
+expect Session.audioStats().playedSeconds > 40
+expect Session.audioStats().underruns === 0
+expect Session.audioStats().dropped === 0
+expect Session.audioStats().minLevel > 256 && Session.audioStats().maxLevel < 2 * Session.audioStats().target
+expect Session.audioStats().pictureSamples > 200 && Session.audioStats().pictureMs > 5
+# viewers notice sound more than 45 ms early or 125 ms late (ITU-R BT.1359)
+expect Session.audioStats().soundAfterPictureMs > -45 && Session.audioStats().soundAfterPictureMs < 90
+shot OUT/play.png
+# pausing is not a fault; the buffer refills afterwards
+eval Session.setPaused(true)
+wait 700
+expect Session.audioStats().level < 16
+eval Session.setPaused(false)
+wait 1500
+log "after pause " + JSON.stringify(Session.audioStats())
+expect Session.audioStats().underruns === 0 && Session.audioStats().level > 1000
+quit

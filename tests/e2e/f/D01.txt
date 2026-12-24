@@ -1,0 +1,73 @@
+# limit 60
+# Default settings on a fresh data folder: one large picture with the live game, no second full screen, playable by pad and pointer.
+waitfor 8000 true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+wait 5000
+shot OUT/0_title.png
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false
+log Layout.mainRect + " has2=" + Layout.hasSecond + " second=" + Layout.secondRect + " main=" + Cfg.disp_main
+expect Cfg.disp_layout === 0 && Layout.dual === false && Layout.mainIsBottom === true && Layout.hasSecond === false
+expect Layout.mainRect.width * Layout.mainRect.height > 0.85 * Layout.windowWidth * Layout.windowHeight
+shot OUT/a_still.png
+# walk with the pad
+eval TestPad.set({"lx":1})
+wait 1200
+eval TestPad.clear()
+wait 400
+shot OUT/b_walk.png
+# extra: play by pointer on the single picture
+expect Layout.hasSecond === false && TestPad.input().touching === false
+shot OUT/c_nopip.png
+press 300 400
+wait 1300
+expect TestPad.input().touching === true
+release 300 400
+wait 300
+expect TestPad.input().touching === false
+shot OUT/d_touchwalk.png
+# the game's own touch button (top right) must be reachable
+press 1070 70
+wait 200
+release 1070 70
+wait 1500
+shot OUT/d2_gamemenu.png
+eval States.load(0)
+wait 1200
+# the other screen is one key away, and can be switched on as a small picture
+key C
+wait 500
+expect Layout.secondExpanded === true && Layout.hasSecond === true
+shot OUT/d3_other.png
+key C
+wait 400
+expect Layout.hasSecond === false
+eval Cfg.disp_pip = true
+wait 200
+expect Layout.hasSecond === true
+eval Cfg.disp_pip = false
+wait 200
+expect Layout.hasSecond === false
+# extra: resize and swap twice while the game runs; the picture must follow and come back
+size 1000 900
+wait 500
+expect Layout.windowWidth === 1000 && Layout.mainRect.width === 1000 && Layout.mainRect.y + Layout.mainRect.height <= 900
+shot OUT/e_resized.png
+key V
+wait 400
+expect Layout.mainIsBottom === false && Layout.dual === false
+shot OUT/f_swapped.png
+key V
+wait 400
+expect Layout.mainIsBottom === true
+size 1280 800
+wait 500
+expect Layout.mainRect.width === 1280 && Session.state === "running" && Session.speed > 0.9
+shot OUT/g_back.png
+quit

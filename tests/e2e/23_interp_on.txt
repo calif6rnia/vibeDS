@@ -1,0 +1,32 @@
+# G06: same state, 300 stepped frames, interpolation on. The exported states of 23_interp_on/off/flip must be byte-equal.
+size 1280 800
+eval Library.importRom("file:///@ROOT@/build-core/t/ww.nds")
+waitfor 8000 Library.count >= 1
+eval Cfg.gfx_interp = true
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 1000
+eval Session.setPaused(true)
+wait 300
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 400
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+eval for (var i = 0; i < 50; ++i) Session.stepFrame()
+wait 1300
+log "interp " + Cfg.gfx_interp + " state " + Session.state
+shot OUT/23.png
+eval States.save("after300")
+wait 900
+expect States.count === 2
+quit

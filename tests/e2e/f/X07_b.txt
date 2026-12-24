@@ -1,0 +1,655 @@
+# size 1280x960
+# limit 120
+# Investigations 2
+eval Cfg.snd_mute = true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///HOMEBREW/../compat/gk2.nds")
+wait 500
+waitfor 8000 Library.count >= 2
+eval for(let i=0;i<Library.count;++i) if(Library.info(i).path.indexOf("gk2")>=0) launch(Library.info(i).path)
+waitfor 30000 Session.state === "running"
+eval Cfg.disp_layout = 1
+eval Cfg.disp_dual = 0
+eval Cfg.disp_aspect = 0
+eval Cfg.gfx_interp = false
+key Tab down
+wait 3000
+key Tab up
+wait 100
+eval Session.setPaused(true)
+wait 1100
+shot OUT/gk2_1_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/gk2_1_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+eval Cfg.emu_ff_speed = 16
+key Tab down
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key Tab up
+wait 100
+eval Session.setPaused(true)
+wait 1100
+shot OUT/gk2_2_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/gk2_2_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key Tab down
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key Tab up
+wait 100
+eval Session.setPaused(true)
+wait 1100
+shot OUT/gk2_3_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/gk2_3_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key Tab down
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+click 640 720
+key Return down
+wait 130
+key Return up
+wait 170
+key X down
+wait 130
+key X up
+wait 170
+key Tab up
+wait 100
+eval Session.setPaused(true)
+wait 1100
+shot OUT/gk2_4_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/gk2_4_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.disp_aspect = 1
+wait 900
+shot OUT/gk2_4_wide.png
+eval Cfg.disp_aspect = 0
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+log "emuFps " + Session.emuFps + " " + Session.error
+expect Session.state === "running"
+eval probe = Stats.presented
+waitfor 5000 Stats.presented > probe + 30
+quit

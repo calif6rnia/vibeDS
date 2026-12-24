@@ -1,0 +1,36 @@
+# U06 Hover, pressed, focused and selected look different from the resting state.
+# size 1280x800
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+wait 800
+move 640 790
+wait 400
+log "btn_import " + JSON.stringify(findItem("btn_import").mapToItem(null, 0, 0, findItem("btn_import").width, findItem("btn_import").height))
+log "tab_games " + JSON.stringify(findItem("tab_games").mapToItem(null, 0, 0, findItem("tab_games").width, findItem("tab_games").height))
+log "tab_states " + JSON.stringify(findItem("tab_states").mapToItem(null, 0, 0, findItem("tab_states").width, findItem("tab_states").height))
+shot OUT/rest.png
+move 1171 200
+wait 500
+shot OUT/hover.png
+press 1171 200
+wait 400
+shot OUT/pressed.png
+move 640 790
+release 640 790
+wait 300
+move 326 124
+wait 500
+shot OUT/tab_hover.png
+clickitem tab_states
+wait 700
+move 640 790
+wait 400
+shot OUT/tab_selected.png
+expect findItem("tab_states") !== null
+eval openTab("games")
+wait 600
+eval Nav.showFocus = true; findItem("btn_import").forceActiveFocus()
+wait 500
+shot OUT/focus.png
+quit

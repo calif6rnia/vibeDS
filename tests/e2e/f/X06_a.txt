@@ -1,0 +1,4 @@
+# X06: start timing, first launch (empty data folder)
+expect root.visible && root.width > 400
+wait 1500
+shot OUT/start_a.png

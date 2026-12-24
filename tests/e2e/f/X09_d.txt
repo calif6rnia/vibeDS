@@ -1,0 +1,33 @@
+# size 1280x720
+# limit 120
+# X09: Edge smoothing (gfx_msaa) saved as 4 before the app starts: the full 3D scene must be there in the main view, in the PiP and in the settings preview. X09.check.py measures the shots.
+waitfor 8000 Library.count >= 1
+expect Cfg.gfx_msaa === 4
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+move 640 719
+waitfor 15000 Layout.has3DBottom === true
+wait 1500
+eval Session.setPaused(true)
+wait 700
+expect Cfg.gfx_msaa === 4
+shot OUT/start4_main.png
+eval Cfg.disp_pip = true; Cfg.disp_pip_size = 0.34; Cfg.disp_pip_opacity = 1; Cfg.disp_main = 1
+wait 500
+expect !Layout.mainIsBottom && Layout.hasSecond
+eval probe = Layout.secondRect
+log "PIP " + JSON.stringify([probe.x,probe.y,probe.width,probe.height])
+shot OUT/start4_pip.png
+eval Cfg.disp_main = 0; Cfg.disp_pip = false
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 1500
+shot OUT/start4_menu.png
+eval Cfg.gfx_msaa = 8
+wait 800
+quit

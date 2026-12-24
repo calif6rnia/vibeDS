@@ -1,0 +1,80 @@
+# Seeking must give the same state as playing straight. Needs the clip of 30_record (same NAME).
+size 1280 800
+wait 300
+eval gameInfo = ({}); openTab("clips")
+wait 900
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+log "frames " + Replay.frameCount + " duration " + Replay.duration + " name " + Replay.name
+wait 500
+shot OUT/31_open.png
+# straight to 200 by single steps from 0
+eval Replay.seek(0)
+waitfor 10000 !Replay.seeking && Replay.frame === 0
+eval gameInfo.testA = ""
+eval Replay.play()
+waitfor 15000 Replay.frame >= 200
+eval Replay.pause()
+waitfor 5000 !Replay.playing
+wait 200
+eval gameInfo.testFrame = Replay.frame; gameInfo.testA = Replay.stateHash()
+log "straight frame " + gameInfo.testFrame + " hash " + gameInfo.testA
+shot OUT/31_straight.png
+# forward past it
+eval Replay.seek(Replay.frameCount - 5)
+waitfor 15000 !Replay.seeking && Replay.frame === Replay.frameCount - 5
+wait 150
+shot OUT/31_far.png
+# back
+eval Replay.seek(gameInfo.testFrame)
+waitfor 15000 !Replay.seeking && Replay.frame === gameInfo.testFrame
+wait 200
+log "after back seek " + Replay.stateHash()
+expect Replay.stateHash() === gameInfo.testA
+shot OUT/31_back.png
+# from the start, one jump forward
+eval Replay.seek(0)
+waitfor 10000 !Replay.seeking && Replay.frame === 0
+eval Replay.seek(gameInfo.testFrame)
+waitfor 15000 !Replay.seeking && Replay.frame === gameInfo.testFrame
+expect Replay.stateHash() === gameInfo.testA
+# single steps through the interface keys
+eval Replay.seek(gameInfo.testFrame - 3)
+waitfor 10000 !Replay.seeking && Replay.frame === gameInfo.testFrame - 3
+key .
+wait 250
+key .
+wait 250
+key .
+waitfor 3000 Replay.frame === gameInfo.testFrame
+expect Replay.stateHash() === gameInfo.testA
+key ,
+waitfor 5000 !Replay.seeking && Replay.frame === gameInfo.testFrame - 1
+# drag the scrubber
+press 400 696
+move 500 696
+wait 100
+move 800 696
+wait 300
+release 800 696
+waitfor 10000 !Replay.seeking
+log "scrubbed to " + Replay.frame
+expect Replay.frame > 200
+shot OUT/31_scrubbed.png
+# loop
+key L
+eval Replay.seek(Replay.frameCount - 40)
+waitfor 10000 !Replay.seeking
+key Space
+waitfor 8000 Replay.playing && Replay.frame < 200
+key Space
+waitfor 3000 !Replay.playing
+key L
+eval Replay.verify()
+waitfor 60000 !Replay.verifying
+log Replay.verifyResult
+expect Replay.verifyResult.indexOf("Different") !== 0
+wait 200
+shot OUT/31_verify.png
+quit

@@ -1,0 +1,40 @@
+# Part 1: change things, quit. Part 2 (13_keys_persist_b.txt) runs with the same data folder.
+size 1280 800
+eval Library.importRom("file:///HBDIR/touch_test.nds")
+waitfor 5000 Library.count === 1
+expect Cfg.snd_volume === 80 && Cfg.ui_theme === 0 && Cfg.disp_gap === 0
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 600
+key X down
+wait 60
+expect (~TestPad.input().keys & 0xFFF) === 1
+key X up
+# rebind A in the controls page: click the cell, press K
+eval App.menuOpen = true; openTab("controls")
+wait 800
+clickitem bind_key_a
+wait 150
+expect Pad.capturing === true && Pad.captureAction === "a"
+shot OUT/13_capture.png
+key K
+wait 150
+expect Pad.capturing === false && Pad.bindings[0].action === "a" && Pad.bindings[0].key === "K"
+shot OUT/13_bound.png
+# global settings
+eval CfgStore.scope = "global"
+eval Cfg.snd_volume = 37; Cfg.ui_theme = 1
+# override for this game only
+eval CfgStore.scope = "game"
+eval Cfg.disp_gap = 32
+wait 700
+expect CfgStore.overrideCount === 1 && CfgStore.isOverridden("disp_gap") === true && CfgStore.isOverridden("snd_volume") === false && Cfg.disp_gap === 32
+shot OUT/13_dark.png
+eval App.menuOpen = false
+wait 300
+key K down
+wait 60
+expect (~TestPad.input().keys & 0xFFF) === 1
+key K up
+quit

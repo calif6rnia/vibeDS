@@ -1,0 +1,62 @@
+# R01: a clip is the starting state plus every input. Every button, the pen and a pause in the middle are recorded; R01.check.py reads the file.
+# limit 200
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+wait 800
+eval Cfg.disp_layout = 0; Cfg.disp_main = 0
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Replay.startRecording()
+waitfor 3000 Replay.recording && Replay.recordSeconds > 0.3
+eval TestPad.set({"buttons":16384})
+wait 1000
+eval TestPad.set({"buttons":8192})
+wait 800
+eval TestPad.set({"buttons":2048})
+wait 300
+eval TestPad.set({"buttons":4096})
+wait 300
+eval TestPad.set({"buttons":1})
+wait 200
+eval TestPad.set({"buttons":2})
+wait 200
+eval TestPad.set({"buttons":512})
+wait 200
+eval TestPad.set({"buttons":1024})
+wait 200
+eval TestPad.clear()
+wait 200
+# the open menu pauses the game: the recording must go on after it without a gap
+eval App.menuOpen = true
+wait 700
+eval App.menuOpen = false
+wait 500
+expect Replay.recording === true
+shot OUT/a_recording.png
+# pen down, dragged, up
+press 500 300
+wait 200
+move 640 400
+wait 200
+move 760 480
+wait 200
+release 760 480
+wait 200
+eval TestPad.set({"buttons":4})
+wait 200
+eval TestPad.set({"buttons":8})
+wait 200
+eval TestPad.set({"buttons":64})
+wait 200
+eval TestPad.set({"buttons":16})
+wait 200
+eval TestPad.clear()
+wait 700
+eval Replay.stopRecording("R01 all inputs")
+waitfor 8000 Replay.count === 1
+expect Replay.recording === false
+quit

@@ -1,0 +1,56 @@
+# size 1280x800
+# E13 part 2: relaunched, same data folder.
+wait 300
+expect Pad.bindings[0].key === "Z" && Pad.bindings[1].key === "K" && Pad.bindings[9].key === "Right click" && Pad.bindings[10].key === "Mouse back" && Pad.bindings[11].key === "Middle click" && Pad.bindings[8].key === "F11"
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+eval App.menuOpen = false
+wait 1500
+key Z down
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 1
+key Z up
+key K down
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 2
+key K up
+press 640 400 right
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x200
+release 640 400 right
+press 640 400 back
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x400
+release 640 400 back
+eval Cfg.disp_layout = 0; Layout.secondExpanded = false
+press 640 400 middle
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x800 && Layout.secondExpanded === false
+# opening the menu while a mouse button is held must not leave it stuck
+eval App.menuOpen = true
+wait 300
+release 640 400 middle
+eval App.menuOpen = false
+waitfor 5000 Session.state === "running"
+wait 200
+expect TestPad.input().keys === 0xFFF
+# defaults come back; the unbound middle button enlarges the second screen again
+eval openTab("controls"); App.menuOpen = true
+wait 500
+shot OUT/open_b.png
+waitfor 9000 (findItem("bind_key_a") || {width:0}).width > 60
+wait 1200
+clickitem btn_reset_bindings
+wait 150
+expect Pad.bindings[0].key === "X" && Pad.bindings[9].key === "Q" && Pad.bindings[11].key === "A"
+shot OUT/reset.png
+eval App.menuOpen = false
+wait 500
+click 640 400 middle
+wait 200
+expect Layout.secondExpanded === true
+key X down
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 1
+key X up
+quit

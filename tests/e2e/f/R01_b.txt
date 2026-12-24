@@ -1,0 +1,37 @@
+# New launch with other emulation settings: the clip must bring its own state, inputs and settings and replay bit for bit.
+# limit 200
+wait 300
+eval Cfg.emu_jit = false; Cfg.emu_wide_cull = false; Cfg.snd_interp = 0
+expect Replay.count === 1 && Session.state !== "running"
+eval gameInfo = ({}); openTab("clips")
+waitfor 20000 Replay.count === 1
+shot OUT/b_clips.png
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.seek(0)
+waitfor 30000 !Replay.seeking && Replay.frame === 0
+wait 200
+shot OUT/b_start.png
+eval gameInfo.h0 = Replay.stateHash()
+eval Replay.play()
+waitfor 40000 Replay.frame >= 200
+eval Replay.pause()
+waitfor 5000 !Replay.playing
+wait 200
+eval gameInfo.f = Replay.frame; gameInfo.h = Replay.stateHash()
+shot OUT/b_played.png
+expect gameInfo.h !== "" && gameInfo.h !== gameInfo.h0
+eval Replay.seek(Replay.frameCount - 1)
+waitfor 40000 !Replay.seeking && Replay.frame === Replay.frameCount - 1
+wait 200
+shot OUT/b_end.png
+eval Replay.seek(gameInfo.f)
+waitfor 40000 !Replay.seeking && Replay.frame === gameInfo.f
+expect Replay.stateHash() === gameInfo.h
+eval Replay.verify()
+waitfor 400000 !Replay.verifying
+log Replay.frameCount + " frames; " + Replay.verifyResult
+expect Replay.verifyResult.indexOf("Identical: ") === 0
+expect Number(Replay.verifyResult.match(/recording (\d+)\/(\d+)/)[1]) === Math.floor(Replay.frameCount / 60)
+quit

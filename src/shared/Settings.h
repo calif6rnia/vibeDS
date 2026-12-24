@@ -1,0 +1,75 @@
+// Every user setting. Keys are the QML property names on the `Cfg` object (QQmlPropertyMap) and the JSON keys in profiles/overrides.
+// Effective value = per-game override > game profile (if enabled) > global > default. OWNER: Lead.
+#pragma once
+#include <string>
+namespace duo {
+// X(type,key,default)
+#define DUO_SETTINGS(X) \
+ /* graphics */ \
+ X(bool,  gfx_remaster, true)      /* false = Standard mode: pixel-accurate original picture */ \
+ X(int,   gfx_scale, 4)            /* internal 3D resolution multiplier 1..8 */ \
+ X(int,   gfx_msaa, 4)             /* 0,2,4,8 */ \
+ X(bool,  gfx_interp, true)        /* 30->60 interpolation */ \
+ X(bool,  gfx_temporal, true)      /* temporal stabilisation using motion vectors */ \
+ X(int,   gfx_ao, 2)               /* 0 off 1 SSAO 2 MXAO */ \
+ X(double,gfx_ao_distance, 1.2) \
+ X(double,gfx_ao_strength, 0.42) \
+ X(bool,  gfx_vertex_ao, false)    /* distance-based AO replaces baked vertex shading */ \
+ X(bool,  gfx_shadows, true) \
+ X(double,gfx_shadow_strength, 0.28) \
+ X(double,gfx_sun_azimuth, 40.0) \
+ X(double,gfx_sun_elevation, 48.0) \
+ X(bool,  gfx_rim, true) \
+ X(double,gfx_rim_strength, 0.35) \
+ X(int,   gfx_subdiv, 2)           /* 0 off, 1 = 4x, 2 = 16x triangles */ \
+ X(bool,  gfx_smooth, true)        /* move new points to a smooth surface */ \
+ X(double,gfx_smooth_amount, 0.75) \
+ X(bool,  gfx_wireframe, false) \
+ X(int,   gfx_view, 0)             /* what the remastered 3D shows: 0 picture 1 motion vectors 2 depth 3 normals */ \
+ X(bool,  gfx_billboards, true)    /* billboard -> 3D model replacement */ \
+ X(bool,  gfx_replacements, true)  /* profile replacement models */ \
+ X(int,   gfx_texfilter, 3)        /* 0 nearest 1 bilinear 2 directional cubic 3 directional cubic+Kuwahara 4 fitted colour boundaries */ \
+ X(int,   gfx_texscale, 4)         /* 1,2,4 texture upscaling */ \
+ X(int,   gfx_uifilter, 2)         /* 2D layers: 0 nearest 1 smooth 2 edge-directed */ \
+ X(bool,  gfx_hires_font, true) \
+ X(bool,  gfx_hires_icons, true) \
+ X(double,gfx_exposure, 1.0) X(double,gfx_contrast, 1.0) X(double,gfx_saturation, 1.0) X(double,gfx_bloom, 0.0) X(double,gfx_vignette, 0.0) \
+ X(double,gfx_sharpen, 0.0) \
+ X(QString,gfx_shader, "")         /* user post shader file name in shaders/ or empty */ \
+ X(double,cam_zoom, 1.0) X(double,cam_perspective, 0.0) \
+ /* display */ \
+ X(int,   disp_layout, 0)          /* 0 single 1 dual */ \
+ X(int,   disp_main, 0)            /* main screen in single: 0 touch(bottom) 1 top */ \
+ X(int,   disp_dual, 0)            /* 0 stacked 1 side by side */ \
+ X(bool,  disp_touch_first, false) \
+ X(int,   disp_gap, 0) \
+ X(int,   disp_rotation, 0)        /* 0,90,180,270 */ \
+ X(int,   disp_aspect, 1)          /* 0 4:3, 1 16:9, 2 21:9, 3 fill window; widened 3D only where the screen has live 3D */ \
+ X(bool,  disp_pip, true)          /* show the other screen as picture-in-picture in single layout */ \
+ X(double,disp_pip_x, 0.985) X(double,disp_pip_y, 0.02) X(double,disp_pip_size, 0.24) X(double,disp_pip_opacity, 0.95) /* x,y: 0..1 placement of the free space */ \
+ X(double,disp_split, 0.5)         /* dual: share of the first screen */ \
+ X(bool,  disp_integer, false) \
+ X(bool,  disp_compose, true)      /* unified display: blend other-screen detail (stars/HUD) into the main screen when profile provides it */ \
+ X(bool,  disp_onscreen_pad, false) \
+ X(bool,  disp_fullscreen, false) \
+ X(bool,  disp_show_fps, false) \
+ /* sound */ \
+ X(int,   snd_volume, 80) X(bool, snd_mute, false) X(int, snd_interp, 2) X(int, snd_latency, 64) \
+ /* input */ \
+ X(bool,  in_leftstick_touch, false) X(bool, in_rightstick_stylus, true) X(double, in_deadzone, 0.18) X(double, in_stylus_speed, 1.0) X(bool,in_rumble,true) \
+ /* emulation */ \
+ X(bool,  emu_jit, true) X(bool, emu_wide_cull, true) /* widen BOX_TEST so games keep objects at the wide edges */ X(int, emu_ff_speed, 4) X(bool, emu_pause_unfocused, false) \
+ X(bool,  emu_autoresume, false) \
+ /* interface */ \
+ X(int,   ui_theme, 0)             /* 0 light 1 dark 2 system */ \
+ X(bool,  ui_backdrop, true) X(bool, ui_reduce_motion, false) X(double, ui_glass, 1.0) \
+ X(bool,  profile_enabled, true)
+}
+#include <QString>
+namespace duo {
+struct Settings {
+#define X(t,k,d) t k = d;
+ DUO_SETTINGS(X)
+#undef X
+};
+}

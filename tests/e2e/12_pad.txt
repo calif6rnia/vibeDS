@@ -1,0 +1,130 @@
+# Controller, through the real input pipeline (TestPad feeds InputManager).
+size 1280 800
+eval Library.importRom("file:///HBDIR/touch_test.nds")
+eval Library.importRom("file:///HBDIR/touch_look.nds")
+waitfor 5000 Library.count === 2
+eval TestPad.set({})
+wait 200
+expect Pad.connected === true
+expect tabIndex === 0
+log "menuOpen " + App.menuOpen + " pad " + Pad.menuOpen + " capturing " + Pad.capturing + " showMenu " + showMenu
+# RB / LB switch tabs and wrap around
+eval TestPad.set({buttons: 1024})
+wait 80
+eval TestPad.set({})
+wait 80
+expect tabIndex === 1
+eval TestPad.set({buttons: 1024})
+wait 80
+eval TestPad.set({})
+wait 80
+expect tabIndex === 2
+shot OUT/12_tabs.png
+eval TestPad.set({buttons: 512})
+wait 80
+eval TestPad.set({})
+wait 80
+expect tabIndex === 1
+eval TestPad.set({buttons: 512})
+wait 80
+eval TestPad.set({})
+wait 80
+eval TestPad.set({buttons: 512})
+wait 80
+eval TestPad.set({})
+wait 80
+expect tabIndex === 9
+eval TestPad.set({buttons: 1024})
+wait 80
+eval TestPad.set({})
+wait 80
+expect tabIndex === 0
+wait 300
+# D-pad moves the focus between the cards, A starts the focused game
+expect activeFocusItem !== null && activeFocusItem.objectName === "card_0"
+eval TestPad.set({buttons: 16384})
+wait 80
+eval TestPad.set({})
+wait 100
+expect activeFocusItem.objectName === "btn_info_0"
+eval TestPad.set({buttons: 16384})
+wait 80
+eval TestPad.set({})
+wait 600
+log "focus " + activeFocusItem.objectName
+expect activeFocusItem.objectName === "card_1" && Library.info(1).title === "touch_test"
+shot OUT/12_focus.png
+eval TestPad.set({buttons: 1})
+wait 80
+eval TestPad.set({})
+waitfor 20000 Session.state === "running"
+expect Session.title === "touch_test" && App.menuOpen === false
+eval Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.in_rightstick_stylus = true; Cfg.in_leftstick_touch = false
+wait 1200
+# buttons: the homebrew profile maps controller A to DS A; D-pad up = Up
+eval TestPad.set({buttons: 2049})
+wait 100
+expect (~TestPad.input().keys & 0xFFF) === 0x41
+eval TestPad.set({})
+wait 80
+expect TestPad.input().keys === 0xFFF
+# left stick acts as D-pad
+eval TestPad.set({lx: -1})
+wait 80
+expect (~TestPad.input().keys & 0xFFF) === 0x20 && TestPad.input().touching === false
+# right stick aims (no touch), RT presses at the cursor
+eval objectName = String(Pad.stylusX)
+eval TestPad.set({rx: 1})
+wait 350
+log "stylus " + objectName + " -> " + Pad.stylusX
+expect Pad.stylusX > Number(objectName) + 20 && Pad.stylusVisible === true && TestPad.input().touching === false
+shot OUT/12_stylus_aim.png
+eval TestPad.set({rt: 1})
+wait 200
+expect TestPad.input().touching === true && Pad.stylusDown === true && Math.abs(TestPad.input().x - Pad.stylusX) <= 1 && Math.abs(TestPad.input().y - Pad.stylusY) <= 1
+shot OUT/12_stylus_press.png
+eval objectName = String(Pad.stylusY)
+eval TestPad.set({rt: 1, ry: 1})
+wait 350
+expect TestPad.input().touching === true && TestPad.input().y > Number(objectName) + 20
+eval TestPad.set({})
+wait 100
+expect TestPad.input().touching === false
+# left stick steers with simulated touches
+eval Cfg.in_leftstick_touch = true
+wait 150
+eval TestPad.set({lx: 1})
+wait 350
+log JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 208) <= 3 && Math.abs(TestPad.input().y - 96) <= 2 && TestPad.input().keys === 0xFFF
+shot OUT/12_leftstick_touch.png
+eval TestPad.set({})
+wait 100
+expect TestPad.input().touching === false
+# L3 enlarges the second screen
+eval TestPad.set({buttons: 128})
+wait 80
+eval TestPad.set({})
+wait 80
+wait 200
+expect Layout.secondExpanded === true
+shot OUT/12_l3_enlarge.png
+eval TestPad.set({buttons: 128})
+wait 80
+eval TestPad.set({})
+wait 80
+expect Layout.secondExpanded === false
+# Guide opens the menu and pauses; Start closes it and resumes
+eval TestPad.set({buttons: 32})
+wait 80
+eval TestPad.set({})
+wait 80
+waitfor 1500 App.menuOpen === true && Session.state === "paused"
+shot OUT/12_menu.png
+eval TestPad.set({buttons: 64})
+wait 80
+eval TestPad.set({})
+wait 80
+waitfor 1500 App.menuOpen === false && Session.state === "running"
+expect TestPad.input().keys === 0xFFF
+quit

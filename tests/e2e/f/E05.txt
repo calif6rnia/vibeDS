@@ -1,0 +1,56 @@
+# E05: valid games are imported and start; invalid files are refused with a reason and leave the library untouched.
+# Fixtures in build_logs/fix and build_logs/fix/e05: cut or renamed copies of the homebrew games and the Wild World copy.
+wait 300
+expect Library.count === 0
+eval Library.importFailed.connect(function(f, r) { console.log("REFUSED " + f + ": " + r) })
+# valid game
+expect Library.importRom("file:///ROM") === true
+waitfor 5000 Library.count === 1
+expect Library.info(0).title === "Animal Crossing: Wild World" && Library.info(0).gameCode === "ADME" && Library.info(0).region === "USA" && Library.info(0).sizeMB === 32
+expect Library.info(0).icon.indexOf("file:///") === 0
+expect Library.importRom("file:///ROM") === true && Library.count === 1
+# invalid files
+expect Library.importRom("file:///FIXDIR/bad.nds") === false
+wait 300
+shot OUT/refused_damaged.png
+expect Library.importRom("file:///FIXDIR/notes.txt") === false
+expect Library.importRom("file:///FIXDIR/e05/empty.nds") === false
+expect Library.importRom("file:///FIXDIR/e05/tiny.nds") === false
+expect Library.importRom("file:///FIXDIR/e05/cut_code.nds") === false
+wait 300
+shot OUT/refused_incomplete.png
+expect Library.importRom("file:///FIXDIR/e05/broken.zip") === false
+expect Library.importRom("file:///FIXDIR/e05/nogame.zip") === false
+expect Library.importRom("file:///FIXDIR/e05/not_there.nds") === false
+wait 300
+shot OUT/refused_missing.png
+expect Library.count === 1 && Library.info(0).gameCode === "ADME"
+# a valid header with most of the game data cut away
+expect Library.importRom("file:///FIXDIR/e05/cut_data.nds") === false
+wait 300
+expect Library.count === 1
+shot OUT/cut_data.png
+# launching a refused file must not start or crash anything
+eval launch("FIXDIR/bad.nds")
+wait 1500
+expect Session.state !== "running"
+log Session.state
+shot OUT/launch_bad.png
+# archive, and a homebrew game with accents, spaces, # and % in its name
+expect Library.importRom("file:///FIXDIR/pack.zip") === true
+expect Library.infoForPath(App.dataDir + "/roms/pack/lesson08.nds").title === "lesson08"
+expect Library.importRom("file:///FIXDIR/e05/Jeu%20%C3%A9t%C3%A9%20%231%20100%25.nds") === true
+wait 400
+shot OUT/library.png
+# imported games really run
+eval launch(Library.infoForPath("FIXDIR/e05/Jeu été #1 100%.nds").path)
+waitfor 20000 Session.state === "running"
+wait 1500
+shot OUT/homebrew.png
+expect Session.emuFps > 20
+eval launch(Library.infoForPath("ROM").path)
+waitfor 30000 Session.state === "running"
+wait 3000
+shot OUT/ww.png
+expect Session.emuFps > 20
+quit

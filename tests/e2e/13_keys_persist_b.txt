@@ -1,0 +1,27 @@
+# Part 2: relaunched with the data folder of part 1.
+size 1280 800
+wait 300
+expect Library.count === 1 && Library.info(0).title === "touch_test" && Library.info(0).lastPlayed > 0
+expect Cfg.snd_volume === 37 && Cfg.ui_theme === 1
+expect Pad.bindings[0].action === "a" && Pad.bindings[0].key === "K"
+# the override belongs to the game: not active in the library
+expect Cfg.disp_gap === 0 && CfgStore.overrideCount === 0
+shot OUT/13_relaunched_dark.png
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 400
+expect Cfg.disp_gap === 32 && CfgStore.overrideCount === 1
+key X down
+wait 60
+expect TestPad.input().keys === 0xFFF
+key X up
+key K down
+wait 60
+expect (~TestPad.input().keys & 0xFFF) === 1
+key K up
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+wait 200
+expect Cfg.disp_gap === 0
+quit

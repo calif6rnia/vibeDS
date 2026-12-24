@@ -1,0 +1,19 @@
+waitfor 5000 true
+size 1280 800
+wait 600
+shot OUT/01_library_empty.png
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+log Library.info(0)
+wait 500
+shot OUT/01_library.png
+eval launch(Library.info(0).path)
+wait 60
+log Session.state + " " + Session.loadStage + " " + Session.loadProgress
+shot OUT/01_loading.png
+waitfor 60000 Session.state === "running"
+
+wait 6000
+log "emuFps " + Session.emuFps + " speed " + Session.speed + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs + " scene " + Stats.sceneW + "x" + Stats.sceneH
+log Layout.mainRect + " " + Layout.secondRect
+shot OUT/01_title.png

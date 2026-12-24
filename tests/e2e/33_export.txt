@@ -1,0 +1,18 @@
+# Export the clip with its camera keys through the render panel. Needs the clip of 30_record (same NAME).
+size 1280 800
+wait 300
+eval gameInfo = ({}); openTab("clips")
+wait 900
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+log "frames " + Replay.frameCount + " duration " + Replay.duration + " keys " + Replay.keys.length
+eval Replay.exportVideo("file:///OUT/clip.mp4", {width:1920, height:1080, fps:60, ui:true, picture:"remastered"})
+wait 1500
+expect Replay.exporting
+shot OUT/33_progress.png
+waitfor 170000 !Replay.exporting
+log Replay.exportResult + " | " + Replay.exportPath
+expect Replay.exportOk === true
+wait 400
+shot OUT/33_result.png
+quit

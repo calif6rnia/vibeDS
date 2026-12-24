@@ -1,0 +1,84 @@
+# G01: internal 3D resolution 1x..8x on one frozen frame: size of the 3D picture, detail, and the real control.
+# size 1920x1080
+# limit 100
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_msaa = 0; Cfg.gfx_temporal = false; Cfg.gfx_interp = false; Cfg.disp_pip = false
+expect Cfg.gfx_scale === 4
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 1200
+log Layout.mainRect
+shot OUT/warm.png
+eval Cfg.gfx_scale = 1
+waitfor 5000 Stats.sceneH === 192
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 1: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x1.png
+eval Cfg.gfx_scale = 2
+waitfor 5000 Stats.sceneH === 384
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 2: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x2.png
+eval Cfg.gfx_scale = 3
+waitfor 5000 Stats.sceneH === 576
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 3: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x3.png
+eval Cfg.gfx_scale = 4
+waitfor 5000 Stats.sceneH === 768
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 4: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x4.png
+eval Cfg.gfx_scale = 5
+waitfor 5000 Stats.sceneH === 960
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 5: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x5.png
+eval Cfg.gfx_scale = 6
+waitfor 5000 Stats.sceneH === 1152
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 6: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x6.png
+eval Cfg.gfx_scale = 7
+waitfor 5000 Stats.sceneH === 1344
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 7: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x7.png
+eval Cfg.gfx_scale = 8
+waitfor 5000 Stats.sceneH === 1536
+expect Math.abs(Stats.sceneW - Stats.sceneH * Layout.mainRect.width / Layout.mainRect.height) <= 2
+wait 400
+log "scale 8: " + Stats.sceneW + " x " + Stats.sceneH + ", gpu " + Stats.gpuMs.toFixed(2) + " ms"
+shot OUT/x8.png
+# the same frame again: 1x must come back exactly
+eval Cfg.gfx_scale = 1
+waitfor 5000 Stats.sceneH === 192
+wait 400
+shot OUT/x1b.png
+# the real control in the settings page
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_scale")
+wait 200
+clickitem ctl_gfx_scale_6
+wait 300
+expect Cfg.gfx_scale === 6
+shot OUT/page.png
+eval App.menuOpen = false
+waitfor 5000 Stats.sceneH === 1152
+quit

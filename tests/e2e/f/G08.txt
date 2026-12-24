@@ -1,0 +1,97 @@
+# size 1280x720
+# limit 100
+# G08: MXAO and distance occlusion. Same frozen frame with each effect off/on, town and taxi interior; measured by G08.check.py.
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_scale = 4; Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_vertex_ao = false; Cfg.disp_pip = false
+expect Cfg.gfx_ao === 2
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 400
+eval States.load(0)
+wait 1500
+eval Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_texscale = 1
+wait 2500
+eval Session.setPaused(true)
+wait 400
+expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.42
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
+wait 350
+shot OUT/town_off.png
+eval Cfg.gfx_ao = 2
+wait 350
+shot OUT/town_mxao.png
+eval Cfg.gfx_ao_strength = 0
+wait 350
+shot OUT/town_zero.png
+eval Cfg.gfx_ao_strength = 0.2
+wait 350
+shot OUT/town_low.png
+eval Cfg.gfx_ao_strength = 1
+wait 350
+shot OUT/town_high.png
+eval Cfg.gfx_ao_strength = 0.42; Cfg.gfx_ao = 1
+wait 350
+shot OUT/town_ssao.png
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = true
+wait 350
+shot OUT/town_dist.png
+eval Cfg.gfx_ao = 2
+wait 350
+shot OUT/town_both.png
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
+wait 350
+shot OUT/town_off2.png
+eval Session.setPaused(false)
+wait 300
+expect Session.state === "running"
+eval States.importState("file:///STATE/a.mln")
+wait 400
+eval States.load(1)
+wait 1500
+eval Cfg.gfx_shadows = false; Cfg.gfx_rim = false; Cfg.gfx_temporal = false; Cfg.gfx_texscale = 1
+wait 2500
+eval Session.setPaused(true)
+wait 400
+expect Cfg.gfx_shadows === false && Cfg.gfx_ao_strength === 0.42
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
+wait 350
+shot OUT/a_off.png
+eval Cfg.gfx_ao = 2
+wait 350
+shot OUT/a_mxao.png
+eval Cfg.gfx_ao_strength = 0
+wait 350
+shot OUT/a_zero.png
+eval Cfg.gfx_ao_strength = 0.2
+wait 350
+shot OUT/a_low.png
+eval Cfg.gfx_ao_strength = 1
+wait 350
+shot OUT/a_high.png
+eval Cfg.gfx_ao_strength = 0.42; Cfg.gfx_ao = 1
+wait 350
+shot OUT/a_ssao.png
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = true
+wait 350
+shot OUT/a_dist.png
+eval Cfg.gfx_ao = 2
+wait 350
+shot OUT/a_both.png
+eval Cfg.gfx_ao = 0; Cfg.gfx_vertex_ao = false
+wait 350
+shot OUT/a_off2.png
+eval Session.setPaused(false)
+wait 300
+expect Session.state === "running"
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_ao")
+wait 300
+clickitem ctl_gfx_ao_2
+wait 200
+expect Cfg.gfx_ao === 2
+shot OUT/page.png

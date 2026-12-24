@@ -1,0 +1,88 @@
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count > 0
+eval Cfg.ui_reduce_motion = true
+eval Cfg.disp_pip_x = 0.985
+eval Cfg.disp_pip_y = 0.02
+eval Cfg.disp_pip_size = 0.24
+eval Cfg.gfx_msaa = 4
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 500
+eval States.load(States.count - 1)
+wait 900
+eval Cfg.disp_pip = true
+wait 500
+expect Layout.hasSecond
+eval probe = Layout.secondRect
+log "rect "+[probe.x,probe.y,probe.width,probe.height].map(Math.round)
+move 1080 100
+wait 60
+move 1100 120
+wait 300
+log "dbg "+[stageHover.hovered,stageHover.point.position.x,stageHover.point.position.y,findItem("pip_box")!==null,Layout.secondExpanded,Cfg.disp_pip,Cfg.disp_layout]
+expect findItem("pip_move") !== null
+expect findItem("pip_resize") !== null
+shot OUT/hover.png
+move 1110 32
+wait 80
+press 1110 32
+move 900 200
+wait 60
+move 500 400
+wait 60
+release 500 400
+wait 150
+log "rect "+[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height].map(Math.round)+" cfg "+[Cfg.disp_pip_x,Cfg.disp_pip_y,Cfg.disp_pip_size]
+expect Math.abs(Layout.secondRect.x - (probe.x - 610)) < 4 && Math.abs(Layout.secondRect.y - (probe.y + 368)) < 4
+expect Math.abs(Layout.secondRect.width - probe.width) < 1
+shot OUT/moved.png
+eval probe = {w: Layout.secondRect.width, x: Layout.secondRect.x, b: Layout.secondRect.y + Layout.secondRect.height}
+log "handle "+findItem("pip_resize").mapToItem(null,13,13).x+" "+findItem("pip_resize").mapToItem(null,13,13).y
+press 367 591
+move 317 640
+wait 60
+move 267 700
+wait 60
+release 267 700
+wait 150
+log "size "+[Layout.secondRect.width,Cfg.disp_pip_size,Cfg.disp_pip_x,Cfg.disp_pip_y]
+expect Math.abs(Layout.secondRect.width / probe.w - (1 + 100 / 307)) < 0.03
+expect Cfg.isOverridden === undefined || Layout.secondRect.x >= 0
+shot OUT/resized.png
+eval App.menuOpen = true
+wait 300
+eval openTab("graphics")
+wait 400
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 70
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 70
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 70
+eval TestPad.set({"buttons":4096})
+wait 70
+eval TestPad.clear()
+wait 70
+log "from "+Nav.current().objectName
+eval TestPad.set({"buttons":16384})
+wait 70
+eval TestPad.clear()
+wait 70
+wait 100
+log "to "+Nav.current().objectName+" x "+Nav.current().mapToItem(null,0,0).x
+expect Nav.current().mapToItem(null,0,0).x > 800
+shot OUT/side.png
+eval TestPad.set({"buttons":8192})
+wait 70
+eval TestPad.clear()
+wait 70
+wait 100
+log "back "+Nav.current().objectName+" x "+Nav.current().mapToItem(null,0,0).x
+quit

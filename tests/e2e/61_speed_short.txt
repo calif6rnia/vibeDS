@@ -1,0 +1,13 @@
+waitfor 8000 true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 5000
+log "town: speed " + Session.speed + " emu " + Session.emuFps + " shown " + Stats.presentFps + " gpu ms " + Stats.gpuMs + " cpu ms " + Stats.cpuMs
+eval Cfg.gfx_remaster = false
+wait 3000
+log "standard: speed " + Session.speed + " shown " + Stats.presentFps

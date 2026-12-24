@@ -1,0 +1,78 @@
+# limit 90
+# P01 automatic game identification: the cartridge header, not the file name, decides the profile
+waitfor 8000 true
+expect Library.count === 0 && !Profiles.current.id
+expect Cfg.gfx_sun_azimuth === 40
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count === 1
+expect Library.info(0).gameCode === "ADME" && Library.info(0).hasProfile === true
+# before the first launch no profile is active
+expect !Profiles.current.id
+wait 500
+shot OUT/1_library.png
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Session.gameCode === "ADME" && Profiles.current.gameCode === "ADME"
+expect Profiles.current.id === "acww" && Profiles.current.specific === true
+expect Profiles.current.name === "Animal Crossing: Wild World"
+expect Profiles.packStatus === "ready" && Profiles.current.packTextures > 100
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+expect Cfg.gfx_sun_azimuth === 38
+eval openTab("profile"); App.menuOpen = true
+wait 900
+shot OUT/2_ww_profile.png
+# extra case: another game whose FILE is called like Wild World (header code DLST) must get the generic profile
+eval launch("FIXDIR/p01/Animal_Crossing_Wild_World.nds")
+waitfor 30000 Session.state === "running" && Session.gameCode === "DLST"
+wait 800
+expect Profiles.current.gameCode === "DLST"
+expect Profiles.current.id === "default" && Profiles.current.specific === false
+expect Profiles.packStatus === "none" && !Profiles.current.packTextures
+expect Profiles.packs.length === 1 && Profiles.packs[0].current === false
+# nothing to build for it: a build request must end, not hang
+eval Profiles.buildPack()
+waitfor 8000 Profiles.packStatus === "none"
+expect Profiles.list.filter(function(p){return p.current}).length === 1 && Profiles.list.filter(function(p){return p.current})[0].id === "default"
+expect Cfg.gfx_sun_azimuth === 40
+eval openTab("profile"); App.menuOpen = true
+wait 900
+shot OUT/3_other_game.png
+# homebrew has its own profile
+eval launch("HOMEBREW/touch_test.nds")
+waitfor 30000 Session.state === "running" && Session.gameCode === "####"
+wait 500
+expect Profiles.current.id === "homebrew" && !Profiles.current.packTextures
+# and back: Wild World is recognised again with its pack
+eval launch("ROM")
+waitfor 30000 Session.state === "running" && Session.gameCode === "ADME"
+wait 500
+expect Profiles.current.id === "acww" && Profiles.packStatus === "ready" && Profiles.current.packTextures > 100
+eval App.menuOpen = false
+wait 300
+eval Replay.startRecording()
+wait 1500
+eval Replay.stopRecording("p01")
+waitfor 8000 Replay.count === 1
+expect Profiles.packs.length === 1 && Profiles.packs[0].current === true
+eval Session.stop()
+waitfor 8000 Session.state === "idle"
+wait 400
+# no game: no profile and none of its settings
+expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 40
+eval openTab("profile")
+wait 900
+shot OUT/4_no_game.png
+# a clip opened without a running game is identified as well
+eval Replay.open(0)
+wait 1500
+log Replay.active + " ready " + Replay.ready + " " + Replay.error + " " + Profiles.packStatus + " " + Session.state
+waitfor 15000 Replay.ready && Profiles.packStatus === "ready"
+wait 300
+expect Session.state === "idle" && Profiles.current.id === "acww" && Cfg.gfx_sun_azimuth === 38
+eval Replay.close()
+wait 400
+expect !Profiles.current.id && Cfg.gfx_sun_azimuth === 40
+quit

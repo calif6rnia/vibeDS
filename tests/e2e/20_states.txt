@@ -1,0 +1,68 @@
+# Save states in the running game: slots, named, delete + undo, export, import. Run 21_resume.txt afterwards with the same NAME.
+size 1280 800
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 1500
+eval States.importState("file:///STATE/t7.mln")
+wait 500
+expect States.count === 1
+eval States.load(0)
+wait 1500
+eval States.saveSlot(1)
+wait 600
+expect States.count === 2
+# walk away, then the slot must bring the old place back
+shot OUT/20_before.png
+eval TestPad.set({"lx":1})
+wait 2500
+eval TestPad.clear()
+wait 300
+shot OUT/20_moved.png
+eval States.loadSlot(1)
+wait 800
+shot OUT/20_loaded.png
+key Shift+F6
+wait 600
+expect States.count === 3
+eval States.save("Village walk")
+wait 600
+expect States.count === 4
+eval App.menuOpen = true; openTab("states")
+wait 1500
+shot OUT/20_page.png
+# the page's own save dialog
+clickitem states_save_new
+wait 700
+shot OUT/20_dialog.png
+clickitem prompt_accept
+wait 900
+expect States.count === 5
+# delete with undo
+clickitem state_card_Village_walk
+wait 200
+clickitem states_delete
+wait 600
+clickitem prompt_accept
+wait 700
+shot OUT/20_undo.png
+expect States.count === 5
+clickitem undo_button
+wait 6800
+expect States.count === 5
+shot OUT/20_undone.png
+# export and import again
+eval States.exportState(0, "file:///OUT/exported.ml1")
+wait 500
+eval States.importState("file:///OUT/exported.ml1")
+wait 600
+expect States.count === 6
+shot OUT/20_imported.png
+# not a state
+eval States.importState("file:///OUT/20_page.png")
+wait 300
+expect States.count === 6
+expect States.hasResume === false
+eval TestPad.clear()
+quit

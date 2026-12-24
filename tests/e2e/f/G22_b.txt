@@ -1,0 +1,29 @@
+# size 1280x768
+# limit 170
+# Video export in Standard mode: same shape and pixels as the live Standard view of the same replay frame.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Cfg.gfx_remaster = false; Cfg.disp_aspect = 1; Cfg.disp_rotation = 0; Cfg.disp_layout = 0; Cfg.disp_pip = false; Cfg.disp_main = 0
+eval Replay.startRecording()
+wait 1500
+eval Replay.stopRecording("G22")
+waitfor 8000 Replay.count === 1
+eval Replay.open(0)
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.seek(40)
+waitfor 10000 !Replay.seeking && Replay.frame === 40
+wait 500
+log "RECT replay " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height]})
+shot OUT/replay_live.png
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6 && Layout.mainRect.x === 128 && Layout.mainRect.width === 1024
+eval Replay.exportVideo("file:///OUT/std.mp4", {width:1280, height:768, fps:60, ui:false, picture:"standard"})
+waitfor 60000 !Replay.exporting && Replay.exportResult.length > 0
+expect Replay.exportOk === true
+quit

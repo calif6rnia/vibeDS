@@ -1,0 +1,83 @@
+# size 1280x960
+# limit 120
+# homebrew screen test
+eval Cfg.snd_mute = true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///HOMEBREW/../compat/screentest.nds")
+wait 500
+waitfor 8000 Library.count >= 3
+eval for(let i=0;i<Library.count;++i) if(Library.info(i).path.indexOf("screentest")>=0) launch(Library.info(i).path)
+waitfor 30000 Session.state === "running"
+eval Cfg.disp_layout = 1
+eval Cfg.disp_dual = 0
+eval Cfg.disp_aspect = 0
+eval Cfg.gfx_interp = false
+wait 1000
+eval Session.setPaused(true)
+wait 1100
+shot OUT/scr_1_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/scr_1_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+wait 2000
+eval Session.setPaused(true)
+wait 1100
+shot OUT/scr_2_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/scr_2_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key Right down
+wait 130
+key Right up
+wait 170
+key Right down
+wait 130
+key Right up
+wait 170
+wait 2000
+eval Session.setPaused(true)
+wait 1100
+shot OUT/scr_3_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/scr_3_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+eval Session.setPaused(true)
+wait 1100
+shot OUT/scr_4_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/scr_4_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.disp_aspect = 1
+wait 900
+shot OUT/scr_4_wide.png
+eval Cfg.disp_aspect = 0
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key X down
+wait 200
+key X up
+waitfor 5000 Session.state === "error"
+wait 600
+expect findItem("error_title").text === "The game has ended"
+shot OUT/scr_off.png
+clickitem btn_retry
+waitfor 20000 Session.state === "running"
+log "emuFps " + Session.emuFps + " " + Session.error
+expect Session.state === "running"
+eval probe = Stats.presented
+waitfor 5000 Stats.presented > probe + 30
+quit

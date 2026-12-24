@@ -1,0 +1,8 @@
+# 40 s of play, then the audio counters if they are reachable from QML
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 40000
+log "speed " + Session.speed + " emuFps " + Session.emuFps + " audioStats " + typeof Session.audioStats
+quit

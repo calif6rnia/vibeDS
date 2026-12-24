@@ -1,0 +1,55 @@
+# second launch of the same folder: everything from part A must still be there
+waitfor 8000 true
+wait 500
+expect Library.count === 1
+expect Cfg.ui_theme === 1
+expect Cfg.gfx_scale === 6
+# disp_layout was changed while the game ran, so it is a per-game value; checked after launch
+shot OUT/h01_relaunch.png
+# (kept)
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect States.hasResume === true
+expect Cfg.disp_layout === 1
+eval Cfg.disp_layout = 0
+eval States.loadResume()
+wait 1500
+shot OUT/h02_resumed.png
+eval States.loadSlot(1)
+wait 1200
+shot OUT/h03_slot1.png
+eval Session.setPaused(true)
+wait 400
+shot OUT/h04_remaster.png
+eval Cfg.gfx_remaster = false
+wait 400
+shot OUT/h05_standard.png
+eval Cfg.gfx_remaster = true
+eval Profiles.enabled = false
+wait 600
+shot OUT/h06_profile_off.png
+eval Profiles.enabled = true
+wait 600
+shot OUT/h07_profile_on.png
+eval Session.setPaused(false)
+eval launch("HOMEBREW/touch_test.nds")
+waitfor 30000 Session.state === "running" && Session.gameCode !== "ADME"
+wait 1500
+expect Profiles.current.specific !== true || Profiles.current.name !== "Animal Crossing: Wild World"
+shot OUT/h08_homebrew.png
+eval launch(Library.info(0).path)
+waitfor 30000 Session.state === "running" && Session.gameCode === "ADME"
+wait 800
+expect Profiles.current.name === "Animal Crossing: Wild World"
+key Esc down
+wait 50
+key Esc up
+wait 600
+eval openTab("system")
+wait 600
+expect Session.state === "paused"
+shot OUT/h09_system.png
+eval Session.stop()
+wait 600
+expect Session.state === "idle"
+quit

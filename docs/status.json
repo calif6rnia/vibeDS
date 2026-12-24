@@ -1,0 +1,410 @@
+{
+"E01": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Hour 1 package: speed 1.000 over 40 s"
+],
+"E02": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the 21:17 development build"
+],
+"E03": [
+"ok",
+"Final package: `touch` 25/0"
+],
+"E04": [
+"ok",
+"Final package: `save` 10/0"
+],
+"E05": [
+"ok",
+"Final package: `library` 15/0"
+],
+"E06": [
+"ok",
+"Final package: `library` 15/0"
+],
+"E07": [
+"ok",
+"Final package: `library` 15/0"
+],
+"E08": [
+"part",
+"One progress sample (textures, 0.486) logged; stage order and progress growth not proven, own test blocked"
+],
+"E09": [
+"part",
+"Import is byte exact in the package; a real melonDS game save was not available"
+],
+"E10": [
+"part",
+"A stock melonDS state and save load here; loading ours in stock melonDS was not retested on this build"
+],
+"E11": [
+"ok",
+"Final package: `states` 12/0"
+],
+"E12": [
+"ok",
+"Final package: `gate` 20/0"
+],
+"E13": [
+"ok",
+"Final package: `keys` 18/0"
+],
+"E14": [
+"ok",
+"Final package: `pad` 27/0"
+],
+"E15": [
+"ok",
+"Final package: `keys` 18/0"
+],
+"E16": [
+"ok",
+"Final package: `keys` 18/0"
+],
+"E17": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Real full screen worked at 21:07 on an earlier build; return to a maximized window failed"
+],
+"D01": [
+"ok",
+"Final package: `D01` 16/0 + 9 measurements"
+],
+"D02": [
+"ok",
+"Final package: `D02` 11/0 + 8 measurements"
+],
+"D03": [
+"ok",
+"Final package: `touch` 25/0"
+],
+"D04": [
+"ok",
+"Final package: `touch` 25/0"
+],
+"D05": [
+"ok",
+"Final package: `pip` 10/0"
+],
+"D06": [
+"part",
+"Enlarging the inset works with the C key and is pictured; pressing the left stick (L3) was never injected"
+],
+"D07": [
+"ok",
+"Final package: `pip` 10/0"
+],
+"D08": [
+"ok",
+"Final package: `touch` 25/0"
+],
+"D09": [
+"part",
+"Portrait picture and positions are right; no game button was pressed in portrait on this build"
+],
+"D10": [
+"ok",
+"Final package: `D10` 8/0"
+],
+"D11": [
+"ok",
+"Final package: `touch` 25/0"
+],
+"D12": [
+"ok",
+"Final package: `layouts` 22/0"
+],
+"D13": [
+"ok",
+"Final package: `pad` 27/0"
+],
+"D14": [
+"part",
+"D-pad and A shown on game cards only; other tabs, sliders and dialogs not driven by pad"
+],
+"D15": [
+"ok",
+"Final package: `pad` 27/0"
+],
+"D16": [
+"ok",
+"Final package: `pad` 27/0"
+],
+"D17": [
+"ok",
+"Final package: `pad` 27/0"
+],
+"D18": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on a development build"
+],
+"D19": [
+"ok",
+"Final package: `D19` 18/0 + 6 measurements"
+],
+"G01": [
+"ok",
+"Final package: `gfx_scale` on/off mean 3.4845, back 0.0000/0"
+],
+"G02": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the hour 1 package"
+],
+"G03": [
+"ok",
+"Final package: `G03` 10/0"
+],
+"G04": [
+"ok",
+"Final package: `G04` 11/0 + 12 measurements"
+],
+"G05": [
+"part",
+"Works on a paused frame (tiny change); stability in motion and ghosting not measured"
+],
+"G06": [
+"ok",
+"Final package: `ion` 3/0; `ioff` 3/0; `iflip` 3/0"
+],
+"G07": [
+"ok",
+"Final package: `gfx_ao_ssao` on/off mean 2.0154, back 0.0000/0"
+],
+"G08": [
+"ok",
+"Final package: `gfx_ao` on/off mean 1.6757, back 0.0000/0; `gfx_ao_distance` on/off mean 0.7722, back 0.0000/0"
+],
+"G09": [
+"ok",
+"Final package: `gfx_shadows` on/off mean 1.4633, back 0.0000/0"
+],
+"G10": [
+"ok",
+"Final package: `gfx_rim` on/off mean 0.3948, back 0.0000/0"
+],
+"G11": [
+"ok",
+"Final package: `cam_zoom` on/off mean 21.3279, back 0.0000/1"
+],
+"G12": [
+"ok",
+"Final package: `cam_perspective` on/off mean 21.8407, back 0.0000/1"
+],
+"G13": [
+"part",
+"Outline changes slightly; the x16 triangle count was not proven on this build because its test was blocked. Passed on a development build"
+],
+"G14": [
+"ok",
+"Final package: `gfx_smooth` on/off mean 0.3873, back 0.0000/0"
+],
+"G15": [
+"ok",
+"Final package: `gfx_hires_font` on/off mean 0.4085, back 0.0000/0"
+],
+"G16": [
+"ok",
+"Final package: `gfx_texscale` on/off mean 0.4779, back 0.0000/0"
+],
+"G17": [
+"ok",
+"Final package: `gfx_texfilter_dircubic` on/off mean 1.0646, back 0.0000/0"
+],
+"G18": [
+"ok",
+"Final package: `gfx_texfilter` on/off mean 1.2499, back 0.0000/0"
+],
+"G19": [
+"ok",
+"Final package: `gfx_texfilter_fitted` on/off mean 1.2017, back 0.0000/0"
+],
+"G20": [
+"part",
+"CRT, LCD, warm film, crisp, bloom and sharpen all visibly work; loading a user shader and its error message were not tested"
+],
+"G21": [
+"part",
+"44 of 53 settings change the picture and return it with every pixel equal; 8 more return within one colour step of 255: not gfx_wireframe, cam_perspective, cam_zoom, disp_layout, disp_main, disp_pip, disp_pip_opacity, disp_pip_size, gfx_hires_icons"
+],
+"G22": [
+"ok",
+"Final package: `G22` 31/0 + 14 measurements"
+],
+"P01": [
+"ok",
+"Final package: `gate` 20/0"
+],
+"P02": [
+"ok",
+"Final package: `P02` 11/0"
+],
+"P03": [
+"ok",
+"Final package: `P03` 2/0 + 3 measurements"
+],
+"P04": [
+"ok",
+"Final package: `P04` 8/0 + 2 measurements"
+],
+"P05": [
+"ok",
+"Final package: `P05` 3/0 + 7 measurements"
+],
+"P06": [
+"ok",
+"Final package: `P06` 4/0 + 3 measurements"
+],
+"P07": [
+"ok",
+"Final package: `P07` 2/0 + 2 measurements"
+],
+"P08": [
+"ok",
+"Final package: `gfx_replacements` on/off mean 8.1719, back 0.0000/0"
+],
+"P09": [
+"ok",
+"Final package: `gfx_hires_font` on/off mean 0.4085, back 0.0000/0"
+],
+"P10": [
+"part",
+"Building, progress and ready state shown; the ROM hash check was not exercised by a test"
+],
+"P11": [
+"part",
+"Only the texture stage was seen; model and boot stages have no evidence"
+],
+"P12": [
+"ok",
+"Final package: `disp_compose` on/off mean 0.0307, back 0.0000/0"
+],
+"P13": [
+"ok",
+"Final package: `gfx_vertex_ao` on/off mean 0.6029, back 0.0000/0"
+],
+"P14": [
+"part",
+"The pair only adds stars to the sky; no picture shows the two screens joined into one scene"
+],
+"P15": [
+"ok",
+"Final package: `P15` 2/0 + 3 measurements"
+],
+"P16": [
+"part",
+"Autumn and evergreen trees seen in town in this build; the winter test passed on the 21:20 development build but not on this one; daytime, palms and blossom never seen in game"
+],
+"P17": [
+"ok",
+"Final package: `gfx_billboards` on/off mean 1.2955, back 0.0000/0"
+],
+"P18": [
+"ok",
+"Final package: `gate` 20/0; `P02` 11/0"
+],
+"P19": [
+"ok",
+"SHA-256 of the ROM and the melonDS tree equal before and after"
+],
+"R01": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the 21:13 development build"
+],
+"R02": [
+"ok",
+"Final package: `clipsB` 26/0"
+],
+"R03": [
+"ok",
+"Final package: `record` 5/0"
+],
+"R04": [
+"ok",
+"Final package: `clipsB` 26/0"
+],
+"R05": [
+"ok",
+"Final package: `camera` 13/0"
+],
+"R06": [
+"part",
+"Two keys and an in-between angle shown by seeking; not sampled during actual playback"
+],
+"R07": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the hour 1 package"
+],
+"R08": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the hour 1 package"
+],
+"R09": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the 21:24 development build"
+],
+"U01": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on the 21:12 development build"
+],
+"U02": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. Passed on a 21:3x development build"
+],
+"U03": [
+"ok",
+"Pictures of the final package show rounded panels, soft shadows and floating bars; the light run took every picture but hit its time limit"
+],
+"U04": [
+"unv",
+"Blocked: Windows Defender quarantined the new exe at 21:47:59 before this test ran. The motion script never completed a passing run"
+],
+"U05": [
+"ok",
+"Final package: `gate` 20/0"
+],
+"U06": [
+"ok",
+"Final package: `U06` 2/0 + 7 measurements"
+],
+"U07": [
+"part",
+"Light and dark pictures are complete designs; the dark run timed out before four pages at 1920"
+],
+"U08": [
+"part",
+"480 to 1920 wide shown; 2560x1440 and 480x640 not tested; dark run timed out before four 1920 pages"
+],
+"U09": [
+"part",
+"All pages open; 104 of 112, 128 of 131 and 53 of 54 control checks passed. The 12 failures were outdated test expectations, corrected but not rerun: exe blocked"
+],
+"U10": [
+"ok",
+"Final package: `U10` 6/0 + 5 measurements"
+],
+"U11": [
+"ok",
+"Final package: `U11` 14/0"
+],
+"U12": [
+"ok",
+"Final package: `U12` 11/0 + 3 measurements"
+],
+"U13": [
+"part",
+"Name and logo visible in the package; the icon inside the exe was not extracted and checked"
+],
+"X01": [
+"part",
+"Ran from a fresh folder with a clean PATH, then Windows Defender quarantined the exe"
+],
+"X02": [
+"part",
+"Folder complete; rebuild on a clean PC not tried"
+],
+"X03": [
+"part",
+"58 fps in town, 50 walking at 1080p with the PC at 100 % CPU; below the 60 fps limit; no quiet run"
+]
+}

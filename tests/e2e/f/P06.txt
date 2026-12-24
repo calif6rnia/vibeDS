@@ -1,0 +1,32 @@
+# P06 Texture filter rules of a profile. All other effects are off, one frozen frame: with the filter on, only the rules make a difference between profile on and off; with the filter off there is none.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 2000
+eval CfgStore.scope = "game"; Cfg.gfx_temporal = false; Cfg.gfx_shadows = false; Cfg.gfx_ao = 0; Cfg.gfx_rim = false; Cfg.gfx_smooth = false; Cfg.gfx_replacements = false; Cfg.gfx_billboards = false; Cfg.gfx_hires_font = false; Cfg.gfx_hires_icons = false; Cfg.disp_compose = false; Cfg.disp_aspect = 1; Cfg.disp_pip = false; Cfg.cam_zoom = 2; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.gfx_texfilter = 3
+eval Session.setPaused(true)
+wait 2500
+waitfor 30000 Stats.texturesPending() === 0
+wait 700
+shot OUT/rules_on.png
+eval Cfg.gfx_texfilter = 0
+wait 900
+shot OUT/plain_on.png
+eval Profiles.enabled = false
+wait 300
+eval Cfg.disp_pip = false
+wait 1200
+shot OUT/plain_off.png
+eval Cfg.gfx_texfilter = 3
+wait 1500
+waitfor 30000 Stats.texturesPending() === 0
+wait 700
+shot OUT/rules_off.png
+quit

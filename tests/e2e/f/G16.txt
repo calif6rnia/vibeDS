@@ -1,0 +1,99 @@
+# size 1280x720
+# limit 170
+eval Cfg.snd_volume = 0
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval CfgStore.scope = "game"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+expect Cfg.gfx_texscale === 4
+eval Cfg.gfx_temporal = false
+eval Cfg.cam_zoom = 2
+wait 2500
+expect Session.state === "paused"
+# wait until every texture has its final version: a few new frames, then an empty work list
+eval probe = Stats.presented
+waitfor 20000 Stats.presented > probe + 6
+waitfor 40000 Stats.texturesPending() === 0
+wait 500
+shot OUT/x4.png
+# the real control, clicked in the settings page
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 1500
+waitfor 8000 showItem("ctl_gfx_texscale")
+wait 1200
+expect showItem("ctl_gfx_texscale")
+wait 800
+clickitem ctl_gfx_texscale_2
+waitfor 3000 Cfg.gfx_texscale === 2
+shot OUT/ui.png
+eval App.menuOpen = false
+wait 1500
+eval Session.setPaused(true)
+wait 1000
+# wait until every texture has its final version: a few new frames, then an empty work list
+eval probe = Stats.presented
+waitfor 20000 Stats.presented > probe + 6
+waitfor 40000 Stats.texturesPending() === 0
+wait 500
+shot OUT/x2.png
+eval App.menuOpen = true
+wait 600
+waitfor 8000 showItem("ctl_gfx_texscale")
+wait 1200
+expect showItem("ctl_gfx_texscale")
+wait 800
+clickitem ctl_gfx_texscale_1
+waitfor 3000 Cfg.gfx_texscale === 1
+eval App.menuOpen = false
+wait 1500
+eval Session.setPaused(true)
+wait 1000
+# wait until every texture has its final version: a few new frames, then an empty work list
+eval probe = Stats.presented
+waitfor 20000 Stats.presented > probe + 6
+waitfor 40000 Stats.texturesPending() === 0
+wait 500
+shot OUT/x1.png
+# the player's filter choice wins over the profile: raw pixels, and the control explains itself
+eval Cfg.gfx_texfilter = 0
+wait 1500
+# wait until every texture has its final version: a few new frames, then an empty work list
+eval probe = Stats.presented
+waitfor 20000 Stats.presented > probe + 6
+waitfor 40000 Stats.texturesPending() === 0
+wait 500
+shot OUT/raw.png
+eval App.menuOpen = true
+wait 600
+expect showItem("ctl_gfx_texscale")
+wait 400
+expect !findItem("ctl_gfx_texscale").enabled
+shot OUT/ui_off.png
+eval Cfg.gfx_texfilter = 3
+wait 100
+expect findItem("ctl_gfx_texscale").enabled
+wait 800
+expect showItem("ctl_gfx_texscale")
+wait 800
+clickitem ctl_gfx_texscale_4
+waitfor 3000 Cfg.gfx_texscale === 4
+eval App.menuOpen = false
+wait 1500
+eval Session.setPaused(true)
+wait 1000
+# wait until every texture has its final version: a few new frames, then an empty work list
+eval probe = Stats.presented
+waitfor 20000 Stats.presented > probe + 6
+waitfor 40000 Stats.texturesPending() === 0
+wait 500
+shot OUT/x4b.png
+quit

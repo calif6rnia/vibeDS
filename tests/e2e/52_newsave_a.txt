@@ -1,0 +1,2 @@
+wait 9000
+shot OUT/title.png

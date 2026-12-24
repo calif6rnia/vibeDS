@@ -1,0 +1,89 @@
+# limit 170
+# Record a short clip, then drive the real export panel: 1080p60 remastered with UI, then 720p30 standard, then a 2160p export that is cancelled.
+eval Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1500
+# a clip shorter than one second (no stored state check yet) must open too
+eval Replay.startRecording()
+wait 250
+eval Replay.stopRecording("Short")
+waitfor 8000 Replay.count === 1
+expect Replay.open(0)
+waitfor 10000 Replay.active && Replay.ready && !Replay.seeking
+log "short=" + Replay.frameCount
+expect Replay.frameCount > 0 && Replay.frameCount < 60
+eval Replay.close()
+wait 200
+eval Replay.remove(0)
+waitfor 3000 Replay.count === 0
+eval App.menuOpen = false
+wait 300
+eval Replay.startRecording()
+wait 200
+eval TestPad.set({"buttons":16384})
+wait 500
+eval TestPad.clear()
+eval Replay.stopRecording("Options")
+waitfor 8000 Replay.count === 1
+eval App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+log "frames=" + Replay.frameCount
+wait 500
+eval Cfg.disp_pip = false
+clickitem ex_open
+wait 700
+expect findItem("ex_panel").heightPx === 1080 && findItem("ex_panel").fps === 60 && findItem("ex_panel").remastered && findItem("ex_panel").gameUi
+shot OUT/panel.png
+eval findItem("ex_panel").output = "file:///OUT/a1080.mp4"
+clickitem ex_start
+waitfor 3000 Replay.exporting
+wait 400
+shot OUT/progress.png
+wait 1500
+log Replay.exportStage
+wait 3000
+log Replay.exportStage
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+wait 300
+eval showItem("ex_picture")
+clickitem ex_picture_false
+clickitem ex_size_720
+clickitem ex_fps_30
+wait 200
+expect findItem("ex_panel").heightPx === 720 && findItem("ex_panel").fps === 30 && !findItem("ex_panel").remastered
+eval findItem("ex_panel").output = "file:///OUT/b720.mp4"
+wait 400
+eval showItem("ex_start")
+wait 300
+clickitem ex_start
+waitfor 3000 Replay.exporting
+waitfor 100000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval showItem("ex_size")
+wait 300
+clickitem ex_size_2160
+wait 200
+eval findItem("ex_panel").output = "file:///OUT/cancelled.mp4"
+eval showItem("ex_start")
+wait 300
+clickitem ex_start
+waitfor 3000 Replay.exporting
+waitfor 20000 Replay.exportProgress > 0.05
+expect Replay.exporting
+clickitem ex_cancel
+waitfor 5000 !Replay.exporting
+expect Replay.exportOk === false && /cancel/i.test(Replay.exportResult)
+wait 500
+shot OUT/cancel.png
+quit

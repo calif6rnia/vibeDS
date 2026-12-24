@@ -1,0 +1,42 @@
+# size 1280x720
+# limit 60
+waitfor 8000 App.menuOpen === true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false
+wait 500
+eval Session.setPaused(true)
+wait 3000
+shot OUT/game.png
+# floating toolbar over the game
+move 600 300
+wait 60
+move 640 330
+wait 900
+shot OUT/bar_light.png
+eval Cfg.ui_theme = 1
+wait 500
+move 600 300
+wait 60
+move 640 330
+wait 700
+expect Theme.dark === true
+shot OUT/bar_dark.png
+# side panel: header, tabs and page are three separate floating panels
+eval App.menuOpen = true
+eval root.setOverlay(true)
+wait 1000
+expect Ui.overlay === true
+shot OUT/side_dark.png
+eval Cfg.ui_theme = 0
+wait 700
+shot OUT/side_light.png
+eval root.setOverlay(false)
+wait 900
+shot OUT/full_light.png

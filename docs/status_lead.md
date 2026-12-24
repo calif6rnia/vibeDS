@@ -1,0 +1,1 @@
+20:16 lead: WW TOWN STATES READY in build_logs/wwstate: ww.nds (ROM copy), ww.sav, town.mln (beside a tree, stars), t5.mln, t7.mln (walking area), menu.mln (inventory+map open), a.mln (taxi dialogue), G_walk0.pkt. Load with EmuSession::loadState; build-app/bin/tool_play.exe scripts inputs and shots.

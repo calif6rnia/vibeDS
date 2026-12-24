@@ -1,0 +1,22 @@
+# Relaunch with the data folder of 20_states: the states are listed and the session saved on exit resumes.
+size 1280 800
+wait 300
+expect Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 800
+expect States.count === 6
+expect States.hasResume === true
+shot OUT/21_boot.png
+eval App.menuOpen = true; openTab("states")
+wait 1200
+shot OUT/21_page.png
+clickitem slot_load_0
+wait 400
+eval App.menuOpen = false
+wait 1500
+shot OUT/21_resumed.png
+eval States.loadSlot(1)
+wait 800
+shot OUT/21_slot1.png
+quit

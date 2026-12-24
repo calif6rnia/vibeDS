@@ -1,0 +1,110 @@
+# size 1280x800
+# limit 70
+# D05 Picture-in-picture: the second screen floats over the main one, can be moved, resized, hidden, and touched.
+eval Library.importRom("file:///HOMEBREW/touch_test.nds")
+waitfor 8000 Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+eval App.menuOpen = false; Cfg.disp_main = 1; Cfg.disp_layout = 0; Cfg.disp_aspect = 1
+wait 1000
+log "pip " + Layout.secondRect
+# default place: upper right, 24 % of the width, 4:3
+expect Layout.hasSecond === true && Layout.dual === false && Layout.mainIsBottom === false
+expect Math.abs(Layout.secondRect.width - 307) <= 1 && Math.abs(Layout.secondRect.height - 230) <= 1 && Math.abs(Layout.secondRect.x - 958) <= 1
+# touch inside the PiP reaches the console; the main (top) screen is no touch area
+eval probe = Layout.secondRect; log JSON.stringify([probe.x, probe.y])
+press 1035 126
+wait 300
+log "touch " + JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 2 && Math.abs(TestPad.input().y - 96) <= 2
+release 1035 126
+wait 150
+press 400 400
+wait 150
+expect TestPad.input().touching === false
+release 400 400
+# drag it by its grip far past the bottom left corner: stays inside the window and the pen never touches
+move 1080 100
+wait 60
+move 1100 120
+wait 300
+expect findItem("pip_move") !== null && findItem("pip_resize") !== null
+shot OUT/a_hover.png
+eval probe = findItem("pip_move").mapToItem(null, findItem("pip_move").width / 2, findItem("pip_move").height / 2)
+log "grip " + probe.x + " " + probe.y
+move 1111 32
+wait 80
+press 1111 32
+move 600 400
+wait 80
+expect TestPad.input().touching === false
+move 5 790
+wait 80
+release 5 790
+wait 200
+log "corner " + Layout.secondRect + " cfg " + [Cfg.disp_pip_x, Cfg.disp_pip_y]
+expect Layout.secondRect.x === 0 && Math.abs(Layout.secondRect.y + Layout.secondRect.height - Layout.windowHeight) <= 41 && Layout.secondRect.y > 400
+expect TestPad.input().touching === false
+# extra: change size, opacity and window, then touch the known point (64,48) at the new place
+eval Cfg.disp_pip_x = 0.5; Cfg.disp_pip_y = 0.5; Cfg.disp_pip_size = 0.4; Cfg.disp_pip_opacity = 1
+size 1000 700
+wait 700
+log "small window " + Layout.secondRect + " main " + Layout.mainRect
+expect Layout.secondRect.width === 400 && Layout.secondRect.height === 300 && Layout.secondRect.x === 300 && Layout.secondRect.y === 200
+press 400 275
+wait 300
+log "touch " + JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 64) <= 1 && Math.abs(TestPad.input().y - 48) <= 1
+shot OUT/b_touch_64_48.png
+# drag off the PiP: pen stays down and clamps
+move 950 650
+wait 150
+expect TestPad.input().touching === true && TestPad.input().x === 255 && TestPad.input().y === 191
+release 950 650
+wait 150
+expect TestPad.input().touching === false
+# off: the place where it was is dead, on again: same place
+eval Cfg.disp_pip = false
+wait 250
+expect Layout.hasSecond === false
+press 400 275
+wait 150
+expect TestPad.input().touching === false
+release 400 275
+eval Cfg.disp_pip = true
+wait 250
+expect Layout.hasSecond === true && Layout.secondRect.x === 300
+# real game
+size 1280 800
+eval Session.stop()
+wait 1000
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 2
+eval launch(Library.info(0).path.indexOf("touch_test") >= 0 ? Library.info(1).path : Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false; Cfg.disp_layout = 0; Cfg.disp_main = 0; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24; Cfg.disp_pip_opacity = 1
+wait 800
+eval Session.setPaused(true)
+wait 400
+log "game main " + Layout.mainRect + " pip " + Layout.secondRect
+expect Layout.mainIsBottom === true && Math.abs(Layout.secondRect.width - 307) <= 1
+shot OUT/c_game_pip.png
+eval Cfg.disp_pip = false
+wait 400
+shot OUT/d_game_off.png
+eval Cfg.disp_pip = true; Cfg.disp_pip_x = 0; Cfg.disp_pip_y = 1; Cfg.disp_pip_opacity = 0.5
+wait 400
+shot OUT/e_game_half.png
+eval Cfg.disp_pip_opacity = 1
+wait 400
+shot OUT/f_game_moved.png
+# swap: the town becomes the small picture
+key V
+wait 400
+expect Layout.mainIsBottom === false && Layout.hasSecond === true
+shot OUT/g_game_swapped.png
+quit

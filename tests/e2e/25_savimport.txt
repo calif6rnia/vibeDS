@@ -1,0 +1,11 @@
+# importSave must replace the save memory: a patterned 256 KB raw file (synthetic, not from melonDS)
+eval Library.importRom("file:///@ROOT@/build-core/t/ww.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 500
+expect Session.importSave("file:///@ROOT@/build-core/compat/pattern.sav") === true
+wait 300
+eval States.save("s")
+wait 1500
+quit

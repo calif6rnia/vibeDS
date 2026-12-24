@@ -1,0 +1,56 @@
+# fullrate
+# limit 130
+# DS speed is 59.8261 frames/s. Measured three ways: 0.5 s windows, replay playback, and emulated frames in a clip against the wall clock.
+# The 45 s run comes after a replay was opened, played and closed, because that is where the speed once went wrong.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 3000
+expect Cfg.gfx_remaster === true && !Session.fastForward
+eval gameInfo = ({s: [], on: false, t: 0, f: 0}); Session.statsChanged.connect(function() { if (gameInfo.on) gameInfo.s.push(Session.speed) })
+# a clip, watched and closed
+eval Replay.startRecording()
+wait 7000
+eval Replay.stopRecording("Speed")
+waitfor 8000 Replay.count === 1
+expect Replay.open(0)
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.seek(0)
+waitfor 10000 !Replay.seeking && Replay.frame === 0
+eval Replay.play()
+wait 500
+eval gameInfo.t = Date.now(); gameInfo.f = Replay.frame
+wait 5000
+log "replay playback speed " + ((Replay.frame - gameInfo.f) / ((Date.now() - gameInfo.t) / 1000) / 59.8261).toFixed(4)
+expect Replay.playing && Math.abs((Replay.frame - gameInfo.f) / ((Date.now() - gameInfo.t) / 1000) / 59.8261 - 1) < 0.02
+eval Replay.close()
+waitfor 5000 !Replay.active
+eval App.menuOpen = false
+eval Session.setPaused(false)
+waitfor 5000 Session.state === "running"
+wait 2000
+# 45 s: 20 s plain, then 25 s while a clip is recorded
+eval gameInfo.s = []; gameInfo.on = true
+wait 10000
+shot OUT/town.png
+wait 10000
+eval gameInfo.t = Date.now(); Replay.startRecording()
+wait 24500
+eval gameInfo.f = Date.now(); Replay.stopRecording("Long")
+eval gameInfo.on = false
+log "windows " + gameInfo.s.length + " mean " + (gameInfo.s.reduce((a, b) => a + b, 0) / gameInfo.s.length).toFixed(4) + " min " + Math.min(...gameInfo.s).toFixed(4) + " max " + Math.max(...gameInfo.s).toFixed(4) + " outside 1% " + gameInfo.s.filter(v => Math.abs(v - 1) > 0.01).length + " shown " + Stats.presentFps
+log "each " + gameInfo.s.map(v => (v * 100).toFixed(1)).join(" ")
+expect gameInfo.s.length >= 80
+expect Math.abs(gameInfo.s.reduce((a, b) => a + b, 0) / gameInfo.s.length - 1) < 0.01
+# steady: every window but two within 1 %
+expect gameInfo.s.filter(v => Math.abs(v - 1) > 0.01).length <= 2
+waitfor 8000 Replay.count === 2
+expect Replay.open(0)
+waitfor 20000 Replay.active && Replay.ready
+log "clip " + Replay.name + " frames " + Replay.frameCount + " in " + (gameInfo.f - gameInfo.t) + " ms: speed " + (Replay.frameCount / ((gameInfo.f - gameInfo.t) / 1000) / 59.8261).toFixed(4)
+expect Replay.name === "Long" && Math.abs(Replay.frameCount / ((gameInfo.f - gameInfo.t) / 1000) / 59.8261 - 1) < 0.01
+quit

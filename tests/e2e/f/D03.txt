@@ -1,0 +1,100 @@
+# size 1280x800
+# limit 60
+# D03 Traditional dual screens, stacked: touch screen directly under the top screen, touches reach the console at the shown place.
+eval Library.importRom("file:///HOMEBREW/touch_test.nds")
+waitfor 8000 Library.count === 1
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+eval App.menuOpen = false; Cfg.disp_layout = 1; Cfg.disp_dual = 0
+wait 1200
+log "win " + Layout.windowWidth + "x" + Layout.windowHeight + " main " + Layout.mainRect + " second " + Layout.secondRect + " expanded " + Layout.secondExpanded + " gap " + Cfg.disp_gap + " split " + Cfg.disp_split
+expect Layout.dual === true && Layout.mainIsBottom === false
+expect Layout.mainRect.y === 0 && Layout.mainRect.height === 400 && Layout.secondRect.y === 400 && Layout.secondRect.height === 400
+expect Math.abs(Layout.mainRect.width - 533) <= 1 && Math.abs(Layout.secondRect.x - Layout.mainRect.x) <= 1 && Math.abs(Layout.mainRect.x - 373) <= 1
+expect TestPad.input().touching === false
+# known point (32,24)
+press 440 450
+wait 300
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 32) <= 1 && Math.abs(TestPad.input().y - 24) <= 1
+shot OUT/a_touch_32_24.png
+# drag to the last pixel, then up over the top screen: pen stays down, y clamps to 0
+move 905 798
+wait 120
+expect TestPad.input().touching === true && TestPad.input().x >= 254 && TestPad.input().y >= 190
+move 640 100
+wait 120
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 128) <= 1 && TestPad.input().y === 0
+release 640 100
+wait 120
+expect TestPad.input().touching === false
+# the top screen and the black borders are not touch areas
+press 640 200
+wait 120
+expect TestPad.input().touching === false
+release 640 200
+press 200 600
+wait 120
+expect TestPad.input().touching === false
+release 200 600
+# gap + uneven split: map follows, the gap itself is dead
+eval Cfg.disp_gap = 64; Cfg.disp_split = 0.7
+wait 300
+press 640 545
+wait 120
+expect TestPad.input().touching === false
+release 640 545
+press 640 690
+wait 300
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 128) <= 1 && Math.abs(TestPad.input().y - 96) <= 1
+shot OUT/b_gap_split_128_96.png
+release 640 690
+eval Cfg.disp_gap = 0; Cfg.disp_split = 0.5
+# another window size while running
+size 900 700
+wait 600
+expect Layout.secondRect.y === 350 && Layout.mainRect.height === 350
+press 567 613
+wait 300
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 192) <= 1 && Math.abs(TestPad.input().y - 144) <= 1
+shot OUT/c_resized_192_144.png
+release 567 613
+wait 120
+expect TestPad.input().touching === false
+# a 3D game in the same arrangement
+size 1280 800
+eval Session.stop()
+wait 1000
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 2
+eval launch(Library.info(0).title.toLowerCase().indexOf("touch") >= 0 || Library.info(0).path.indexOf("touch_test") >= 0 ? Library.info(1).path : Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false; Cfg.disp_layout = 1; Cfg.disp_dual = 0; Cfg.disp_main = 0
+waitfor 9000 Layout.has3DBottom === true
+wait 500
+# the live 3D is on the touch screen here: that screen is widened to 16:9, its touch map must stay centred on the DS picture
+expect Layout.dual === true && Layout.has3DBottom === true && Layout.mainIsBottom === true && Layout.secondRect.y === 0 && Layout.mainRect.y === 400 && Math.abs(Layout.mainRect.width - 711) <= 1
+shot OUT/d_game_wide.png
+press 450 700
+wait 1200
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 36) <= 1 && Math.abs(TestPad.input().y - 144) <= 1
+shot OUT/e_game_walked.png
+release 450 700
+wait 120
+expect TestPad.input().touching === false
+# classic shape: two equal 4:3 screens; swapping the main screen must not turn the stack upside down
+eval Cfg.disp_aspect = 0
+wait 300
+expect Layout.secondRect.y === 0 && Layout.mainRect.y === 400 && Math.abs(Layout.mainRect.width - 533) <= 1 && Layout.mainRect.width === Layout.secondRect.width
+shot OUT/f_game_classic.png
+key V
+wait 300
+expect Cfg.disp_main === 1 && Layout.mainIsBottom === false && Layout.mainRect.y === 0 && Layout.secondRect.y === 400
+press 440 450
+wait 150
+expect TestPad.input().touching === true && Math.abs(TestPad.input().x - 32) <= 1 && Math.abs(TestPad.input().y - 24) <= 1
+release 440 450
+quit

@@ -1,0 +1,20 @@
+# A state and a .sav made by unmodified melonDS (stock_ref.exe) in the package. ROM copy without a .sav beside it.
+size 1280 800
+eval Library.importRom("file:///@ROOT@/build-core/t/ww.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 1000
+expect Session.importSave("file:///@ROOT@/build-core/compat/stock_town.sav") === true
+wait 2500
+shot OUT/22_after_sav.png
+eval States.importState("file:///@ROOT@/build-core/compat/stock_town.mln")
+wait 500
+expect States.count === 1
+eval States.load(0)
+wait 1500
+shot OUT/22_stock_state.png
+eval States.saveSlot(2)
+wait 800
+expect States.count === 2
+quit

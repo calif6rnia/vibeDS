@@ -1,0 +1,33 @@
+# U11 Packs: the pack page lists the built pack, builds it again from the ROM with progress, and removes it.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+waitfor 30000 Profiles.packStatus === "ready"
+expect Profiles.packs.length === 1 && Profiles.packs[0].gameCode === "ADME" && Profiles.packs[0].sizeMB > 1 && Profiles.packs[0].current === true
+expect Profiles.current.packTextures > 100 && Profiles.current.packModels > 10
+eval App.menuOpen = true; openTab("profile")
+wait 600
+shot OUT/page.png
+expect showItem("btn_build_pack")
+wait 400
+clickitem btn_build_pack
+waitfor 3000 Profiles.packStatus === "building"
+waitfor 5000 Profiles.packProgress > 0
+shot OUT/building.png
+waitfor 40000 Profiles.packStatus === "ready"
+expect Profiles.packs.length === 1 && Profiles.packs[0].sizeMB > 1 && Profiles.current.packTextures > 100
+wait 300
+shot OUT/ready.png
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+eval Profiles.removePack(Profiles.packs[0].path)
+wait 200
+expect Profiles.packs.length === 0
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+waitfor 30000 Profiles.packs.length === 1
+quit

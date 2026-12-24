@@ -1,0 +1,115 @@
+# size 1280x720
+# limit 150
+# D18 Overlay mode: the settings panel sits beside the game, the game keeps running, and a change shows at once.
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false; Cfg.disp_show_fps = false; Cfg.disp_pip = true; Cfg.disp_pip_x = 0.985; Cfg.disp_pip_y = 0.02; Cfg.disp_pip_size = 0.24
+# contrast: the full menu pauses the game
+eval App.menuOpen = true; openTab("display")
+waitfor 3000 Session.state === "paused"
+wait 400
+expect Ui.overlay === false && findItem("btn_overlay_mode") !== null
+shot OUT/0_menu.png
+# the real button of the Display page
+clickitem btn_overlay_mode
+waitfor 3000 Session.state === "running"
+expect Ui.overlay === true && App.menuOpen === true
+wait 1500
+log "fps " + Session.emuFps
+expect Session.emuFps > 5
+shot OUT/1_run.png
+wait 700
+shot OUT/2_run.png
+# the real controls of the Graphics page, by mouse
+eval openTab("graphics")
+wait 700
+expect Cfg.gfx_remaster === true
+clickitem seg_remaster_false
+waitfor 2000 Cfg.gfx_remaster === false
+wait 700
+expect Session.state === "running"
+shot OUT/3_standard.png
+clickitem seg_remaster_true
+waitfor 2000 Cfg.gfx_remaster === true
+wait 700
+shot OUT/4_remaster.png
+waitfor 4000 showItem("ctl_gfx_saturation")
+wait 500
+# drag the slider to its left end: the picture must lose its colour while the button is still held
+expect findItem("ctl_gfx_saturation").mapToItem(null, 0, 0).x < 640
+shot OUT/5_before.png
+clickitem ctl_gfx_saturation
+eval findItem("ctl_gfx_saturation").set(0)
+waitfor 2000 Cfg.gfx_saturation === 0
+wait 500
+expect Session.state === "running" && App.menuOpen === true
+shot OUT/6_grey.png
+eval CfgStore.reset("gfx_saturation")
+wait 400
+expect Cfg.gfx_saturation === 1
+# the second screen, on the far side from the panel, follows its settings
+eval openTab("display")
+wait 500
+waitfor 3000 showItem("set_pip")
+wait 400
+expect Layout.hasSecond === true && Layout.secondRect.x > 460
+shot OUT/7_pip.png
+clickitem ctl_disp_pip
+waitfor 2000 Cfg.disp_pip === false
+wait 500
+shot OUT/8_nopip.png
+clickitem ctl_disp_pip
+waitfor 2000 Cfg.disp_pip === true
+# the game beside the panel is not covered: a click on its touch screen reaches it
+press 760 500
+wait 250
+log JSON.stringify(TestPad.input())
+expect TestPad.input().touching === true
+release 760 500
+wait 200
+# F3 closes the panel and opens it again; Esc works as well; the game never pauses
+key F3
+wait 500
+expect App.menuOpen === false && Session.state === "running"
+key F3
+wait 500
+expect App.menuOpen === true && Ui.overlay === true && Session.state === "running"
+key Escape
+wait 300
+expect App.menuOpen === false && Session.state === "running"
+key F3
+wait 500
+# the button in its header goes to the full menu, which pauses
+clickitem btn_overlay
+waitfor 3000 Session.state === "paused"
+expect Ui.overlay === false && App.menuOpen === true
+key F3
+waitfor 3000 Session.state === "running"
+expect Ui.overlay === true
+# second screen on the left: the panel opens on the right
+eval App.menuOpen = false; Cfg.disp_pip_x = 0.01
+wait 400
+key F3
+wait 700
+shot OUT/9_right.png
+expect findItem("btn_overlay").mapToItem(null, 0, 0).x > 900 && Layout.secondRect.x < 100
+# no second screen: the panel is on the right; turning it on from the panel (upper right) moves the panel out of its way
+eval App.menuOpen = false; Cfg.disp_pip_x = 0.985; Cfg.disp_pip = false
+wait 400
+key F3
+wait 600
+expect findItem("btn_overlay").mapToItem(null, 0, 0).x > 900
+waitfor 3000 showItem("ctl_disp_pip")
+wait 400
+clickitem ctl_disp_pip
+wait 900
+expect Cfg.disp_pip === true && findItem("btn_overlay").mapToItem(null, 0, 0).x < 640 && Session.state === "running"
+shot OUT/a_aside.png
+quit

@@ -1,0 +1,32 @@
+# D10 On-screen controls in a wide window: pressing the drawn buttons reaches the game.
+# size 1280x720
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1000
+eval Cfg.disp_onscreen_pad = true
+wait 900
+shot OUT/pad.png
+expect Layout.portrait === false && findItem("btn_menu") !== null
+expect (TestPad.input().keys & 4095) === 4095
+press 1233 432
+wait 200
+log TestPad.input().keys
+expect (TestPad.input().keys & 1) === 0
+shot OUT/a_down.png
+release 1233 432
+wait 200
+expect (TestPad.input().keys & 1) === 1
+press 179 432
+wait 900
+expect (TestPad.input().keys & 16) === 0
+release 179 432
+wait 200
+expect (TestPad.input().keys & 4095) === 4095
+shot OUT/walked.png
+quit

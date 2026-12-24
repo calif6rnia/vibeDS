@@ -1,0 +1,63 @@
+# size 1280x720
+# limit 75
+# Hi-res lettering made from the ROM's own font: map menu, dialogue, a second save, an odd window size, and the switch in the settings.
+eval Cfg.snd_mute = true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval CfgStore.scope = "game"
+eval Cfg.gfx_temporal = false
+eval Cfg.disp_pip = false
+expect Cfg.gfx_hires_font === true
+eval States.importState("file:///STATE/menu.mln")
+wait 300
+eval States.load(0)
+wait 1800
+eval Session.setPaused(true)
+wait 700
+shot OUT/menu_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/menu_off.png
+eval Cfg.gfx_hires_font = true
+eval Session.setPaused(false)
+eval States.importState("file:///STATE/a.mln")
+wait 300
+eval States.load(0)
+wait 1800
+eval Session.setPaused(true)
+wait 700
+shot OUT/dlg_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/dlg_off.png
+eval Cfg.gfx_remaster = false
+wait 400
+shot OUT/dlg_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.gfx_hires_font = true
+# extra case: a window whose scale is not a whole number
+size 1003x611
+wait 900
+shot OUT/odd_on.png
+eval Cfg.gfx_hires_font = false
+wait 400
+shot OUT/odd_off.png
+eval Cfg.gfx_hires_font = true
+size 1280x720
+wait 500
+# the real switch
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 1200
+waitfor 8000 showItem("ctl_gfx_hires_font")
+wait 900
+clickitem ctl_gfx_hires_font
+waitfor 3000 Cfg.gfx_hires_font === false
+shot OUT/ui.png
+clickitem ctl_gfx_hires_font
+waitfor 3000 Cfg.gfx_hires_font === true
+quit

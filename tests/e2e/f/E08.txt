@@ -1,0 +1,9 @@
+waitfor 8000 true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count === 1
+eval launch(Library.info(0).path)
+wait 100
+expect Session.state === "loading" && Session.loadStage.length > 3 && Session.loadProgress > 0 && Session.loadProgress < 1
+shot OUT/loading.png
+waitfor 60000 Session.state === "running"
+expect Session.loadProgress >= 0.99

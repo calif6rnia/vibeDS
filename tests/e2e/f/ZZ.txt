@@ -1,0 +1,8 @@
+# size 960x600
+eval Cfg.snd_volume = 0
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+wait 800
+quit

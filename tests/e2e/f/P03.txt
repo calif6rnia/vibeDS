@@ -1,0 +1,33 @@
+# P03 Camera settings of a profile: Wild World limits the zoom to 0.85..2.2. A request of 0.5 gives the 0.85 picture; without the profile it zooms further out.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 2000
+eval Cfg.gfx_temporal = false; CfgStore.scope = "game"
+eval Session.setPaused(true)
+wait 2500
+eval Cfg.cam_zoom = 1.0
+wait 700
+shot OUT/z100.png
+eval Cfg.cam_zoom = 0.85
+wait 700
+shot OUT/z085.png
+eval Cfg.cam_zoom = 0.5
+wait 700
+shot OUT/z050.png
+eval Profiles.enabled = false
+wait 1500
+eval Cfg.cam_zoom = 0.85
+wait 700
+shot OUT/off085.png
+eval Cfg.cam_zoom = 0.5
+wait 700
+shot OUT/off050.png
+quit

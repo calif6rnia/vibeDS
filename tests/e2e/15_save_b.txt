@@ -1,0 +1,16 @@
+# Cartridge save memory survives a restart. The ROM counts its boots in EEPROM; run_e2e.sh reads the counter from the .sav file afterwards.
+size 1280 800
+
+waitfor 5000 Library.count === 1
+expect Library.info(0).gameCode === "DLST"
+eval Cfg.emu_jit = false; Cfg.disp_layout = 1
+wait 300
+eval Session.launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 20000 Session.state === "running"
+wait 2500
+expect Session.state === "running" && Session.gameCode === "DLST"
+shot OUT/15_save_b.png
+eval Session.stop()
+waitfor 5000 Session.state === "idle"
+quit

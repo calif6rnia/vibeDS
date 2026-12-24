@@ -1,0 +1,36 @@
+waitfor 5000 true
+eval Cfg.aud_volume = 0
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 2500
+eval States.importState("file:///STATE/town.mln")
+wait 400
+eval States.load(0)
+wait 2500
+log "fps " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs + " scene " + Stats.sceneW + "x" + Stats.sceneH
+shot OUT/town.png
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 2500
+log "fps " + Session.emuFps + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+shot OUT/t7.png
+eval TestPad.set({"ly":1})
+wait 1500
+shot OUT/walk.png
+eval TestPad.clear()
+eval States.importState("file:///STATE/menu.mln")
+wait 400
+eval States.load(0)
+wait 2000
+shot OUT/menu.png
+eval States.importState("file:///STATE/a.mln")
+wait 400
+eval States.load(0)
+wait 2000
+shot OUT/dialogue.png
+eval Cfg.gfx_remaster = false
+wait 500
+shot OUT/dialogue_std.png

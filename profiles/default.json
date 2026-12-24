@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "default",
+  "name": "Automatic",
+  "author": "Duolume",
+  "version": "1.0",
+  "summary": "Used for every game without its own profile. Finds pictures that face the camera, smooth models and flat interface layers by itself.",
+  "features": ["Automatic model smoothing", "Automatic solid models for flat pictures", "Wide view where the scene is 3D"],
+  "settings": {},
+  "camera": { "zoom": 1.0, "perspective": 0.0, "zoomRange": [0.6, 2.5], "pitchRange": [-45, 45], "yawRange": [-75, 75], "widescreenMax": 2.3333 }
+}

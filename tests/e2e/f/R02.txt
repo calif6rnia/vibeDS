@@ -1,0 +1,118 @@
+# R02: three frames reached by straight play, backward seek, forward seek, frame steps, an interrupted burst of seeks, a seek during playback and a reopened clip must have the same state (and the same picture, R02.check.py).
+# limit 170
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval Replay.startRecording()
+waitfor 3000 Replay.recording
+wait 300
+eval TestPad.set({"buttons":16384})
+wait 1800
+eval TestPad.set({"buttons":4096})
+wait 1200
+eval TestPad.set({"buttons":8192})
+wait 1500
+eval TestPad.clear()
+wait 300
+eval Replay.stopRecording("R02")
+waitfor 8000 Replay.count === 1
+eval gameInfo = ({}); App.menuOpen = true; openTab("clips")
+wait 800
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.seek(0)
+waitfor 20000 !Replay.seeking && Replay.frame === 0
+eval gameInfo.h0 = Replay.stateHash()
+# straight play from frame 0, stopped three times
+eval Replay.play()
+waitfor 20000 Replay.frame >= 70
+eval Replay.pause()
+waitfor 5000 !Replay.playing
+wait 200
+eval gameInfo.f1 = Replay.frame; gameInfo.h1 = Replay.stateHash()
+eval Replay.play()
+waitfor 20000 Replay.frame >= 150
+eval Replay.pause()
+waitfor 5000 !Replay.playing
+wait 400
+eval gameInfo.f2 = Replay.frame; gameInfo.h2 = Replay.stateHash()
+shot OUT/straight.png
+eval Replay.play()
+waitfor 20000 Replay.frame >= 220
+eval Replay.pause()
+waitfor 5000 !Replay.playing
+wait 200
+eval gameInfo.f3 = Replay.frame; gameInfo.h3 = Replay.stateHash()
+log "count " + Replay.frameCount + " | 0 " + gameInfo.h0 + " | " + gameInfo.f1 + " " + gameInfo.h1 + " | " + gameInfo.f2 + " " + gameInfo.h2 + " | " + gameInfo.f3 + " " + gameInfo.h3
+# the hash must really tell states apart
+expect gameInfo.h1 !== "" && new Set([gameInfo.h0, gameInfo.h1, gameInfo.h2, gameInfo.h3]).size === 4
+expect gameInfo.f3 < Replay.frameCount - 5
+# backward
+eval Replay.seek(Replay.frameCount - 2)
+waitfor 20000 !Replay.seeking && Replay.frame === Replay.frameCount - 2
+wait 400
+shot OUT/far.png
+eval Replay.seek(gameInfo.f3)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f3
+expect Replay.stateHash() === gameInfo.h3
+eval Replay.seek(gameInfo.f2)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f2
+expect Replay.stateHash() === gameInfo.h2
+wait 400
+shot OUT/back.png
+eval Replay.seek(gameInfo.f1)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f1
+expect Replay.stateHash() === gameInfo.h1
+eval Replay.seek(0)
+waitfor 20000 !Replay.seeking && Replay.frame === 0
+expect Replay.stateHash() === gameInfo.h0
+# forward: one jump, then a jump and single steps
+eval Replay.seek(gameInfo.f2)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f2
+expect Replay.stateHash() === gameInfo.h2
+wait 400
+shot OUT/forward.png
+eval Replay.seek(gameInfo.f3 - 2)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f3 - 2
+expect Replay.stateHash() !== gameInfo.h3
+key .
+waitfor 5000 !Replay.seeking && Replay.frame === gameInfo.f3 - 1
+key .
+waitfor 5000 !Replay.seeking && Replay.frame === gameInfo.f3
+expect Replay.stateHash() === gameInfo.h3
+# extra: seeks that interrupt each other, as when scrubbing wildly
+eval for (let i = 0; i < 40; ++i) Replay.seek((i * 97) % Replay.frameCount); Replay.seek(gameInfo.f1)
+wait 30
+eval Replay.seek(Replay.frameCount - 1)
+wait 30
+eval Replay.seek(3)
+wait 30
+eval Replay.seek(gameInfo.f2)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f2
+expect Replay.stateHash() === gameInfo.h2
+# extra: a backward seek while the clip is playing
+eval Replay.play()
+wait 500
+eval Replay.seek(gameInfo.f1 - 20)
+wait 250
+eval Replay.pause()
+waitfor 5000 !Replay.playing && !Replay.seeking
+eval Replay.seek(gameInfo.f1)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f1
+expect Replay.stateHash() === gameInfo.h1
+# extra: a fresh player of the same clip, straight to the last frame checked
+eval Replay.close()
+waitfor 5000 !Replay.active
+expect Replay.open(0)
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.seek(gameInfo.f3)
+waitfor 20000 !Replay.seeking && Replay.frame === gameInfo.f3
+expect Replay.stateHash() === gameInfo.h3
+quit

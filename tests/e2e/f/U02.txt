@@ -1,0 +1,45 @@
+# size 1280x720
+# limit 70
+waitfor 8000 App.menuOpen === true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false
+wait 500
+eval Session.setPaused(true)
+wait 300
+shot OUT/game.png
+eval App.menuOpen = true
+wait 900
+shot OUT/full_light.png
+eval root.setOverlay(true)
+wait 900
+expect Ui.overlay === true && Theme.dark === false
+shot OUT/side_light.png
+eval Cfg.ui_glass = 0
+wait 300
+shot OUT/flat_light.png
+eval Cfg.ui_glass = 1
+# a red card on the game just outside the left edge: only a reflection can bring red onto the rim
+eval Qt.createQmlObject('import QtQuick; Rectangle { x: 798; y: 200; width: 40; height: 400; color: "#ff0000" }', back.stage)
+wait 300
+shot OUT/card_light.png
+eval Cfg.ui_theme = 1
+wait 700
+expect Theme.dark === true
+shot OUT/card_dark.png
+eval back.stage.children[back.stage.children.length - 1].destroy()
+wait 300
+shot OUT/side_dark.png
+eval root.setOverlay(false)
+wait 900
+shot OUT/full_dark.png
+eval Cfg.disp_onscreen_pad = true
+eval App.menuOpen = false
+wait 900
+shot OUT/pad_dark.png

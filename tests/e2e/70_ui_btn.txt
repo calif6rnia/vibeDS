@@ -1,0 +1,200 @@
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count > 0
+eval Cfg.ui_reduce_motion = true
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+wait 300
+eval States.importState("file:///STATE/town.mln")
+wait 500
+eval States.load(States.count - 1)
+wait 900
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 300
+eval Cfg.gfx_ao = 2
+eval Cfg.gfx_subdiv = 2
+eval Cfg.gfx_smooth = true
+wait 60
+expect showItem("ctl_gfx_ao_distance")
+wait 40
+eval probe = Cfg.gfx_ao_distance
+eval findItem("ctl_gfx_ao_distance").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_ao_distance > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_ao_distance - probe) < 0.0001
+expect showItem("ctl_gfx_ao_strength")
+wait 40
+eval Cfg.gfx_ao_strength = 0.5
+wait 40
+eval probe = Cfg.gfx_ao_strength
+eval findItem("ctl_gfx_ao_strength").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_ao_strength > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_ao_strength - probe) < 0.0001
+expect showItem("ctl_gfx_smooth_amount")
+wait 40
+eval probe = Cfg.gfx_smooth_amount
+eval findItem("ctl_gfx_smooth_amount").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_smooth_amount > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_smooth_amount - probe) < 0.0001
+expect showItem("ctl_gfx_bloom")
+wait 40
+eval probe = Cfg.gfx_bloom
+eval findItem("ctl_gfx_bloom").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_bloom > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_bloom - probe) < 0.0001
+expect showItem("ctl_gfx_vignette")
+wait 40
+eval probe = Cfg.gfx_vignette
+eval findItem("ctl_gfx_vignette").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_vignette > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_vignette - probe) < 0.0001
+expect showItem("ctl_gfx_sharpen")
+wait 40
+eval probe = Cfg.gfx_sharpen
+eval findItem("ctl_gfx_sharpen").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.gfx_sharpen > probe
+key Left
+wait 20
+expect Math.abs(Cfg.gfx_sharpen - probe) < 0.0001
+expect showItem("ctl_gfx_smooth")
+wait 40
+clickitem ctl_gfx_smooth
+wait 20
+expect Cfg.gfx_smooth === false
+clickitem ctl_gfx_smooth
+wait 20
+expect Cfg.gfx_smooth === true
+clickitem seg_remaster_false
+wait 60
+expect Cfg.gfx_remaster === false
+expect showItem("btn_remaster_on")
+wait 60
+clickitem btn_remaster_on
+wait 60
+expect Cfg.gfx_remaster === true
+clickitem btn_compare
+wait 100
+expect view.compareStandard === true
+wait 1500
+expect view.compareStandard === false
+eval Cfg.gfx_bloom = 0.5
+clickitem btn_gfx_reset
+wait 80
+expect Cfg.gfx_bloom === 0
+expect showItem("btn_shader")
+log App.shaderFiles().length + " shader files, picker enabled " + findItem("btn_shader").enabled
+eval openTab("display")
+wait 200
+eval Cfg.disp_layout = 1
+wait 40
+expect showItem("ctl_disp_gap")
+wait 40
+eval probe = Cfg.disp_gap
+eval findItem("ctl_disp_gap").forceActiveFocus()
+key Right
+wait 20
+expect Cfg.disp_gap > probe
+key Left
+wait 20
+expect Math.abs(Cfg.disp_gap - probe) < 0.0001
+eval Cfg.disp_layout = 0
+eval openTab("profile")
+wait 250
+clickitem set_profile
+wait 300
+expect Profiles.enabled === false && Cfg.profile_enabled === false
+clickitem set_profile
+wait 300
+expect Profiles.enabled === true && Cfg.profile_enabled === true
+eval openTab("system")
+wait 250
+expect showItem("seg_scope")
+wait 40
+clickitem seg_scope_game
+wait 60
+expect CfgStore.scope === "game"
+eval openTab("sound")
+wait 200
+eval showItem("ctl_snd_latency")
+clickitem ctl_snd_latency
+wait 60
+expect CfgStore.isOverridden("snd_latency")
+shot OUT/override.png
+eval openTab("system")
+wait 200
+expect showItem("btn_clear_overrides")
+wait 40
+clickitem btn_clear_overrides
+wait 60
+expect CfgStore.overrideCount === 0
+clickitem seg_scope_global
+wait 40
+expect CfgStore.scope === "global"
+expect showItem("btn_license")
+wait 60
+clickitem btn_license
+wait 200
+expect Nav.modals.length === 1
+shot OUT/license.png
+key Esc
+wait 100
+expect Nav.modals.length === 0 && App.menuOpen
+eval openTab("controls")
+wait 250
+expect showItem("bind_key_a")
+wait 60
+clickitem bind_key_a
+wait 60
+expect Pad.capturing
+key K
+wait 100
+expect !Pad.capturing
+expect Pad.bindings[0].key === "K"
+expect showItem("btn_reset_bindings")
+wait 40
+clickitem btn_reset_bindings
+wait 80
+expect Pad.bindings[0].key === "X"
+eval openTab("cheats")
+wait 200
+clickitem btn_cheat_add_empty
+wait 150
+eval findItem("cheat_name").text = "Test"
+eval findItem("cheat_code").text = "zz"
+clickitem btn_cheat_save
+wait 100
+expect Nav.modals.length === 1 && Cheats.count === 0
+shot OUT/cheat_err.png
+eval findItem("cheat_code").text = "12345678 00000001"
+clickitem btn_cheat_save
+wait 150
+expect Nav.modals.length === 0 && Cheats.count === 1
+expect Cheats.activeCount === 1
+clickitem cheat_0
+wait 80
+expect Cheats.activeCount === 0
+shot OUT/cheats.png
+eval Cheats.remove(0)
+quit

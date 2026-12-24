@@ -1,0 +1,189 @@
+# U04 Motion: switch, segments, slider, tabs and a sheet move over many frames, pass their target and settle; "Reduce motion" makes each one instant.
+# Geometry is recorded on every rendered frame by U04_probe.qml; U04.check.py measures pictures of the same controls.
+# size 1280x800
+# fullrate
+# limit 80
+eval Cfg.ui_reduce_motion = false
+wait 1000
+eval root.probe = Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/U04_probe.qml").createObject(root)
+expect root.probe.keys.length === 0
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_rim")
+wait 500
+expect root.probe.begin(root.probe.part("ctl_gfx_rim", "stretch"), ["x"])
+clickitem ctl_gfx_rim
+wait 1400
+eval root.probe.last = root.probe.result()
+log "switch " + JSON.stringify(root.probe.last)
+log "track switch " + root.probe.csv()
+expect root.probe.last.x.moves >= 12
+expect root.probe.last.x.over > 0.02
+expect root.probe.last.x.settle > 100 && root.probe.last.x.settle < 1100
+expect root.probe.last.x.from !== root.probe.last.x.to
+expect showItem("ctl_gfx_scale")
+eval Cfg.gfx_scale = 1
+wait 1000
+expect root.probe.begin(root.probe.part("ctl_gfx_scale", "tx"), ["l","r"])
+clickitem ctl_gfx_scale_6
+wait 1400
+eval root.probe.last = root.probe.result()
+log "segments " + JSON.stringify(root.probe.last)
+log "track segments " + root.probe.csv()
+expect root.probe.last.l.moves >= 12
+expect root.probe.last.l.over > 0.01
+expect root.probe.last.l.settle > 100 && root.probe.last.l.settle < 1100
+expect root.probe.last.r.moves >= 12
+expect root.probe.last.r.over > 0.01
+expect root.probe.last.r.settle > 100 && root.probe.last.r.settle < 1100
+expect root.probe.last.l.to > root.probe.last.l.from + 50
+expect showItem("ctl_gfx_rim")
+wait 500
+expect root.probe.record("switch", "ctl_gfx_rim", root.probe.part("ctl_gfx_rim", "stretch"), ["x"])
+clickitem ctl_gfx_rim
+wait 1200
+expect root.probe.save("OUT") > 12
+expect showItem("ctl_gfx_scale")
+wait 500
+expect root.probe.record("segments", "ctl_gfx_scale", root.probe.part("ctl_gfx_scale", "tx"), ["l"])
+clickitem ctl_gfx_scale_1
+wait 1200
+expect root.probe.save("OUT") > 12
+expect root.probe.begin(root.probe.part("tabs", "target"), ["l","r"])
+clickitem tab_system
+wait 1400
+eval root.probe.last = root.probe.result()
+log "tabs " + JSON.stringify(root.probe.last)
+log "track tabs " + root.probe.csv()
+expect root.probe.last.l.moves >= 12
+expect root.probe.last.l.over > 0.005
+expect root.probe.last.l.settle > 100 && root.probe.last.l.settle < 1100
+expect root.probe.last.r.moves >= 12
+expect root.probe.last.r.over > 0.005
+expect root.probe.last.r.settle > 100 && root.probe.last.r.settle < 1100
+expect root.tabs[root.tabIndex].id === "system"
+expect root.probe.last.l.to > root.probe.last.l.from + 50
+expect showItem("ctl_ui_glass")
+eval Cfg.ui_glass = 0.2
+wait 1000
+expect root.probe.begin(root.probe.part("ctl_ui_glass", "sq"), ["x"])
+clickitem ctl_ui_glass
+wait 1400
+eval root.probe.last = root.probe.result()
+log "slider " + JSON.stringify(root.probe.last)
+log "track slider " + root.probe.csv()
+expect root.probe.last.x.moves >= 12
+expect root.probe.last.x.over > 0.01
+expect root.probe.last.x.settle > 100 && root.probe.last.x.settle < 1100
+expect root.probe.last.x.to > root.probe.last.x.from + 60
+expect Cfg.ui_glass > 0.8
+eval Cfg.ui_glass = 0.2
+wait 800
+expect root.probe.record("slider", "ctl_ui_glass", root.probe.part("ctl_ui_glass", "sq"), ["x"])
+clickitem ctl_ui_glass
+wait 1200
+expect root.probe.save("OUT") > 12
+eval Cfg.ui_glass = 1
+expect showItem("btn_license")
+wait 800
+expect root.probe.begin(root.probe.sheet(), ["scale","opacity"])
+clickitem btn_license
+wait 1500
+eval root.probe.last = root.probe.result()
+log "sheet " + JSON.stringify(root.probe.last)
+log "track sheet " + root.probe.csv()
+expect root.probe.last.scale.moves >= 12
+expect root.probe.last.scale.over > 0.02
+expect root.probe.last.scale.settle > 100 && root.probe.last.scale.settle < 1100
+expect root.probe.last.scale.to === 1
+expect root.probe.last.opacity.to === 1
+shot OUT/sheet_open.png
+eval Nav.back()
+wait 700
+# pictures of the whole window while the tab marker and the sheet move
+eval openTab("games")
+wait 900
+clickitem tab_system
+shot OUT/tabs_0.png
+shot OUT/tabs_1.png
+shot OUT/tabs_2.png
+shot OUT/tabs_3.png
+shot OUT/tabs_4.png
+wait 900
+shot OUT/tabs_end.png
+# the real switch in System > Appearance turns it off
+expect showItem("ctl_ui_reduce_motion")
+wait 600
+clickitem ctl_ui_reduce_motion
+wait 400
+expect Cfg.ui_reduce_motion === true
+shot OUT/reduce_on.png
+eval openTab("graphics")
+wait 700
+expect showItem("ctl_gfx_rim")
+wait 500
+expect root.probe.begin(root.probe.part("ctl_gfx_rim", "stretch"), ["x"])
+clickitem ctl_gfx_rim
+wait 1400
+eval root.probe.last = root.probe.result()
+log "reduced_switch " + JSON.stringify(root.probe.last)
+log "track reduced_switch " + root.probe.csv()
+expect root.probe.last.x.moves <= 1
+expect root.probe.last.x.over < 0.001
+expect root.probe.last.x.from !== root.probe.last.x.to
+expect showItem("ctl_gfx_scale")
+eval Cfg.gfx_scale = 1
+wait 1000
+expect root.probe.begin(root.probe.part("ctl_gfx_scale", "tx"), ["l","r"])
+clickitem ctl_gfx_scale_6
+wait 1400
+eval root.probe.last = root.probe.result()
+log "reduced_segments " + JSON.stringify(root.probe.last)
+log "track reduced_segments " + root.probe.csv()
+expect root.probe.last.l.moves <= 1
+expect root.probe.last.l.over < 0.001
+expect root.probe.last.r.moves <= 1
+expect root.probe.last.r.over < 0.001
+expect root.probe.last.l.to > root.probe.last.l.from + 50
+expect root.probe.begin(root.probe.part("tabs", "target"), ["l","r"])
+clickitem tab_system
+wait 1400
+eval root.probe.last = root.probe.result()
+log "reduced_tabs " + JSON.stringify(root.probe.last)
+log "track reduced_tabs " + root.probe.csv()
+expect root.probe.last.l.moves <= 1
+expect root.probe.last.l.over < 0.001
+expect root.probe.last.r.moves <= 1
+expect root.probe.last.r.over < 0.001
+expect root.tabs[root.tabIndex].id === "system"
+expect root.probe.last.l.to > root.probe.last.l.from + 50
+expect showItem("ctl_ui_glass")
+eval Cfg.ui_glass = 0.2
+wait 1000
+expect root.probe.begin(root.probe.part("ctl_ui_glass", "sq"), ["x"])
+clickitem ctl_ui_glass
+wait 1400
+eval root.probe.last = root.probe.result()
+log "reduced_slider " + JSON.stringify(root.probe.last)
+log "track reduced_slider " + root.probe.csv()
+expect root.probe.last.x.moves <= 1
+expect root.probe.last.x.over < 0.001
+expect root.probe.last.x.to > root.probe.last.x.from + 60
+expect Cfg.ui_glass > 0.8
+eval Cfg.ui_glass = 1
+expect showItem("btn_license")
+wait 800
+expect root.probe.begin(root.probe.sheet(), ["scale","opacity"])
+clickitem btn_license
+wait 1500
+eval root.probe.last = root.probe.result()
+log "reduced_sheet " + JSON.stringify(root.probe.last)
+log "track reduced_sheet " + root.probe.csv()
+expect root.probe.last.scale.moves <= 1
+expect root.probe.last.scale.over < 0.001
+expect root.probe.last.scale.to === 1
+expect root.probe.last.opacity.to === 1
+shot OUT/reduced_sheet_open.png
+eval Nav.back()
+wait 700
+quit

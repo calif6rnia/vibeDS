@@ -1,0 +1,46 @@
+# Import of a game, an archive and a folder; damaged files are refused with a reason.
+size 1280 800
+wait 300
+expect Library.count === 0
+shot OUT/14_empty.png
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count === 1
+log Library.info(0)
+expect Library.info(0).title === "Animal Crossing: Wild World" && Library.info(0).publisher === "Nintendo" && Library.info(0).gameCode === "ADME" && Library.info(0).region === "USA" && Library.info(0).revision === 0 && Library.info(0).sizeMB === 32
+expect Library.info(0).hasProfile === true && Library.info(0).icon.indexOf("file:///") === 0
+# the same game twice stays one entry
+eval Library.importRom("file:///ROM")
+wait 200
+expect Library.count === 1
+# archive: the game is unpacked into the data folder
+eval Library.importRom("file:///FIXDIR/pack.zip")
+waitfor 5000 Library.count === 2
+expect Library.infoForPath(App.dataDir + "/roms/pack/lesson08.nds").title === "lesson08"
+# folder: two games inside subfolders, one damaged file skipped
+eval Library.addFolder("file:///FIXDIR/games")
+waitfor 8000 Library.scanning === false && Library.count === 4
+expect Library.folders.length === 1 && Library.scanProgress === 1
+wait 500
+shot OUT/14_library.png
+# damaged and foreign files
+expect Library.importRom("file:///FIXDIR/bad.nds") === false
+wait 250
+shot OUT/14_error.png
+expect Library.importRom("file:///FIXDIR/notes.txt") === false && Library.count === 4
+# search and sort
+eval Library.searchText = "wild"
+wait 200
+expect Library.count === 1 && Library.totalCount === 4 && Library.info(0).gameCode === "ADME"
+eval Library.searchText = ""; Library.sortBy = "size"
+wait 200
+expect Library.count === 4 && Library.info(0).gameCode === "ADME"
+# details sheet, then remove through the interface
+clickitem btn_info_0
+wait 600
+shot OUT/14_details.png
+clickitem btn_remove
+wait 500
+clickitem btn_remove_confirm
+waitfor 2000 Library.count === 3
+expect Library.indexOfPath("ROM") === -1
+quit

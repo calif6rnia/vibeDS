@@ -1,0 +1,51 @@
+# A real game: in the taxi of Wild World nothing happens without a tap, and a tap moves the dialogue on. Same state twice.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(Library.count - 1).path)
+waitfor 60000 Session.state === "running"
+eval App.menuOpen = false; Cfg.disp_layout = 1; Cfg.disp_dual = 1
+eval States.importState("file:///STATE/a.mln")
+wait 400
+eval States.load(0)
+wait 4500
+shot OUT/ww_before.png
+wait 2500
+shot OUT/ww_notouch.png
+press 960 400
+wait 150
+expect TestPad.input().touching === true
+release 960 400
+wait 2500
+shot OUT/ww_tap.png
+# the game's own keyboard, one shot per tap: 4x backspace, then d, w
+press 1218 440
+wait 120
+release 1218 440
+wait 500
+shot OUT/ww_k1.png
+press 1218 440
+wait 120
+release 1218 440
+wait 500
+shot OUT/ww_k2.png
+press 1218 440
+wait 120
+release 1218 440
+wait 500
+shot OUT/ww_k3.png
+press 1218 440
+wait 120
+release 1218 440
+wait 500
+shot OUT/ww_k4.png
+press 820 480
+wait 120
+release 820 480
+wait 500
+shot OUT/ww_k5.png
+press 742 440
+wait 120
+release 742 440
+wait 500
+shot OUT/ww_k6.png
+quit

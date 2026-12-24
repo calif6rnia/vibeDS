@@ -1,0 +1,45 @@
+# U10 Cheats: add through the sheet, refuse a broken code, switch on and off; U10.check.py reads the game's memory from the states.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1000
+eval App.menuOpen = true; openTab("cheats")
+wait 500
+clickitem btn_cheat_add_empty
+wait 300
+eval findItem("cheat_name").text = "Broken"; findItem("cheat_code").text = "zz"
+clickitem btn_cheat_save
+wait 200
+expect Cheats.count === 0
+shot OUT/refused.png
+eval findItem("cheat_name").text = "Test value"; findItem("cheat_code").text = "023FF000 11223344\n123FF004 00005566"
+clickitem btn_cheat_save
+wait 400
+expect Cheats.count === 1 && Cheats.activeCount === 1
+shot OUT/list.png
+eval App.menuOpen = false
+waitfor 3000 Session.state === "running"
+wait 800
+eval States.save("cheat on")
+wait 900
+eval App.menuOpen = true; openTab("cheats")
+wait 400
+clickitem cheat_0
+wait 200
+expect Cheats.activeCount === 0
+eval App.menuOpen = false
+wait 300
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(States.count - 1)
+wait 1000
+eval States.save("cheat off")
+wait 900
+quit

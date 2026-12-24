@@ -1,0 +1,35 @@
+# Record about 8 s while the controller walks right.
+size 1280 800
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+wait 1500
+eval States.importState("file:///STATE/t7.mln")
+wait 500
+eval States.load(0)
+wait 1500
+eval Replay.startRecording()
+wait 400
+expect Replay.recording === true
+wait 600
+eval TestPad.set({"buttons":16384})
+wait 2400
+move 600 60
+move 640 40
+wait 300
+shot OUT/30_recording.png
+eval TestPad.set({"buttons":4096})
+wait 1500
+eval TestPad.set({"buttons":8192})
+wait 1700
+eval TestPad.clear()
+wait 500
+log Replay.recordSeconds
+eval Replay.stopRecording("Town walk")
+waitfor 8000 Replay.count === 1
+expect Replay.recording === false
+eval App.menuOpen = true; openTab("clips")
+wait 1500
+shot OUT/30_clips.png
+quit

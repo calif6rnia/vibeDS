@@ -1,0 +1,28 @@
+# Same clip exported twice at 720p60, interpolation on and off, without camera keys. Needs the clip of 30_record (same data folder).
+size 1280 800
+wait 300
+eval openTab("clips")
+wait 900
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.clearKeys(); Replay.resetCamera()
+wait 300
+expect Replay.keys.length === 0
+eval Cfg.gfx_interp = true
+wait 300
+eval Replay.exportVideo("file:///OUT/interp_on.mp4", {width:1280, height:720, fps:60, ui:true, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 90000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Cfg.gfx_interp = false
+wait 300
+eval Replay.exportVideo("file:///OUT/interp_off.mp4", {width:1280, height:720, fps:60, ui:true, picture:"remastered"})
+waitfor 5000 Replay.exporting
+waitfor 90000 !Replay.exporting
+log Replay.exportResult
+expect Replay.exportOk === true
+eval Cfg.gfx_interp = true
+wait 200
+quit

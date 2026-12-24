@@ -1,0 +1,88 @@
+# size 1280x960
+# limit 120
+# homebrew toon shading (3D with a toon table)
+eval Cfg.snd_mute = true
+eval Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///HOMEBREW/Toon_Shading.nds")
+wait 500
+waitfor 8000 Library.count >= 4
+eval for(let i=0;i<Library.count;++i) if(Library.info(i).path.indexOf("Toon_Shading")>=0) launch(Library.info(i).path)
+waitfor 30000 Session.state === "running"
+eval Cfg.disp_layout = 1
+eval Cfg.disp_dual = 0
+eval Cfg.disp_aspect = 0
+eval Cfg.gfx_interp = false
+wait 1500
+eval Session.setPaused(true)
+wait 1100
+shot OUT/toon_1_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/toon_1_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key Right down
+wait 130
+key Right up
+wait 170
+key Right down
+wait 130
+key Right up
+wait 170
+key Right down
+wait 130
+key Right up
+wait 170
+eval Session.setPaused(true)
+wait 1100
+shot OUT/toon_2_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/toon_2_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+key Down down
+wait 130
+key Down up
+wait 170
+key Down down
+wait 130
+key Down up
+wait 170
+key Down down
+wait 130
+key Down up
+wait 170
+eval Session.setPaused(true)
+wait 1100
+shot OUT/toon_3_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/toon_3_std.png
+eval Cfg.gfx_remaster = true
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+eval Session.setPaused(true)
+wait 1100
+shot OUT/toon_4_rem.png
+eval Cfg.gfx_remaster = false
+wait 700
+shot OUT/toon_4_std.png
+eval Cfg.gfx_remaster = true
+eval Cfg.disp_aspect = 1
+wait 900
+shot OUT/toon_4_wide.png
+eval Cfg.disp_aspect = 0
+eval Session.setPaused(false)
+expect Session.state === "running"
+wait 200
+log "emuFps " + Session.emuFps + " " + Session.error
+expect Session.state === "running"
+eval probe = Stats.presented
+waitfor 5000 Stats.presented > probe + 30
+quit

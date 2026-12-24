@@ -1,0 +1,19 @@
+# size 1920x1080
+# limit 100
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_scale = 6; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+eval Cfg.cam_zoom = 2
+wait 800
+shot OUT/z2.png
+eval Cfg.cam_zoom = 0.5
+wait 800
+shot OUT/z05.png
+eval States.importState("file:///STATE/town.mln")

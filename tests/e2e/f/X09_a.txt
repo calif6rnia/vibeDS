@@ -1,0 +1,8 @@
+# X09: first start, save Edge smoothing Off with no game running. The real test is the next start.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval Cfg.snd_mute = true; Cfg.ui_reduce_motion = true; Cfg.gfx_temporal = false; Cfg.disp_layout = 0; Cfg.disp_main = 0
+expect Cfg.gfx_msaa === 4
+eval Cfg.gfx_msaa = 0
+wait 800
+quit

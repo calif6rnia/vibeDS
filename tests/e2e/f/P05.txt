@@ -1,0 +1,31 @@
+# P05 The profile's code patches change the running game; without the profile the game stays as it was. The states are read by P05.check.py.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Profiles.enabled === true && Profiles.current.id === "acww"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1500
+eval States.save("patched")
+wait 900
+eval Session.setPaused(true)
+wait 1500
+shot OUT/on.png
+eval Session.setPaused(false)
+eval Profiles.enabled = false
+wait 300
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(States.count - 1)
+wait 1500
+eval States.save("plain")
+wait 900
+eval Session.setPaused(true)
+wait 1500
+shot OUT/off.png
+quit

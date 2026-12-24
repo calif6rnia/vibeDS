@@ -1,0 +1,62 @@
+# Camera moves change the picture and never the game. Needs the clip of 30_record (same NAME).
+size 1280 800
+wait 300
+eval gameInfo = ({}); openTab("clips")
+wait 900
+clickitem clips_open
+waitfor 20000 Replay.active && Replay.ready && !Replay.seeking
+eval Replay.pause()
+eval Replay.clearKeys(); Replay.resetCamera()
+eval Replay.seek(120)
+waitfor 10000 !Replay.seeking && Replay.frame === 120
+wait 400
+eval gameInfo.testA = Replay.stateHash()
+log gameInfo.testA
+shot OUT/32_a_original.png
+key K
+wait 300
+expect Replay.keys.length === 1
+eval Replay.seek(300)
+waitfor 10000 !Replay.seeking && Replay.frame === 300
+# orbit by dragging on the picture, zoom with the wheel
+press 640 300
+move 660 305
+move 740 330
+release 740 330
+wheel 640 300 240
+wait 400
+log "yaw " + Replay.cam.yaw + " pitch " + Replay.cam.pitch + " zoom " + Replay.cam.zoom + " free " + Replay.freeCamera
+expect Replay.cam.yaw > 5 && Replay.cam.zoom > 1.1 && Replay.freeCamera
+shot OUT/32_b_orbit.png
+key K
+wait 300
+expect Replay.keys.length === 2 && !Replay.freeCamera
+shot OUT/32_c_key.png
+# between the keys the camera is interpolated
+eval Replay.seek(210)
+waitfor 10000 !Replay.seeking && Replay.frame === 210
+wait 300
+log "mid yaw " + Replay.cam.yaw + " zoom " + Replay.cam.zoom
+expect Replay.cam.yaw > 1 && Replay.cam.yaw < Replay.keys[1].yaw
+shot OUT/32_d_between.png
+# controller sticks move the camera
+eval gameInfo.testFrame = Replay.cam.yaw
+eval TestPad.set({"rx":1})
+wait 500
+eval TestPad.clear()
+wait 100
+log "stick yaw " + Replay.cam.yaw
+expect Replay.cam.yaw > gameInfo.testFrame + 5
+# same place, same state
+eval Replay.seek(120)
+waitfor 10000 !Replay.seeking && Replay.frame === 120
+wait 300
+log "hash again " + Replay.stateHash()
+expect Replay.stateHash() === gameInfo.testA
+# jump to keys, reset by double click is covered by key R
+key ]
+waitfor 5000 !Replay.seeking && Replay.frame === 300
+key [
+waitfor 5000 !Replay.seeking && Replay.frame === 120
+wait 700
+quit

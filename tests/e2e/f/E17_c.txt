@@ -1,0 +1,13 @@
+# window real
+# size 700x500
+# third start: windowed is remembered, with its size and position
+wait 1000
+log [root.visibility, root.x, root.y, root.width, root.height]
+expect Cfg.disp_fullscreen === false && root.visibility === 2
+expect root.x === root.screen.virtualX + 200 && root.y === root.screen.virtualY + 160 && root.width === 800 && root.height === 560
+eval if (root.realWindow) root.visibility = 4
+wait 700
+expect root.visibility === 4
+key F11
+waitfor 4000 root.visibility === 5
+wait 700

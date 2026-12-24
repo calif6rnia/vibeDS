@@ -1,0 +1,99 @@
+# D19 Original / Remaster comparison over the running game: draggable divider, hold, keyboard, controller, page button.
+# size 1280x720
+# limit 100
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/t7.mln")
+wait 400
+eval States.load(0)
+wait 1500
+log Layout.mainRect
+# tap F2: divider on; the game keeps running
+key F2 down
+wait 60
+key F2 up
+wait 300
+expect compare.on && Math.abs(findItem("gameView").splitCompare - 0.5) < 0.001 && Session.state === "running"
+expect findItem("split_bar") !== null
+# mouse drag from the middle to a quarter
+press 640 360
+move 500 360
+move 320 360
+release 320 360
+wait 100
+expect Math.abs(compare.pos - (320 - Layout.mainRect.x) / Layout.mainRect.width) < 0.01
+expect Math.abs(findItem("gameView").splitCompare - compare.pos) < 0.001
+expect Session.state === "running" && Cfg.gfx_remaster === true
+# keyboard: Shift + arrow
+key Shift+Right down
+key Shift+Right up
+wait 50
+expect Math.abs(compare.pos - (320 - Layout.mainRect.x) / Layout.mainRect.width - 0.02) < 0.01
+# hold F2: the whole picture is the original, then the divider returns
+key F2 down
+wait 600
+expect findItem("gameView").compareStandard === true && findItem("split_bar") === null
+key F2 up
+wait 150
+expect findItem("gameView").compareStandard === false && compare.on
+key F2 down
+wait 60
+key F2 up
+wait 150
+expect !compare.on && findItem("gameView").splitCompare === 0
+# controller: Share button taps and holds
+eval TestPad.set({"buttons":32768})
+wait 80
+eval TestPad.clear()
+wait 200
+expect compare.on
+eval TestPad.set({"buttons":32768})
+wait 600
+expect findItem("gameView").compareStandard === true
+eval TestPad.clear()
+wait 200
+expect findItem("gameView").compareStandard === false && compare.on
+eval compare.stop()
+# Graphics page: button opens it beside the live game, the pad moves the slider
+eval openTab("graphics"); setOverlay(true)
+wait 700
+eval showItem("btn_split")
+wait 300
+clickitem btn_split
+wait 400
+expect compare.on && overlay && Session.state === "running"
+eval showItem("split_slider"); findItem("split_slider").forceActiveFocus()
+eval TestPad.set({"buttons":16384})
+wait 80
+eval TestPad.clear()
+wait 200
+expect compare.pos > 0.51
+shot OUT/page.png
+eval compare.stop(); closeMenu(); setOverlay(false); App.menuOpen = false
+wait 500
+# the sweep animation: it passes far to the right of where it ends
+eval Cfg.ui_reduce_motion = false; compare.start()
+waitfor 3000 compare.pos > 0.9
+waitfor 3000 Math.abs(compare.pos - 0.5) < 0.0001
+eval compare.stop(); Cfg.ui_reduce_motion = true
+# pictures of one frozen frame
+eval Session.setPaused(true)
+eval Cfg.gfx_temporal = false
+wait 2500
+shot OUT/on.png
+eval findItem("gameView").compareStandard = true
+wait 500
+shot OUT/std.png
+eval findItem("gameView").compareStandard = false
+wait 500
+shot OUT/back.png
+eval compare.start()
+wait 500
+shot OUT/split.png
+eval compare.set(0.25)
+wait 500
+shot OUT/split25.png
+quit

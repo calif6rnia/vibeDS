@@ -1,0 +1,74 @@
+# size 1280x720
+# limit 120
+# X09: Edge smoothing (gfx_msaa) saved as 0 before the app starts: the full 3D scene must be there in the main view, in the PiP and in the settings preview. X09.check.py measures the shots.
+waitfor 8000 Library.count >= 1
+expect Cfg.gfx_msaa === 0
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+move 640 719
+waitfor 15000 Layout.has3DBottom === true
+wait 1500
+eval Session.setPaused(true)
+wait 700
+expect Cfg.gfx_msaa === 0
+shot OUT/start0_main.png
+eval Cfg.gfx_msaa = 2
+wait 700
+shot OUT/live2_main.png
+eval Cfg.gfx_msaa = 4
+wait 700
+shot OUT/live4_main.png
+eval Cfg.gfx_msaa = 8
+wait 700
+shot OUT/live8_main.png
+eval Cfg.gfx_msaa = 0
+wait 700
+shot OUT/live0_main.png
+eval Cfg.disp_pip = true; Cfg.disp_pip_size = 0.34; Cfg.disp_pip_opacity = 1; Cfg.disp_main = 1
+wait 500
+expect !Layout.mainIsBottom && Layout.hasSecond
+eval probe = Layout.secondRect
+log "PIP " + JSON.stringify([probe.x,probe.y,probe.width,probe.height])
+shot OUT/start0_pip.png
+eval Cfg.gfx_msaa = 2
+wait 500
+shot OUT/live2_pip.png
+eval Cfg.gfx_msaa = 4
+wait 500
+shot OUT/live4_pip.png
+eval Cfg.gfx_msaa = 8
+wait 500
+shot OUT/live8_pip.png
+eval Cfg.gfx_msaa = 0
+wait 500
+shot OUT/live0_pip.png
+eval Cfg.disp_main = 0; Cfg.disp_pip = false
+eval App.menuOpen = true
+wait 200
+eval openTab("graphics")
+wait 1500
+shot OUT/start0_menu.png
+eval Cfg.gfx_msaa = 2
+wait 500
+shot OUT/live2_menu.png
+eval Cfg.gfx_msaa = 4
+wait 500
+shot OUT/live4_menu.png
+eval Cfg.gfx_msaa = 8
+wait 500
+shot OUT/live8_menu.png
+eval Cfg.gfx_msaa = 0
+wait 500
+shot OUT/live0_menu.png
+# the real control
+waitfor 8000 showItem("ctl_gfx_msaa")
+wait 1000
+clickitem ctl_gfx_msaa_2
+waitfor 3000 Cfg.gfx_msaa === 2
+shot OUT/control.png
+wait 800
+quit

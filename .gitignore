@@ -1,0 +1,27 @@
+# Never commit game files or anything made from them
+*.nds
+*.srl
+*.dsi
+*.gba
+*.sav
+*.dsv
+*.mln
+*.duoclip
+/user/
+/packs/
+*.exe
+*.dll
+*.zip
+*.mp4
+__pycache__/
+*.log
+/build*/
+# Internal working notes
+docs/AGENT_BRIEF.md
+# devkitPro example programs used in local tests (licence of their data not checked)
+tests/homebrew/Textured_Cube/
+tests/homebrew/Toon_Shading/
+tests/homebrew/lesson08/
+tests/homebrew/touch_look/
+tests/homebrew/touch_test/
+tests/homebrew/Touch_Pad/

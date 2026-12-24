@@ -1,0 +1,178 @@
+# U08 Every page from 480x640 to 3640x1920 (Windows caps a window at the size of the desktop): no cut or overlapping text or controls; live resize while the game runs.
+# size 1280x800
+# limit 90
+waitfor 8000 App.menuOpen === true
+eval Cfg.ui_reduce_motion = true
+eval Qt.createComponent("file:///HOMEBREW/../../duolume/tests/e2e/f/U08_probe.qml").createObject(back.stage)
+expect findItem("u08") !== null
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 40000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1200
+eval App.menuOpen = true
+size 2560 1440
+wait 200
+expect root.width === 2560 && root.height === 1440
+expect root.openTab("games")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("states")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("clips")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("display")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_display.png
+expect root.openTab("graphics")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_graphics.png
+expect root.openTab("sound")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("controls")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+shot OUT/2560x1440_controls.png
+expect root.openTab("cheats")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("profile")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("system")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+size 3640 1920
+wait 200
+expect root.width === 3640 && root.height === 1920
+expect root.openTab("games")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("states")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("clips")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("display")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("graphics")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("sound")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("controls")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("cheats")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("profile")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+expect root.openTab("system")
+wait 130
+eval findItem("u08").scan(menu)
+log findItem("u08").text
+expect findItem("u08").seen > 5 && findItem("u08").text.indexOf("problems=0") > 0
+size 1280 720
+eval App.menuOpen = false
+wait 500
+waitfor 5000 Session.state === "running"
+size 480 640
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_480x640.png
+size 700 500
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_700x500.png
+size 1100 640
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_1100x640.png
+size 1600 900
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_1600x900.png
+size 2560 1440
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_2560x1440.png
+size 900 1200
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_900x1200.png
+size 480 640
+wait 150
+expect Session.state === "running"
+expect view.width === root.width && view.height === root.height
+expect [Layout.mainRect, Layout.secondRect].every(function (r) { return !r || !r.width || r.x >= -1 && r.y >= -1 && r.x + r.width <= root.width + 1 && r.y + r.height <= root.height + 1 })
+log JSON.stringify([Layout.mainRect, Layout.secondRect])
+shot OUT/live_480x640.png

@@ -1,0 +1,380 @@
+eval Library.importRom("file:///ROM")
+waitfor 5000 Library.count > 0
+eval Cfg.ui_reduce_motion = true
+eval launch(Library.info(0).path)
+waitfor 20000 Session.state === "running"
+wait 300
+eval States.importState("file:///STATE/town.mln")
+wait 500
+eval States.load(States.count - 1)
+wait 900
+eval App.menuOpen = true
+wait 200
+eval openTab("display")
+wait 250
+expect showItem("ctl_disp_layout")
+wait 40
+clickitem ctl_disp_layout_0
+wait 20
+expect Cfg.disp_layout === 0
+clickitem ctl_disp_layout_1
+wait 20
+expect Cfg.disp_layout === 1
+clickitem ctl_disp_layout_0
+wait 20
+expect Cfg.disp_layout === 0
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_main")
+wait 40
+clickitem ctl_disp_main_0
+wait 20
+expect Cfg.disp_main === 0
+clickitem ctl_disp_main_1
+wait 20
+expect Cfg.disp_main === 1
+clickitem ctl_disp_main_0
+wait 20
+expect Cfg.disp_main === 0
+eval Cfg.disp_layout = 1
+expect showItem("ctl_disp_dual")
+wait 40
+clickitem ctl_disp_dual_0
+wait 20
+expect Cfg.disp_dual === 0
+clickitem ctl_disp_dual_1
+wait 20
+expect Cfg.disp_dual === 1
+clickitem ctl_disp_dual_0
+wait 20
+expect Cfg.disp_dual === 0
+eval Cfg.disp_layout = 1
+expect showItem("ctl_disp_touch_first")
+wait 40
+eval probe = Cfg.disp_touch_first
+clickitem ctl_disp_touch_first
+wait 20
+expect Cfg.disp_touch_first === !probe
+clickitem ctl_disp_touch_first
+wait 20
+expect Cfg.disp_touch_first === probe
+eval Cfg.disp_layout = 1
+expect showItem("ctl_disp_split")
+wait 40
+eval probe = Cfg.disp_split
+eval findItem("ctl_disp_split").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_split !== probe
+eval probe = Cfg.disp_split
+clickitem ctl_disp_split
+wait 20
+expect Cfg.disp_split !== probe
+eval Cfg.disp_layout = 1
+eval Cfg.disp_gap = 20
+wait 30
+expect showItem("ctl_disp_gap")
+wait 40
+eval probe = Cfg.disp_gap
+eval findItem("ctl_disp_gap").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_gap !== probe
+eval probe = Cfg.disp_gap
+clickitem ctl_disp_gap
+wait 20
+expect Cfg.disp_gap !== probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_rotation")
+wait 40
+clickitem ctl_disp_rotation_0
+wait 20
+expect Cfg.disp_rotation === 0
+clickitem ctl_disp_rotation_90
+wait 20
+expect Cfg.disp_rotation === 90
+clickitem ctl_disp_rotation_180
+wait 20
+expect Cfg.disp_rotation === 180
+clickitem ctl_disp_rotation_270
+wait 20
+expect Cfg.disp_rotation === 270
+clickitem ctl_disp_rotation_0
+wait 20
+expect Cfg.disp_rotation === 0
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_aspect")
+wait 40
+clickitem ctl_disp_aspect_0
+wait 20
+expect Cfg.disp_aspect === 0
+clickitem ctl_disp_aspect_1
+wait 20
+expect Cfg.disp_aspect === 1
+clickitem ctl_disp_aspect_2
+wait 20
+expect Cfg.disp_aspect === 2
+clickitem ctl_disp_aspect_3
+wait 20
+expect Cfg.disp_aspect === 3
+clickitem ctl_disp_aspect_0
+wait 20
+expect Cfg.disp_aspect === 0
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_integer")
+wait 40
+eval probe = Cfg.disp_integer
+clickitem ctl_disp_integer
+wait 20
+expect Cfg.disp_integer === !probe
+clickitem ctl_disp_integer
+wait 20
+expect Cfg.disp_integer === probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_compose")
+wait 40
+eval probe = Cfg.disp_compose
+clickitem ctl_disp_compose
+wait 20
+expect Cfg.disp_compose === !probe
+clickitem ctl_disp_compose
+wait 20
+expect Cfg.disp_compose === probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_fullscreen")
+wait 40
+eval probe = Cfg.disp_fullscreen
+clickitem ctl_disp_fullscreen
+wait 20
+expect Cfg.disp_fullscreen === !probe
+clickitem ctl_disp_fullscreen
+wait 20
+expect Cfg.disp_fullscreen === probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_show_fps")
+wait 40
+eval probe = Cfg.disp_show_fps
+clickitem ctl_disp_show_fps
+wait 20
+expect Cfg.disp_show_fps === !probe
+clickitem ctl_disp_show_fps
+wait 20
+expect Cfg.disp_show_fps === probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_onscreen_pad")
+wait 40
+eval probe = Cfg.disp_onscreen_pad
+clickitem ctl_disp_onscreen_pad
+wait 20
+expect Cfg.disp_onscreen_pad === !probe
+clickitem ctl_disp_onscreen_pad
+wait 20
+expect Cfg.disp_onscreen_pad === probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_pip")
+wait 40
+eval probe = Cfg.disp_pip
+clickitem ctl_disp_pip
+wait 20
+expect Cfg.disp_pip === !probe
+clickitem ctl_disp_pip
+wait 20
+expect Cfg.disp_pip === probe
+eval Cfg.disp_layout = 0
+eval Cfg.disp_pip = true
+wait 60
+expect showItem("ctl_disp_pip_size")
+wait 40
+eval probe = Cfg.disp_pip_size
+eval findItem("ctl_disp_pip_size").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_pip_size !== probe
+eval probe = Cfg.disp_pip_size
+clickitem ctl_disp_pip_size
+wait 20
+expect Cfg.disp_pip_size !== probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_pip_opacity")
+wait 40
+eval probe = Cfg.disp_pip_opacity
+eval findItem("ctl_disp_pip_opacity").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_pip_opacity !== probe
+eval probe = Cfg.disp_pip_opacity
+clickitem ctl_disp_pip_opacity
+wait 20
+expect Cfg.disp_pip_opacity !== probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_pip_x")
+wait 40
+eval probe = Cfg.disp_pip_x
+eval findItem("ctl_disp_pip_x").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_pip_x !== probe
+eval probe = Cfg.disp_pip_x
+clickitem ctl_disp_pip_x
+wait 20
+expect Cfg.disp_pip_x !== probe
+eval Cfg.disp_layout = 0
+expect showItem("ctl_disp_pip_y")
+wait 40
+eval probe = Cfg.disp_pip_y
+eval findItem("ctl_disp_pip_y").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.disp_pip_y !== probe
+eval probe = Cfg.disp_pip_y
+clickitem ctl_disp_pip_y
+wait 20
+expect Cfg.disp_pip_y !== probe
+eval openTab("sound")
+wait 250
+expect showItem("ctl_snd_volume")
+wait 40
+eval probe = Cfg.snd_volume
+eval findItem("ctl_snd_volume").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.snd_volume !== probe
+eval probe = Cfg.snd_volume
+clickitem ctl_snd_volume
+wait 20
+expect Cfg.snd_volume !== probe
+expect showItem("ctl_snd_mute")
+wait 40
+eval probe = Cfg.snd_mute
+clickitem ctl_snd_mute
+wait 20
+expect Cfg.snd_mute === !probe
+clickitem ctl_snd_mute
+wait 20
+expect Cfg.snd_mute === probe
+expect showItem("ctl_snd_interp")
+wait 40
+clickitem ctl_snd_interp_0
+wait 20
+expect Cfg.snd_interp === 0
+clickitem ctl_snd_interp_1
+wait 20
+expect Cfg.snd_interp === 1
+clickitem ctl_snd_interp_2
+wait 20
+expect Cfg.snd_interp === 2
+clickitem ctl_snd_interp_3
+wait 20
+expect Cfg.snd_interp === 3
+clickitem ctl_snd_interp_0
+wait 20
+expect Cfg.snd_interp === 0
+expect showItem("ctl_snd_latency")
+wait 40
+eval probe = Cfg.snd_latency
+eval findItem("ctl_snd_latency").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.snd_latency !== probe
+eval probe = Cfg.snd_latency
+clickitem ctl_snd_latency
+wait 20
+expect Cfg.snd_latency !== probe
+eval openTab("system")
+wait 250
+expect showItem("ctl_ui_theme")
+wait 40
+clickitem ctl_ui_theme_0
+wait 20
+expect Cfg.ui_theme === 0
+clickitem ctl_ui_theme_1
+wait 20
+expect Cfg.ui_theme === 1
+clickitem ctl_ui_theme_2
+wait 20
+expect Cfg.ui_theme === 2
+clickitem ctl_ui_theme_0
+wait 20
+expect Cfg.ui_theme === 0
+expect showItem("ctl_ui_glass")
+wait 40
+eval probe = Cfg.ui_glass
+eval findItem("ctl_ui_glass").forceActiveFocus()
+key Left
+wait 20
+expect Cfg.ui_glass !== probe
+eval probe = Cfg.ui_glass
+clickitem ctl_ui_glass
+wait 20
+expect Cfg.ui_glass !== probe
+expect showItem("ctl_ui_backdrop")
+wait 40
+eval probe = Cfg.ui_backdrop
+clickitem ctl_ui_backdrop
+wait 20
+expect Cfg.ui_backdrop === !probe
+clickitem ctl_ui_backdrop
+wait 20
+expect Cfg.ui_backdrop === probe
+expect showItem("ctl_ui_reduce_motion")
+wait 40
+eval probe = Cfg.ui_reduce_motion
+clickitem ctl_ui_reduce_motion
+wait 20
+expect Cfg.ui_reduce_motion === !probe
+clickitem ctl_ui_reduce_motion
+wait 20
+expect Cfg.ui_reduce_motion === probe
+expect showItem("ctl_emu_jit")
+wait 40
+eval probe = Cfg.emu_jit
+clickitem ctl_emu_jit
+wait 20
+expect Cfg.emu_jit === !probe
+clickitem ctl_emu_jit
+wait 20
+expect Cfg.emu_jit === probe
+expect showItem("ctl_emu_wide_cull")
+wait 40
+eval probe = Cfg.emu_wide_cull
+clickitem ctl_emu_wide_cull
+wait 20
+expect Cfg.emu_wide_cull === !probe
+clickitem ctl_emu_wide_cull
+wait 20
+expect Cfg.emu_wide_cull === probe
+expect showItem("ctl_emu_ff_speed")
+wait 40
+clickitem ctl_emu_ff_speed_2
+wait 20
+expect Cfg.emu_ff_speed === 2
+clickitem ctl_emu_ff_speed_3
+wait 20
+expect Cfg.emu_ff_speed === 3
+clickitem ctl_emu_ff_speed_4
+wait 20
+expect Cfg.emu_ff_speed === 4
+clickitem ctl_emu_ff_speed_8
+wait 20
+expect Cfg.emu_ff_speed === 8
+clickitem ctl_emu_ff_speed_2
+wait 20
+expect Cfg.emu_ff_speed === 2
+expect showItem("ctl_emu_pause_unfocused")
+wait 40
+eval probe = Cfg.emu_pause_unfocused
+clickitem ctl_emu_pause_unfocused
+wait 20
+expect Cfg.emu_pause_unfocused === !probe
+clickitem ctl_emu_pause_unfocused
+wait 20
+expect Cfg.emu_pause_unfocused === probe
+expect showItem("ctl_emu_autoresume")
+wait 40
+eval probe = Cfg.emu_autoresume
+clickitem ctl_emu_autoresume
+wait 20
+expect Cfg.emu_autoresume === !probe
+clickitem ctl_emu_autoresume
+wait 20
+expect Cfg.emu_autoresume === probe
+quit

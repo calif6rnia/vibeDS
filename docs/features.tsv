@@ -1,0 +1,102 @@
+E01	brief	Nintendo DS emulation at correct speed	core	Run WW 60 s in the package; speed 100% ±1
+E02	brief	Synchronised audio and video	core	Audio buffer stays bounded over 60 s, no underruns
+E03	brief	Touch input reaches the game	input	Scripted touch changes game state
+E04	brief	Reliable save persistence	core	Save in game, quit, relaunch, save bytes intact and loaded
+E05	brief	ROM import and file validation	input	Import valid ROM, reject invalid file
+E06	brief	Folder discovery	input	Scan folder, count of games
+E07	brief	Cartridge icons and metadata	input	Icon and header fields shown for WW
+E08	brief	Game launch with real loading progress	core	Stages reported from real work
+E09	brief/3:01	Reads melonDS .sav saves	core	melonDS-format save loads
+E10	brief/3:01	melonDS save states load here and ours load in melonDS	core	Cross-load both directions with a stock melonDS 1.1 core
+E11	0:11	States: quick slots, named states, thumbnails, preview, restore	core/ui2	Save slot + named state, screenshot, restore, compare hash
+E12	0:11	Resume state saved on exit	core	Exit, relaunch, Resume restores
+E13	brief	Configurable keyboard and mouse input	input	Rebind key, persists, works
+E14	brief	Configurable controller input	input	Injected SDL pad drives the game; rebinding works
+E15	brief	Persistent global settings	lead	Change, relaunch, unchanged
+E16	brief	Per-game overrides	lead	Override for one game only; other game unaffected
+E17	brief	Fullscreen and windowed modes	lead	Toggle in the packaged app
+D01	0:05	Unified single-screen gameplay	render/input	Single layout screenshot
+D02	0:17	Genuine widescreen rendering	render	Sides contain geometry not in the 4:3 image; centre matches
+D03	0:29	Traditional dual screens, stacked	input	Screenshot + touch round trip
+D04	0:27	Dual screens side by side	input	Screenshot + touch round trip
+D05	0:17	Picture-in-picture second screen	input/ui	Screenshot
+D06	0:22	Enlarge the second screen as an overlay (left-stick click)	input/ui	Injected L3 toggles
+D07	brief	Independent size and position of screens	input/ui	Move/resize PiP, split; screenshot
+D08	brief	Secondary screen is interactive	input	Touch through PiP reaches the game
+D09	0:32	Portrait windows, original layout with on-screen controls	ui/input	Portrait screenshot, pad button works
+D10	0:24	Landscape on-screen controls	ui	Screenshot
+D11	brief	Touch coordinates accurate in every layout	input	Numeric round trip for all modes/rotations
+D12	0:14	Rotation, gap, touch-screen-first, aspect options	input	Each option changes the layout
+D13	0:12	Shoulder buttons switch tabs	input/ui	Injected LB/RB changes tab
+D14	0:14	D-pad navigation of the whole interface	input/ui	Injected D-pad moves visible focus, A activates
+D15	0:18	Left stick steers through simulated touches	input	Injected stick produces touches in the game
+D16	0:20	Right stick aims the stylus with a visible cursor	input/ui2	Screenshot of cursor; coordinates
+D17	0:21	Triggers hold the stylus down	input	Injected RT produces touch at the cursor
+D18	0:14	Overlay mode: change settings while watching the game	ui	Screenshot
+D19	0:06	Remaster/standard sweep comparison	ui/render	Compare toggle works live
+G01	0:36	Higher internal resolution	render	1x vs 4x+ matched frame
+G02	0:37	30 to 60 fps interpolation with new motion	scene/render	Step phases; intermediate frame differs from both and lies between
+G03	0:40	Object tracking across frames	scene	Tracked object ratio on real scenes
+G04	0:41	Motion vectors	scene/render	Motion buffer non-zero and correct for moving objects
+G05	0:44	Temporal stabilisation, reduced ghosting	fx	On/off comparison, ghosting metric
+G06	brief	Game speed and input timing unaffected by interpolation	core	Same state hash with it on and off
+G07	0:50	Ambient occlusion SSAO	fx	Matched on/off
+G08	0:51	Ambient occlusion MXAO + distance	fx	Matched on/off, slider has effect
+G09	0:52	Dynamic sun shadows	fx/render	Matched on/off
+G10	0:54	Rim lighting	fx	Matched on/off
+G11	0:57	Camera zoom out without moving the camera	render	Matched zoom frames
+G12	1:01	Adjustable perspective	render	Matched frames
+G13	1:15	Mesh subdivision (each triangle into 16)	scene	Triangle count x16, wireframe screenshot
+G14	1:18	Model smoothing	scene	Matched on/off
+G15	1:06	High-resolution font, original spacing	profile/render	Dialogue screenshot on/off; same advances
+G16	1:25	Texture upscaling	fx	Matched on/off
+G17	1:27	Directional cubic filter	fx	Matched
+G18	1:29	Kuwahara filter	fx	Matched
+G19	1:30	Fitted colour boundaries	fx	Matched
+G20	brief	Configurable shaders and post-processing	fx	Each changes the picture; user shader loads; error reported
+G21	brief	Every enhancement independent and reversible	render/fx	Toggle each on then off returns the identical frame
+G22	brief	Standard rendering mode	render	Pixel-equal to the core's own picture
+P01	2:00	Automatic game identification	profile	WW gets its profile; another game does not
+P02	1:36	Profile: control mappings	profile	Mapping applied
+P03	1:36	Profile: camera settings	profile	Camera values applied
+P04	1:37	Profile: graphics presets	profile	Effective settings come from the profile
+P05	1:37	Profile: code patches	profile/core	Patch changes memory in game
+P06	1:38	Profile: texture filter rules	profile/fx	Rule applied to a matching texture
+P07	1:38	Profile: model smoothing rules	profile/scene	Rule applied
+P08	1:39	Profile: replacement models	profile/scene	Replacement visible
+P09	1:39	Profile: fonts	profile/render	Font from the user's ROM visible
+P10	1:44	Packs built locally from the user's ROM	profile	Pack built with progress, ROM hash unchanged
+P11	2:03	Loading stages: models, textures, booting	profile/core	Screenshot while loading
+P12	2:08	Texture injection: sky detail of the upper screen in the main view	profile/render	Night scene on/off
+P13	2:13	Distance-based ambient occlusion replaces baked vertex shading	fx	Matched on/off
+P14	2:21	Connected screens joined in one widescreen scene	profile/render	Composition visible
+P15	2:22	Enhanced inventory and item icons	profile	Matched on/off
+P16	2:28	Tree replacement with original artwork	profile/scene	Matched on/off in game
+P17	2:33	Billboards replaced by solid models	scene	Matched on/off in game
+P18	brief	Profiles reusable; switching games; disabling restores standard	profile	Switch WW, homebrew, WW; disable
+P19	brief	Original ROM untouched	all	SHA-256 before and after
+R01	2:43	Clip = starting state + every input	replay	Clip file content; replays exactly
+R02	brief	Same game state after straight play, backward and forward seek	replay	Hashes equal at the same frames
+R03	2:44	Replay library with thumbnails	replay/ui2	Screenshot
+R04	2:46	Timeline, scrubbing, pause, resume, seek, step	replay/ui2	Driven in the packaged app
+R05	2:49	Free replay camera while paused	replay/render	Matched frames, state unchanged
+R06	2:51	Camera keyframes with smooth movement	replay	Key added, playback moves the camera
+R07	2:53	Export a playable video with camera movement	replay	File plays in another decoder; camera matches
+R08	brief	Export timing and audio sync	replay	Audio and video lengths within one frame; constant fps
+R09	2:44	Export options: picture, size, 60 fps, include game UI	replay/ui2	Options change the output
+U01	brief	Real translucency (system backdrop)	lead/ui	Packaged app on Windows 11
+U02	brief	Background blur, refraction, highlights, reflections	ui	Screenshot
+U03	brief	Soft shadows, depth, rounded panels, floating toolbars	ui	Screenshot
+U04	brief	Spring motion, animated switches, sliders, segments	ui	Frame sequence
+U05	brief	Loading screen	ui	Screenshot
+U06	brief	Hover, focus, pressed, selected states	ui	Screenshots
+U07	brief	Light and dark themes	ui	Screenshots
+U08	brief	Responsive resizing	ui	480x640 to 2560x1440 screenshots
+U09	0:12	Tabs: games, states, clips, display, graphics, sound, controls, profile, system	ui	All open, all controls bound
+U10	0:12	Cheats (from the reference tab bar)	core/ui	Action Replay code toggles in game
+U11	0:12	Packs and assets (from the reference tab bar)	profile/ui	Pack list and rebuild
+U12	0:14	ROM info, reset, stop, import save	ui/core	Each action works
+U13	brief	Original name, logo and icon	ui	Assets, exe icon
+X01	brief	Portable package runs from a fresh folder	lead	Launch outside the build tree with a clean PATH
+X02	brief	Licences, source, build instructions	lead	Files present; rebuild documented
+X03	brief	Performance measured	lead	Frame rate, frame time, hardware table

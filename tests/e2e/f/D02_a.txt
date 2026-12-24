@@ -1,0 +1,58 @@
+# size 1280x720
+# limit 100
+# Genuine widescreen: one still frame at 4:3, 16:9 and 21:9, then a walk during which houses pass the game's old 20-26 unit limit inside the wide picture (D02.check.py measures).
+waitfor 8000 true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/d02_edge.mln")
+wait 350
+eval Cfg.disp_layout = 0
+eval Cfg.disp_aspect = 1
+eval States.load(0)
+wait 1500
+eval App.menuOpen = false
+wait 1200
+eval Session.setPaused(true)
+wait 800
+log "aspect " + Layout.mainAspect + " 3d " + Layout.has3DBottom + " cfg " + Cfg.disp_aspect
+expect Math.abs(Layout.mainAspect - 16 / 9) < 0.01
+shot OUT/a_16x9.png
+eval Cfg.disp_aspect = 0
+wait 600
+expect Math.abs(Layout.mainAspect - 4 / 3) < 0.01
+shot OUT/a_4x3.png
+eval Cfg.disp_aspect = 2
+wait 600
+expect Layout.mainAspect > 2.3
+shot OUT/a_21x9.png
+eval Session.setPaused(false)
+# 16:9: walk right; the house left of the player passes the old limit
+eval Cfg.disp_aspect = 1
+eval States.load(0)
+wait 100
+shot OUT/w0.png
+eval TestPad.set({"lx":1})
+wait 350
+wait 350
+wait 350
+shot OUT/w3.png
+eval TestPad.clear()
+# 21:9: the same walk; the building at the left must stay
+eval Cfg.disp_aspect = 2
+eval States.load(0)
+wait 100
+shot OUT/u0.png
+eval TestPad.set({"lx":1})
+wait 1500
+eval TestPad.clear()
+wait 350
+log "speed " + Session.speed + " present " + Stats.presentFps + " gpu " + Stats.gpuMs + " cpu " + Stats.cpuMs
+eval Session.setPaused(true)
+wait 500
+shot OUT/u1.png
+eval Session.setPaused(false)
+wait 200
+expect Session.state === "running"
+quit

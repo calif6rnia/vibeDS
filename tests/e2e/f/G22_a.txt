@@ -1,0 +1,116 @@
+# size 1280x768
+# limit 170
+# Standard mode: 4:3 and pixel exact in every arrangement, touch follows the drawn rectangle. G22.check.py compares each shot with the core's own picture.
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 1500
+move 640 767
+eval Cfg.disp_pip = true; Cfg.disp_pip_size = 0.2; Cfg.disp_pip_opacity = 1; Cfg.disp_pip_x = 0; Cfg.disp_aspect = 1; Cfg.disp_main = 0; Cfg.disp_layout = 0
+waitfor 15000 Layout.has3DBottom === true
+wait 2500
+eval Session.setPaused(true)
+wait 600
+log "CORE " + Session.screenshot()
+expect Layout.mainRect.width === 1280 && Layout.mainRect.height === 720
+shot OUT/remaster.png
+# hold to compare: the original picture in its own shape, then back
+eval Ui.gameView.compareStandard = true
+wait 300
+log "RECT compare " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/compare.png
+eval Ui.gameView.compareStandard = false
+wait 300
+expect Layout.mainRect.width === 1280 && Layout.mainRect.height === 720
+eval Cfg.gfx_remaster = false
+wait 300
+log "RECT single " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/single.png
+expect Layout.mainRect.x === 128 && Layout.mainRect.width === 1024 && Layout.mainRect.height === 768
+eval Cfg.disp_aspect = 2
+wait 250
+log "RECT wide21 " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/wide21.png
+eval Cfg.disp_aspect = 3
+wait 250
+log "RECT fill " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/fill.png
+eval Cfg.disp_main = 1
+wait 250
+log "RECT swapped " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/swapped.png
+eval Cfg.disp_main = 0
+eval Layout.secondExpanded = true
+wait 250
+log "RECT expanded " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/expanded.png
+eval Layout.secondExpanded = false
+eval Cfg.disp_layout = 1; Cfg.disp_dual = 0
+wait 250
+log "RECT stacked " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/stacked.png
+eval Cfg.disp_dual = 1; Cfg.disp_integer = true
+wait 250
+log "RECT side " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/side.png
+eval Cfg.disp_integer = false
+wait 250
+log "RECT side_free " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/side_free.png
+eval Cfg.disp_layout = 0
+eval Cfg.disp_rotation = 90
+wait 250
+log "RECT rot90 " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/rot90.png
+eval Cfg.disp_rotation = 180
+wait 250
+log "RECT rot180 " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/rot180.png
+eval Cfg.disp_rotation = 270
+wait 250
+log "RECT rot270 " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/rot270.png
+eval Cfg.disp_rotation = 0
+size 1280 800
+wait 300
+log "RECT free800 " + JSON.stringify({main:[Layout.mainRect.x,Layout.mainRect.y,Layout.mainRect.width,Layout.mainRect.height],second:[Layout.secondRect.x,Layout.secondRect.y,Layout.secondRect.width,Layout.secondRect.height],rot:Layout.rotation,mainBottom:Layout.mainIsBottom,z:Layout.hasSecond})
+expect Math.abs(Layout.mainAspect - 4 / 3) < 1e-6
+shot OUT/free800.png
+size 1280 768
+wait 300
+# touch: DS point (x,y) sits at 128 + 4x, 4y of the drawn picture; the black bars are not the screen
+eval Cfg.disp_pip = false; Session.setPaused(false)
+wait 300
+press 330 402
+wait 200
+expect TestPad.input().touching === true && TestPad.input().x === 50 && TestPad.input().y === 100
+release 330 402
+wait 100
+press 1130 42
+wait 200
+expect TestPad.input().touching === true && TestPad.input().x === 250 && TestPad.input().y === 10
+release 1130 42
+wait 100
+press 60 402
+waitfor 1500 TestPad.input().touching === false
+release 60 402
+eval Cfg.disp_rotation = 90
+wait 300
+expect Layout.touchAt(Layout.mainRect.x + Layout.mainRect.width - 3 * 20 - 1, Layout.mainRect.y + 3 * 200 + 1).x === 200 && Layout.touchAt(Layout.mainRect.x + Layout.mainRect.width - 3 * 20 - 1, Layout.mainRect.y + 3 * 200 + 1).y === 20
+quit

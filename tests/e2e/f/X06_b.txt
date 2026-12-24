@@ -1,0 +1,4 @@
+# X06: start timing, second launch, with a game in the library
+expect root.visible && root.width > 400
+wait 1500
+shot OUT/start_b.png

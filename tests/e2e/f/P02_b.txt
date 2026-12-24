@@ -1,0 +1,17 @@
+# P02 the other game keeps its own mapping
+# size 960x720
+eval Cfg.snd_volume = 0; Cfg.ui_reduce_motion = true
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 2
+eval launch("ROM")
+waitfor 60000 Session.state === "running"
+expect Profiles.current.id === "acww"
+wait 500
+eval TestPad.set({"buttons":1})
+wait 200
+expect (TestPad.input().keys & 3) === 1
+eval TestPad.clear()
+eval App.menuOpen = true; openTab("profile")
+wait 700
+shot OUT/ww_profile.png
+quit
