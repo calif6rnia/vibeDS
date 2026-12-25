@@ -1,7 +1,7 @@
 {
 "E01": [
 "ok",
-"Result (program): `E01` (1.0.1) 17/0"
+"Result (program): `E01` (1.1.0) 17/0"
 ],
 "E02": [
 "ok",
@@ -13,7 +13,7 @@
 ],
 "E04": [
 "ok",
-"Result (program): `save` (1.0.1) 10/0"
+"Result (program): `save` (1.1.0) 10/0"
 ],
 "E05": [
 "ok",
@@ -21,15 +21,15 @@
 ],
 "E06": [
 "ok",
-"Result (program): `library` (1.0.0) 15/0"
+"Result (program): `library` (1.1.0) 15/0"
 ],
 "E07": [
 "ok",
-"Result (program): `library` (1.0.0) 15/0"
+"Result (program): `library` (1.1.0) 15/0"
 ],
 "E08": [
 "ok",
-"Result (program): `E08` (1.0.1) 5/0 + 13 measurements"
+"Result (program): `E08` (1.1.0) 5/0 + 13 measurements"
 ],
 "E09": [
 "ok",
@@ -41,11 +41,11 @@
 ],
 "E11": [
 "ok",
-"Result (program): `states` (1.0.1) 12/0"
+"Result (program): `states` (1.1.0) 12/0"
 ],
 "E12": [
 "ok",
-"Result (program): `gate` (1.0.1) 20/0"
+"Result (program): `gate` (1.1.0) 20/0"
 ],
 "E13": [
 "ok",
@@ -57,11 +57,11 @@
 ],
 "E15": [
 "ok",
-"Result (program): `keys` (07b1f45) 18/0"
+"Result (program): `keys` (1.1.0) 18/0"
 ],
 "E16": [
 "ok",
-"Result (program): `keys` (07b1f45) 18/0"
+"Result (program): `keys` (1.1.0) 18/0"
 ],
 "E17": [
 "unv",
@@ -81,7 +81,7 @@
 ],
 "D04": [
 "ok",
-"Result (program): `touch` (07b1f45) 25/0"
+"Result (program): `touch` (1.1.0) 25/0"
 ],
 "D05": [
 "ok",
@@ -97,7 +97,7 @@
 ],
 "D08": [
 "ok",
-"Result (program): `touch` (07b1f45) 25/0"
+"Result (program): `touch` (1.1.0) 25/0"
 ],
 "D09": [
 "ok",
@@ -109,7 +109,7 @@
 ],
 "D11": [
 "ok",
-"Result (program): `touch` (07b1f45) 25/0"
+"Result (program): `touch` (1.1.0) 25/0"
 ],
 "D12": [
 "ok",
@@ -121,7 +121,7 @@
 ],
 "D14": [
 "ok",
-"Result (program): `D14` (1.0.1) 63/0"
+"Result (program): `D14` (1.1.0) 63/0"
 ],
 "D15": [
 "ok",
@@ -265,7 +265,7 @@
 ],
 "P09": [
 "ok",
-"Result (program): `P09` (1.0.1) 6/0 + 44 measurements"
+"Result (program): `P09` (1.1.0) 6/0 + 44 measurements"
 ],
 "P10": [
 "ok",
@@ -273,7 +273,7 @@
 ],
 "P11": [
 "ok",
-"Result (program): `E08` (1.0.1) 5/0 + 13 measurements"
+"Result (program): `E08` (1.1.0) 5/0 + 13 measurements"
 ],
 "P12": [
 "ok",
@@ -293,7 +293,7 @@
 ],
 "P16": [
 "ok",
-"Result (program): `P16` (07b1f45) 15/0"
+"Result (program): `P16` (1.1.0) 15/0"
 ],
 "P17": [
 "ok",
@@ -301,7 +301,7 @@
 ],
 "P18": [
 "ok",
-"Result (program): `gate` (1.0.1) 20/0; `P02` (07b1f45) 11/0"
+"Result (program): `gate` (1.1.0) 20/0; `P02` (07b1f45) 11/0"
 ],
 "P19": [
 "ok",
@@ -309,23 +309,23 @@
 ],
 "R01": [
 "ok",
-"Result (program): `R01` (07b1f45) 31/0"
+"Result (program): `R01` (1.1.0) 31/0"
 ],
 "R02": [
 "part",
-"Straight play, backward and forward jumps and single steps give identical game states (40 checks). The picture differs at shadow edges after a jump (3.7 % of the pixels)"
+"Straight play, backward and forward jumps and single steps give identical game states (40 checks). The picture differs at shadow edges after a jump (3.5 % of the pixels in 1.1.0, 2.4 to 3.7 % in 1.0.1)"
 ],
 "R03": [
 "ok",
-"Result (program): `replay` (1.0.1) 26/0"
+"Result (program): `replay` (1.1.0) 26/0"
 ],
 "R04": [
 "ok",
-"Result (program): `replay` (1.0.1) 26/0"
+"Result (program): `replay` (1.1.0) 26/0"
 ],
 "R05": [
 "ok",
-"Result (program): `export` (1.0.1) 9/0"
+"Result (program): `export` (1.1.0) 9/0"
 ],
 "R06": [
 "ok",
@@ -333,7 +333,7 @@
 ],
 "R07": [
 "ok",
-"Result (program): `R07` (1.0.1) 19/0 + 14 measurements"
+"Result (program): `R07` (1.1.0) 19/0 + 14 measurements"
 ],
 "R08": [
 "ok",
@@ -345,7 +345,7 @@
 ],
 "U01": [
 "ok",
-"Result (program): `U01` (1.0.1) 12/0 + 5 measurements"
+"Result (program): `U01` (1.1.0) 12/0 + 5 measurements"
 ],
 "U02": [
 "ok",
@@ -361,7 +361,7 @@
 ],
 "U05": [
 "ok",
-"Result (program): `gate` (1.0.1) 20/0"
+"Result (program): `gate` (1.1.0) 20/0"
 ],
 "U06": [
 "ok",
@@ -397,7 +397,7 @@
 ],
 "X01": [
 "ok",
-"Result (program): `gate` (1.0.1) 20/0"
+"Result (program): `gate` (1.1.0) 20/0"
 ],
 "X02": [
 "ok",
@@ -409,26 +409,34 @@
 ],
 "X05": [
 "ok",
-"Result (program): `X05` (1.0.1) 90/0 + 15 measurements"
+"Result (program): `X05` (1.1.0) 90/0 + 15 measurements"
 ],
 "LIGHT": [
 "ok",
-"Result (program): `LIGHT` (1.0.1) 20/0 + 45 measurements"
+"Result (program): `LIGHT` (1.1.0) 20/0 + 45 measurements"
 ],
 "EDGES": [
 "ok",
-"Result (program): `EDGES` (1.0.1) 27/0 + 16 measurements"
+"Result (program): `EDGES` (1.1.0) 27/0 + 16 measurements"
 ],
 "MOTION": [
 "ok",
-"Result (program): `MOTION` (1.0.1) 10/0"
+"Result (program): `MOTION` (1.1.0) 10/0"
 ],
 "SPEED": [
 "part",
-"2560x1440 with 8x resolution and 8x smoothing, standing: 177.7 fps in 1.0.1, 177.3 in 1.0.0, 166 to 169 in three earlier runs; walking 171, 173 and 159. The target of 178 was not reached. 180 fps with 4x and 4x. Hidden test window"
+"2560x1440 with 8x resolution and 8x smoothing, standing: 177.7 to 180 fps in four runs of 1.1.0, 179.1 to 180 in four of 1.0.1, taken in turns while the graphics card was free; 119 fps in the final test, while other programs used the card. The target of 178 was missed in two of these five runs of 1.1.0. 4x and 4x: 179 to 180. Hidden test window"
 ],
 "RT": [
 "ok",
-"Result (program): `RT` (1.0.1) 12/0 + 52 measurements; `RTV` (1.0.1) 7/0"
+"Result (program): `RT` (1.1.0) 12/0 + 52 measurements; `RTV` (1.0.1) 7/0"
+],
+"STYLE": [
+"ok",
+"Result (program): `STYLE` (1.1.0) 23/0 + 11 measurements"
+],
+"LETTERS": [
+"ok",
+"Result (program): `LETTERS` (1.1.0) 2/0 + 3 measurements, in Ace Attorney Investigations; the same letters in Pokémon Black 2 and Gyakuten Kenji 2 were looked at in pictures. Other games not tested"
 ]
 }

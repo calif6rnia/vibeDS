@@ -1,31 +1,46 @@
-# Test report, vibeDS 1.0.1, 24 December 2026
+# Test report, vibeDS 1.1.0, 24 December 2026
 - PC: Ryzen 5 7600, 31 GB RAM, GeForce RTX 4070, Windows 11 Pro 26300, in use by its owner during the tests.
-- Games: Animal Crossing: Wild World (USA, rev 0, copy) and homebrew programs. No other commercial game.
-- Programs tested, all from the same day: the package from commit 07b1f45 (most tests), the 1.0.0 download (part of them) and the 1.0.1 download from commit 0ade325 (launches and key tests). Where a test ran on more than one, the newest result counts. The changes from 07b1f45 to 1.0.1: no build folder inside the program, the two crash fixes below, the version number. Until this day the program was called Duolume.
+- Games, all as copies: Animal Crossing: Wild World (USA, rev 0) and homebrew programs for the feature tests; Pokémon Black 2 (towns, a route, Castelia City, a battle, menus); short scenes of Ace Attorney Investigations and Gyakuten Kenji 2. No game was played through.
+- Program tested: the 1.1.0 download, unzipped. 30 test jobs and 40 launches ran on it. Features that were not tested again keep their result from 1.0.1, 1.0.0 or the package from commit 07b1f45; FEATURES.md names the program for every row.
 
 ## Result
-**104 of 108 features verified**, 3 partial (P15, R02, SPEED), 0 failed, 1 unverified (E17). 115 of 119 test jobs passed.
-FEATURES.md has every row and names the program each result comes from: 1.0.1, 1.0.0 or 07b1f45. Only runs on these three count as verified. Not every test was repeated on 1.0.1. E17 is real full screen, tried only on a pretend monitor.
+**106 of 110 features verified**, 3 partial (P15, R02, SPEED), 0 failed, 1 unverified (E17). On the 1.1.0 download 27 of 30 test jobs passed. The three that failed also failed in 1.0.1. All 40 launches ran without a crash.
+New rows: STYLE (five styles, remembered for each game) and LETTERS (sharp letters in games without a font profile, with a switch per game). E17 is real full screen, tried only on a pretend monitor.
 
-## Speed at 2560x1440, 8x resolution, 8x edge smoothing (hidden test window)
-Version 1.0.1: 177.7 fps standing, 171 walking. Version 1.0.0: 177.3 and 173. Three runs of the package from commit 07b1f45: 166, 167 and 169 standing, about 159 walking. The pacing is even (deviation below 1 ms while walking). The old way of drawing gave 112 to 127 fps.
-The test asks for 178 fps, so it is listed as failed where it stays below. With 4x and 4x the program reached its limit of 180 fps in every run. The new lighting passes, old and new in turn in one run on a development build with the same shaders: day 97 to 131 fps, night 121 to 179, walking 127 to 174. While Roblox Studio and an animated wallpaper used the same card, an earlier build reached only 70 fps. A real maximized window was not measured.
+## New in 1.1.0 and how it was checked
+- Sharp letters: in Ace Attorney Investigations 2819 pixels of the test picture are redrawn. With the switch off the picture is identical to one without sharp letters, and switching it on again gives the first picture back. Letters in Pokémon Black 2 and Gyakuten Kenji 2 were looked at in pictures.
+- The faster letter search gives the same result as the one before it on 794 test screens.
+- Pokémon Black 2 (blur, flicker, flat characters, mesh faults, font) was compared in pictures and picture series of the scenes above, mostly on development builds with the same source. Open faults: KNOWN_ISSUES 30 to 33.
+- Unit tests: letters, scene, effects, profiles and renderer pass. `test_render_profile` has 8 failures about camera limits, the same as in 1.0.1. Not fixed.
 
-## Crash in 1.0.0, fixed in 1.0.1
-Version 1.0.0 could close by itself when a game started within the first second after launch. The cause: two threads loaded the table of OpenGL functions at the same time, and each load empties it for a moment. A second fault in the crash handler of the emulator core hid this one. In a launch test 1 of 9 crashed. With only the second fault fixed it was 4 of 44. With both fixed, all 100 of 100 launches ran without a crash.
+## Speed at 2560x1440 (hidden test window, limit 180 fps)
+| Animal Crossing, 8x resolution, 8x smoothing | 1.1.0 | 1.0.1 |
+|---|---|---|
+| Standing, four runs each in turns, graphics card mostly free | 177.7 to 180 | 179.1 to 180 |
+| Walking, same runs | 172 to 175 | 174 to 175 |
+| Standing, final test, card also used by other programs | 119 | not measured |
 
-## Failed
+The test asks for 178 fps standing. Version 1.1.0 missed it in two of these five runs, so it is listed as failed. With 4x and 4x it reached 179 fps in the final test.
+
+| Pokémon Black 2, 8x smoothing, ray tracing on high | 1.1.0 | 1.0.1 |
+|---|---|---|
+| Battle | 179 to 180 | 180 |
+| Town and Route 20 | 177 to 180 | 180 |
+| Start menu | 172 to 179 | 177 to 180 |
+| Castelia City (1.1.0 shows a picture a third wider) | 160 to 178 | 167 to 180 |
+
+A real maximized window was not measured.
+
+## Failed on 1.1.0
 - SPEED: see above.
-- R02: game states after jumps in a replay are identical (40 checks); the picture differs at shadow edges (3.7 % of the pixels). KNOWN_ISSUES 29.
-- P15: icons without larger artwork in the ROM look blockier with the option on than with it off.
-- G21: 55 of 56 settings change the picture and return it exactly or within one colour step of 255. The icon setting has no effect on the page this test uses; it works in the inventory (P15).
-- E05CMD on 1.0.0: the crash above.
-- D14, one of two runs on 1.0.0: no control had the focus. Passed when repeated, cause not found.
-- U04, first run: the test watched the new GBA slot window instead of the licence window, both are 680 wide. The picture shows the licence window open. The test was corrected.
+- R02: game states after jumps in a replay are identical (40 checks); the picture differs at shadow edges (2.4 to 3.5 % of the pixels). KNOWN_ISSUES 29.
+- P15: icons without larger artwork in the ROM look blockier with the option on than with it off. KNOWN_ISSUES 21.
+
+Failed in 1.0.1 and not tested again: G21, where 55 of 56 settings change the picture and return it, and the icon setting has no effect on the page this test uses.
 
 ## How it was tested
-Scripts inside the packaged program, one at a time, in a window behind all others and without sound. They read the state of the emulator, compare pictures and check files. Scripts whose expectations changed on purpose (automatic second screen, automatic resolution, new light) were corrected before the run.
+Scripts inside the packaged program, one at a time, in a window behind all others and without sound. They read the state of the emulator, compare pictures and check files.
 
 ## Not tested
-Real full screen on a monitor, a real controller and microphone, listening to the sound, other commercial games, a retail pair of DS and GBA game, other graphics cards than the RTX 4070.
+Real full screen on a monitor, a real controller and microphone, listening to the sound, other commercial games (also Pokémon Black, White and White 2), a retail pair of DS and GBA game, other graphics cards than the RTX 4070.
 Not included: local wireless, internet play, DS camera.
