@@ -7,7 +7,7 @@
   "summary": "Small 3D examples built with devkitPro. Keeps cube edges sharp and lights the scene from the upper left.",
   "features": ["Sharp model edges", "Upper left sun", "Free camera range", "Fitted colour textures"],
   "match": { "codes": ["####"] },
-  "settings": { "gfx_smooth": false, "gfx_billboards": false, "gfx_texfilter": 4, "gfx_sun_azimuth": 315, "gfx_ao_distance": 0.6, "gfx_interp": false, "disp_main": 1 },
+  "settings": { "gfx_smooth": false, "gfx_billboards": false, "gfx_sprites": 2, "gfx_texfilter": 4, "gfx_sun_azimuth": 315, "gfx_ao_distance": 0.6, "gfx_interp": false, "disp_main": 1 },
   "controls": [ { "pad": "a", "action": "a", "key": "X", "label": "Action" }, { "pad": "b", "action": "b", "key": "Z", "label": "Back" } ],
   "touch": { "leftstick_touch": false },
   "camera": { "zoom": 1.0, "zoomRange": [0.4, 3.0], "pitchRange": [-89, 89], "yawRange": [-180, 180] }

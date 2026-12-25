@@ -86,10 +86,10 @@ std::vector<std::pair<std::string,Bytes>> narc(const Bytes& b)
     std::vector<std::pair<std::string,Bytes>> r; if(b.size()<0x20||memcmp(b.data(),"NARC",4)) return r;
     size_t p=r16(&b[12]); if(p+12>b.size()||memcmp(&b[p],"BTAF",4)) return r; uint32_t n=r32(&b[p+8]); size_t fat=p+12, q=p+r32(&b[p+4]);
     if(q+8>b.size()) return r; size_t names=q+8+r32(&b[q+8>b.size()-4?0:q+8]); size_t img=q+r32(&b[q+4])+8;
-    bool hasNames=r32(&b[q+4])>0x18; size_t np=names;
+    bool hasNames=r32(&b[q+4])>0x18; size_t np=names,held=0,made=0;
     for(uint32_t i=0;i<n&&fat+8*i+8<=b.size();i++){ uint32_t s=r32(&b[fat+8*i]),e=r32(&b[fat+8*i+4]); std::string nm=std::to_string(i);
         if(hasNames&&np<b.size()&&b[np]&&!(b[np]&0x80)&&np+1+b[np]<=b.size()){ nm.assign((char*)&b[np+1],b[np]); np+=1+b[np]; }
-        if(e>=s&&img+e<=b.size()) r.push_back({nm,decompress(&b[img+s],e-s)}); }
+        if(e>=s&&img+e<=b.size()){ if((held+=e-s)>b.size()||made>(256u<<20)) break; /* damaged: files of an archive do not overlap */ r.push_back({nm,decompress(&b[img+s],e-s)}); made+=r.back().second.size(); } }
     return r;
 }
 // ---- G3D resources -------------------------------------------------------------------------------------------

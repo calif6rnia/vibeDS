@@ -1,0 +1,26 @@
+# size 1280x960
+# limit 90
+# LETTERS: a game without a profile (Ace Attorney Investigations, own copy and state) while the picture stands still: letters found by themselves on, off, on again, and all sharp letters off. Pictures: LETTERS.check.py
+eval Cfg.disp_main = 1; Cfg.snd_mute = true; Cfg.disp_layout = 2; Cfg.gfx_temporal = false; Cfg.disp_pip = false
+eval Library.importRom("file:///HOMEBREW/../compat/aai.nds")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+eval App.menuOpen = false
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///HOMEBREW/../font/aai/end.mln")
+wait 300
+eval States.load(0)
+wait 1500
+eval Session.setPaused(true)
+wait 4000
+shot OUT/on.png
+eval Cfg.gfx_auto_font = false
+wait 700
+shot OUT/off.png
+eval Cfg.gfx_hires_font = false
+wait 700
+shot OUT/plain.png
+eval Cfg.gfx_hires_font = true; Cfg.gfx_auto_font = true
+wait 700
+shot OUT/again.png
+quit

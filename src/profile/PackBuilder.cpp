@@ -37,8 +37,37 @@ QByteArray packStamp(const QJsonObject& p,const Rom& rom)
     QCryptographicHash h(QCryptographicHash::Sha1); h.addData(QByteArray::number(kPackVersion)); h.addData(QByteArray::fromStdString(rom.gameCode)+QByteArray::number(rom.revision)+QByteArray::number((qulonglong)rom.data.size()));
     if(rom.data.size()>=0x200) h.addData(QByteArrayView((const char*)rom.data.data(),0x200)); h.addData(QJsonDocument(p["pack"].toObject()).toJson(QJsonDocument::Compact)); return h.result().toHex();
 }
+// Nintendo's own font file (NFTR): 2-bit letters where 1 is the ink and 2 its drop shadow. "nftr" names the file, or a file and its number in a NARC archive ("a/0/2/3:0").
+static const char* addNitroFont(HiresText& t,const Bytes& b,const std::string& name,bool guess=false);
+static void addNitroFont(HiresText& t,const Rom& rom,const QJsonObject& f,std::string* err)
+{
+    std::string path=S(f["nftr"]); int sub=-1; if(auto c=path.rfind(':');c!=std::string::npos){ sub=std::atoi(path.c_str()+c+1); path.resize(c); }
+    Bytes b=rom.read(path); if(sub>=0){ auto files=narc(b); b=(size_t)sub<files.size()?files[sub].second:Bytes(); }
+    if(auto why=addNitroFont(t,b,S(f["name"]));why&&err) *err+="font "+S(f["name"])+": "+why+"; ";
+}
+// guess: nobody has looked at this font, so its use of the four tones is checked first. Returns what is wrong, or null.
+static const char* addNitroFont(HiresText& t,const Bytes& b,const std::string& name,bool guess)
+{
+    if(b.size()<32||memcmp(b.data(),"RTFN",4)) return "file missing";
+    auto u16=[&](size_t o){ return o+2<=b.size()?b[o]|b[o+1]<<8:0; }; auto u32=[&](size_t o){ return (uint32_t)u16(o)|(uint32_t)u16(o+2)<<16; };
+    size_t cells=0; int w=0,h=0,size=0,n=0,bits=2; std::map<int,int> code; // glyph number -> character
+    for(size_t o=u16(12);o+8<=b.size();){ const uint32_t len=u32(o+4); if(len<8||len>b.size()-o) break;
+        if(!memcmp(&b[o],"PLGC",4)&&len>=16){ w=b[o+8];h=b[o+9];size=u16(o+10); bits=b[o+14]; if((bits!=2&&!(guess&&bits==1))||w<1||h<1||w>16||h>16||size<3+(w*h*bits+7)/8) return "unexpected layout"; n=int((len-16)/size); cells=o+16; }
+        else if(!memcmp(&b[o],"PAMC",4)&&len>=20){ const int a=u16(o+8),z=u16(o+10),type=u16(o+12); if(type==0) for(int c=a;c<=z&&c<0xFFFF;c++) code.emplace(u16(o+20)+c-a,c); else if(type==1) for(int c=a;c<=z&&c<0xFFFF;c++){ const int g=u16(o+20+2*size_t(c-a)); if(g!=0xFFFF) code.emplace(g,c); } else if(type==2) for(int k=0,m=u16(o+20);k<m;k++) code.emplace(u16(o+24+4*size_t(k)),u16(o+22+4*size_t(k))); }
+        o+=(len+3)&~3u; }
+    if(!cells||n<1||cells+(size_t)n*size>b.size()) return "no letters";
+    auto tone=[&](const uint8_t* p,int i){ return bits==1?p[3+i/8]>>(7-i%8)&1:p[3+i/4]>>(6-i%4*2)&3; };
+    if(guess&&bits==2){ size_t c[4]={0}; for(int g=0;g<n;g++) for(int i=0;i<w*h;i++) c[tone(&b[cells+(size_t)g*size],i)]++; if(c[1]<c[2]/2||c[3]*20>c[1]) return "shades of grey"; }
+    const int fi=(int)t.fontNames.size(); t.fontNames.push_back(name);
+    for(int g=0;g<n;g++){ auto c=code.find(g); if(c==code.end()||c->second>=0x2000) continue; /* western letters; signs and Asian scripts keep their pixels */ const uint8_t* p=&b[cells+(size_t)g*size]; uint16_t ink[18]={0},shade[18]={0}; int x0=16,x1=-1,y0=16,y1=-1;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){ const int i=y*w+x,v=tone(p,i); if(v==2) shade[y+1]|=1<<x; if(v!=1) continue; ink[y]|=1<<x; x0=std::min(x0,x);x1=std::max(x1,x);y0=std::min(y0,y);y1=std::max(y1,y); }
+        if(x1<0) continue; Glyph q; q.font=(uint8_t)fi; q.code=(uint16_t)c->second; q.advance=p[2]; q.ox=x0;q.oy=y0;q.w=x1-x0+1;q.h=y1-y0+1; for(int y=0;y<q.h;y++) q.rows[y]=ink[y0+y]>>x0; for(int y=0;y<q.h+2;y++) q.shade[y]=((uint32_t)shade[y0+y]<<1)>>x0; for(int y=0;y<q.h;y++)for(int x=0;x<q.w;x++) q.pixels+=q.rows[y]>>x&1; while(!(q.rows[q.anchor]&1))q.anchor++;
+        bool dup=false; for(auto&o:t.glyphs) if(o.w==q.w&&o.h==q.h&&!memcmp(o.rows,q.rows,sizeof q.rows)&&o.font==q.font&&o.oy==q.oy){dup=true;break;} if(!dup) t.glyphs.push_back(q); }
+    return nullptr;
+}
 static void addFont(HiresText& t,const Rom& rom,const QJsonObject& f,std::vector<std::vector<float>>& cov,std::string* err)
 {
+    if(f.contains("nftr")){ addNitroFont(t,rom,f,err); return; }
     Bytes img=rom.read(S(f["image"])),attr=rom.read(S(f["attr"])),head=rom.read(S(f["head"])); if(img.empty()||attr.size()<4||head.size()<8){ if(err)*err+="font "+S(f["name"])+": files missing; "; return; }
     const int n=head[0]|head[1]<<8,w=head[4]|head[5]<<8,h=head[6]|head[7]<<8; if(n<=0||w>16||h>16||(size_t)n*w*h/8>img.size()){ if(err)*err+="font "+S(f["name"])+": unexpected layout; "; return; }
     const int fi=(int)t.fontNames.size(); t.fontNames.push_back(S(f["name"])); const int bpr=w/8;
@@ -55,6 +84,16 @@ static void atlasFor(HiresText& t,const std::vector<std::vector<float>>& cov,int
     t.atlas=a;
 }
 template<class F> static void parallel(size_t n,F f){ std::atomic<size_t> k{0}; std::vector<std::thread> t; unsigned c=std::clamp(std::thread::hardware_concurrency()-1u,2u,12u); /* one left for the window */ for(unsigned i=0;i<c;i++) t.emplace_back([&]{ size_t j; while((j=k++)<n) f(j); }); for(auto&x:t)x.join(); }
+std::shared_ptr<HiresText> findFonts(const Rom& rom,const std::atomic<bool>& stop)
+{
+    std::vector<const std::string*> names; for(auto& f:rom.files) names.push_back(&f.first); std::vector<std::vector<Bytes>> found(names.size()); const size_t fat=rom.data.size()>=0x200?(size_t)rom.data[0x48]|(size_t)rom.data[0x49]<<8|(size_t)rom.data[0x4a]<<16|(size_t)rom.data[0x4b]<<24:0;
+    auto u32=[&](size_t o){ return o+4<=rom.data.size()?(size_t)rom.data[o]|(size_t)rom.data[o+1]<<8|(size_t)rom.data[o+2]<<16|(size_t)rom.data[o+3]<<24:0; };
+    parallel(names.size(),[&](size_t i){ if(stop) return; const size_t e=fat+(size_t)rom.files.at(*names[i])*8,a=u32(e),z=u32(e+4); if(!fat||z<=a||z>rom.data.size()) return;
+        if(std::string_view((const char*)&rom.data[a],z-a).find("RTFN")==std::string_view::npos) return; // compressed files start with their first letters as they are
+        std::function<void(Bytes,int)> look=[&](Bytes b,int depth){ if(b.size()<32) return; if(!memcmp(b.data(),"RTFN",4)) found[i].push_back(std::move(b)); else if(depth<2&&!memcmp(b.data(),"NARC",4)) for(auto& s:narc(b)) look(decompress(s.second.data(),s.second.size()),depth+1); }; try{ look(rom.read(*names[i]),0); }catch(const std::exception&){ found[i].clear(); } });
+    auto t=std::make_shared<HiresText>(); int no=0; for(auto& v:found) for(auto& b:v){ if(t->fontNames.size()>=8||t->glyphs.size()>2000) break; addNitroFont(*t,b,"found"+std::to_string(no++),true); } if(t->glyphs.empty()||stop) return nullptr;
+    std::vector<std::vector<float>> cov(t->glyphs.size()); parallel(cov.size(),[&](size_t i){ if(stop) return; auto& g=t->glyphs[i]; cov[i]=renderGlyph(g.rows,g.w,g.h,8,HiresText::kPad); }); if(stop) return nullptr; atlasFor(*t,cov,8); t->finish(); return t;
+}
 PackPtr buildPack(const Rom& rom,const QJsonObject& prof,const PackProgress& pg,std::string* err)
 {
     const double t0=now(); double ts=t0; auto d=std::make_shared<PackData>(); d->meshes=std::make_shared<MeshLibrary>(); d->fileCount=(int)rom.files.size(); const QJsonObject P=prof["pack"].toObject(); std::string warn;

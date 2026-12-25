@@ -269,13 +269,39 @@ inline const char* kBloomUp = R"(
 layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBase; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform vec2 uSrcPx; uniform float uLodS,uLodB;
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx,h=uSrcPx; vec3 c=vec3(0); const vec2 k[8]=vec2[8](vec2(-2,0),vec2(2,0),vec2(0,-2),vec2(0,2),vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(1,1)); for(int i=0;i<8;i++)c+=textureLod(tS,uv+k[i]*h*0.5,uLodS).rgb*(i<4?1.0:2.0); imageStore(o,p,vec4(c/12.0*0.85+textureLod(tBase,uv,uLodB).rgb,1)); }
 )";
+// Depth blur. 1: what the picture is focused on (distance of its middle) and how deep it reaches, both follow slowly. 2: half size, colour + signed blur (+ behind). 3: gather. 4: joined with the sharp picture.
+inline const char* kFocus = R"(
+layout(binding=0) uniform sampler2D tLin; layout(rgba32f,binding=0) uniform image2D o; uniform int uReset; uniform float uFigure; // distance of the player's figure, 0 = not known
+void sortTo(inout float v[63],int n){ for(int i=1;i<n;i++){ float x=v[i]; int j=i-1; while(j>=0&&v[j]>x){ v[j+1]=v[j]; j--; } v[j+1]=x; } }
+void main(){ if(gl_GlobalInvocationID.xy!=uvec2(0))return; float v[63]; int n=0; vec4 old=imageLoad(o,ivec2(0));
+  for(int j=0;j<7;j++)for(int i=0;i<9;i++){ float z=texelFetch(tLin,ivec2((vec2(0.40,0.30)+vec2(i,j)/vec2(8,6)*vec2(0.20,0.17))*vec2(uSize)),0).r; if(z>0.0)v[n++]=z; } if(n<8){ if(uReset!=0||old.w!=1.0)imageStore(o,ivec2(0),vec4(0)); return; } sortTo(v,n); float f=uFigure>0.0?uFigure:v[n/2];
+  n=0; for(int j=0;j<7;j++)for(int i=0;i<9;i++){ float z=texelFetch(tLin,ivec2((vec2(i,j)+0.5)/vec2(9,7)*vec2(uSize)),0).r; if(z>0.0)v[n++]=z; } if(n==0)return; sortTo(v,n); float a=clamp(f-v[n/20],0.2*f,0.5*f),b=clamp(v[n-1-n/20]-f,0.14*f,0.8*f);
+  vec4 t=vec4(f,a,b,1); bool fresh=uReset!=0||old.w!=1.0||abs(old.x-f)>0.6*f; imageStore(o,ivec2(0),fresh?t:mix(old,t,0.07)); }
+)";
+#define DUO_COC "layout(binding=2) uniform usampler2D tAttr; layout(binding=3) uniform sampler2D tFocus; uniform int uHasAttr; uniform float uRange; float coc(ivec2 p,float z){ if(uHasAttr!=0&&(texelFetch(tAttr,p,0).r&AF_ORTHO)!=0u)return 0.0; vec4 f=texelFetch(tFocus,ivec2(0),0); if(f.w!=1.0)return 0.0; if(z<=0.0)return 1.0; float d=z-f.x; float k=abs(d)/(d<0.0?f.y:f.z); k=clamp((k-uRange)/max(1.0-uRange,0.05),0.0,1.0); return d<0.0?-k:k; }\n"
+inline const char* kDofPre = DUO_COC R"(
+layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tLin; layout(rgba16f,binding=0) uniform writeonly image2D o;
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; ivec2 z=textureSize(tS,0)-1; vec3 c=vec3(0); float w=0.0,m=0.0; for(int k=0;k<4;k++){ ivec2 q=min(p*2+ivec2(k&1,k>>1),z); float s=coc(q,texelFetch(tLin,q,0).r); vec4 C=texelFetch(tS,q,0); float g=(abs(s)+0.002)*(C.a>0.0?1.0:0.02); c+=min(C.rgb,vec3(3.0))*g; w+=g; if(abs(s)>abs(m))m=s; } imageStore(o,p,vec4(c/w,m)); }
+)";
+inline const char* kDofBlur = R"(
+layout(binding=0) uniform sampler2D tS; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uRadius; const int N=56;
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec2 uv=(vec2(p)+0.5)*uPx; vec4 C=texelFetch(tS,p,0); float me=abs(C.a)*uRadius; vec3 sum=C.rgb*(0.01+min(me,1.0)); float w=0.01+min(me,1.0),near=C.a<0.0?min(me,1.0):0.0;
+  for(int i=0;i<N;i++){ float r=uRadius*sqrt((float(i)+0.5)/float(N)),a=float(i)*2.39996323; vec4 s=textureLod(tS,uv+vec2(cos(a),sin(a))*r*uPx,0.0); float z=abs(s.a)*uRadius; if(s.a>C.a)z=min(z,me*1.6+(me<0.5?0.0:1.0)); // what lies behind never runs over what is sharp in front
+    float k=smoothstep(r-1.0,r+1.0,z); if(C.a==0.0||me<0.5)k=max(k,abs(s.a)*0.004); float h=1.0+2.5*max(0.0,luma(s.rgb)-0.75); sum+=s.rgb*k*h; w+=k*h; if(s.a<0.0)near+=k*min(uRadius*uRadius/max(z*z,1.0),float(N))/float(N); }
+  imageStore(o,p,vec4(sum/w,clamp(near,0.0,1.0))); }
+)";
+inline const char* kDofJoin = DUO_COC R"(
+layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tLin; layout(binding=4) uniform sampler2D tB; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uRadius;
+void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 C=texelFetch(tS,p,0); vec4 b=textureLod(tB,(vec2(p)+0.5)*uPx,0.0); float s=abs(coc(p,texelFetch(tLin,p,0).r))*uRadius; bool flat2=uHasAttr!=0&&(texelFetch(tAttr,p,0).r&AF_ORTHO)!=0u; float a=flat2?0.0:max(smoothstep(0.25,1.5,s),b.a); imageStore(o,p,vec4(mix(C.rgb,b.rgb,a),C.a)); }
+)";
 inline const char* kGrade = R"(
-layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBloom; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uExposure,uContrast,uSat,uBloom,uVig,uSharp; layout(binding=2) uniform usampler2D tAttr; uniform int uHasAttr;
+layout(binding=0) uniform sampler2D tS; layout(binding=1) uniform sampler2D tBloom; layout(rgba16f,binding=0) uniform writeonly image2D o; uniform float uExposure,uContrast,uSat,uBloom,uVig,uSharp,uWarm; layout(binding=2) uniform usampler2D tAttr; uniform int uHasAttr;
 vec3 F(ivec2 p){ return texelFetch(tS,clamp(p,ivec2(0),uSize-1),0).rgb; }
 void main(){ ivec2 p=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(p,uSize)))return; vec4 C=texelFetch(tS,p,0); vec3 c=C.rgb; vec2 uv=(vec2(p)+0.5)*uPx;
   if(uSharp>0.0){ vec3 a=F(p+ivec2(0,1)),b=F(p-ivec2(0,1)),d=F(p+ivec2(1,0)),e=F(p-ivec2(1,0)); vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e))); vec3 amp=sqrt(clamp(min(mn,1.0-min(mx,1.0))/max(mx,1e-3),0.0,1.0)); vec3 w=-amp*mix(0.08,0.2,min(uSharp,1.0))*min(uSharp*4.0,1.0); c=clamp((c+(a+b+d+e)*w)/(1.0+4.0*w),0.0,2.0); }
   if(uBloom>0.0&&(uHasAttr==0||(texelFetch(tAttr,p,0).r&AF_ORTHO)==0u)){ vec3 b=textureLod(tBloom,uv,0.0).rgb*uBloom*0.55; c=c+b*(1.0-clamp(c,0.0,1.0)*0.6); }
   if(uExposure!=1.0)c*=uExposure; if(uContrast!=1.0)c=max((c-0.5)*uContrast+0.5,0.0); if(uSat!=1.0)c=max(mix(vec3(luma(c)),c,uSat),0.0);
+  if(uWarm!=0.0){ float l=clamp(luma(c),0.0,1.0); vec3 hi=uWarm>0.0?vec3(1.13,1.0,0.78):vec3(0.70,0.92,1.24),lo=uWarm>0.0?vec3(0.93,0.97,1.10):vec3(0.72,0.90,1.26); c*=mix(vec3(1),mix(lo,hi,smoothstep(0.05,0.65,l)),abs(uWarm)); }
   if(uVig>0.0){ vec2 v=(uv-0.5)*vec2(1.0,0.85); float r=dot(v,v)*2.2; c*=1.0-uVig*smoothstep(0.12,1.0,r)*0.95; }
   imageStore(o,p,vec4(c,C.a)); }
 )";

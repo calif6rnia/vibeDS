@@ -40,6 +40,18 @@ PageSplit {
         Txt { anchors { left: parent.left; leftMargin: 18; right: onb.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: "Standard shows the original picture. These settings apply to Remaster."; role: "label"; wrapMode: Text.WordWrap }
         GlassButton { id: onb; objectName: "btn_remaster_on"; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } kind: "primary"; text: "Turn on"; onClicked: Cfg.gfx_remaster = true } }
     Card {
+        id: sty; title: "Style"; gap: 10
+        property int rev: 0
+        Connections { target: CfgStore; function onOverridesChanged() { sty.rev++ } }
+        readonly property var list: CfgStore.styleList()
+        readonly property var now: { for (var i = 0; i < list.length; ++i) if (list[i].id === Cfg.gfx_style) return list[i]; return list[0] }
+        readonly property bool changed: { void rev; return CfgStore.styleChanged() }
+        Segmented { objectName: "ctl_style"; width: parent.width; stretch: true; implicitHeight: 40; enabled: !page.std; options: sty.list.map(function (s) { return { v: s.id, t: s.name } }); value: sty.now.id; onPicked: function (v) { CfgStore.applyStyle(v) } }
+        Txt { objectName: "style_text"; width: parent.width; wrapMode: Text.WordWrap; role: "caption"; tone: "2"
+            text: sty.now.text + (sty.changed ? ", with your changes" : "") + ". " + (Ui.inGame ? "Saved for this game only." : "Used by every game that has no style of its own.") }
+        GlassButton { objectName: "btn_style_again"; visible: sty.changed && !page.std; icon: "reset"; text: "Undo my changes"; onClicked: CfgStore.applyStyle(sty.now.id) }
+    }
+    Card {
         title: "Lighting"
         SegmentRow { objectName: "set_ao"; key: "gfx_ao"; title: "Ambient occlusion"; desc: "Soft contact shade where surfaces meet"; options: [{ v: 0, t: "Off" }, { v: 1, t: "SSAO" }, { v: 2, t: "MXAO" }]; reason: page.off }
         SliderRow { key: "gfx_ao_distance"; title: "Occlusion distance"; from: 0.2; to: 3; step: 0.1; decimals: 1; reason: page.noAo }
@@ -71,6 +83,7 @@ PageSplit {
         title: "Textures and sharpness"
         SegmentRow { key: "gfx_texfilter"; title: "Texture filter"; desc: "How texture pixels become smooth art"; reason: page.off
             options: [{ v: 0, t: "Off" }, { v: 1, t: "Soft" }, { v: 2, t: "Cubic" }, { v: 3, t: "Painted" }, { v: 4, t: "Fitted" }] }
+        SegmentRow { key: "gfx_sprites"; title: "Characters"; desc: "Small figures that games draw as flat pictures"; options: [{ v: 0, t: "Pixels" }, { v: 1, t: "Clean edges" }, { v: 2, t: "Like textures" }]; reason: page.off }
         SegmentRow { key: "gfx_texscale"; title: "Texture upscaling"; desc: "Redraws game textures at 2 or 4 times their size"; options: [{ v: 1, t: "1\u00d7" }, { v: 2, t: "2\u00d7" }, { v: 4, t: "4\u00d7" }]; reason: page.off || (Cfg.gfx_texfilter < 2 ? "Choose the Cubic, Painted or Fitted filter first" : "") }
         SliderRow { key: "gfx_scale"; title: "3D resolution"; from: 0; to: 8; step: 1; decimals: 0; format: function (v) { return v < 1 ? "Auto" : Math.round(v) + "\u00d7" }; reason: page.off
             // size of the big picture (the menu itself only draws a small preview)
@@ -101,6 +114,7 @@ PageSplit {
         title: "2D and text"
         SegmentRow { key: "gfx_uifilter"; title: "2D layers"; desc: "Menus, sprites and backgrounds"; options: [{ v: 0, t: "Pixels" }, { v: 1, t: "Soft" }, { v: 2, t: "Clean edges" }]; reason: page.off }
         SwitchRow { key: "gfx_hires_font"; title: "Flex font"; desc: "Redraws each letter from its pixels, same style and spacing"; reason: page.off }
+        SwitchRow { key: "gfx_auto_font"; title: "Find letters by itself"; desc: "Redraws text in any game, also without a profile for its font"; reason: page.off || (Cfg.gfx_hires_font ? "" : "Turn on Flex font first") }
         SwitchRow { key: "gfx_hires_icons"; title: "High-resolution icons"; desc: "Uses upscaled item icons from the profile"; reason: page.off }
     }
     Card {
@@ -110,6 +124,9 @@ PageSplit {
         SliderRow { key: "gfx_saturation"; title: "Saturation"; from: 0; to: 2; step: 0.05; reason: page.off }
         SliderRow { key: "gfx_bloom"; title: "Bloom"; from: 0; to: 1; step: 0.05; reason: page.off }
         SliderRow { key: "gfx_vignette"; title: "Vignette"; from: 0; to: 1; step: 0.05; reason: page.off }
+        SliderRow { key: "gfx_warmth"; title: "Warmth"; desc: "Cool moonlight, or warm sunlight"; from: -1; to: 1; step: 0.05; reason: page.off }
+        SliderRow { key: "gfx_dof"; title: "Depth blur"; desc: "Softens what is in front of and behind the character"; from: 0; to: 1; step: 0.05; reason: page.off }
+        SliderRow { key: "gfx_dof_range"; title: "Sharp zone"; desc: "Depth around the character that stays sharp"; from: 0; to: 0.9; step: 0.05; reason: page.off || (Cfg.gfx_dof > 0 ? "" : "Turn on depth blur first") }
         SliderRow { key: "gfx_sharpen"; title: "Sharpen"; from: 0; to: 1; step: 0.05; reason: page.off }
         SettingRow {
             id: shr; key: "gfx_shader"; title: "Shader"; reason: page.off

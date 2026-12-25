@@ -8,6 +8,11 @@ struct FlexHint{ uint8_t w,h; uint64_t key; const char* draw; };
 // the key is a hash of the pixel rows, so no pixels of any game are stored here
 static uint64_t flexKey(const uint16_t* rows,int w,int h){ uint64_t x=0xcbf29ce484222325ull; auto add=[&](uint64_t v){ x=(x^v)*0x100000001b3ull; }; add((uint64_t)w); add((uint64_t)h); for(int y=0;y<h;y++) add(rows[y]); return x; }
 static const FlexHint kFlexHints[]={
+    {5,9,0x8fe7178a5562ffa7ull,"w .8 O 1.15 2 .75 1.55 O 3.85 7 .75 1.55 S 4.6 0 .4 9"}, // Pokemon %
+    {5,9,0xd312f0b62889b340ull,"w .75 O 2.35 4.6 .8 1.5 M 4.2 8.1 L 2.8 8.6 H .4 5.5 L .4 3.5 V 2.5 .4 H 4.6 3.5 L 4.6 5.2 V 4 6.2 H 3.2 5.2 L 3.2 3.4"}, // Pokemon @
+    {5,10,0x542e7e726b9bd53eull,"w .9 M .47 0 L 1.25 9.5 L 2.5 5.4 L 3.75 9.5 L 4.53 0"}, // Pokemon W
+    {3,7,0xb643c44b558d110aull,"w .95 O 1.5 4.95 1.02 1.57 M 2.6 .5 H .48 3.3 L .48 5"}, // Pokemon 6
+    {3,7,0xa55075391172cc81ull,"w .95 O 1.5 2.05 1.02 1.57 M .4 6.5 H 2.52 3.7 L 2.52 2"}, // Pokemon 9
     {5,9,0xaf854d5c96aadef1ull,"w .95 S 2.15 0 .5 9 S 2.85 0 4.5 9 R 1 5 4 6"}, // fontA 65
     {5,8,0xfdb040f778f7af3cull,"w .95 S 2.15 0 .5 8 S 2.85 0 4.5 8 R 1 4 4 5"}, // fontA 192
     {5,7,0xaff1aebf419cff74ull,"w .95 S 2.15 0 .5 7 S 2.85 0 4.5 7 R 1 4 4 5"}, // fontB 65

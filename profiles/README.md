@@ -32,7 +32,7 @@ A profile is one JSON file. Shipped profiles live in `profiles/` next to the pro
 * `materialSets`: `{models, textures}` for games that keep geometry and textures in separate files
 * `paletteSets`: `{textures, palettes, pairs:[[texture, palette]]}` for palettes swapped at run time
 * `trees`: `{style: broadleaf|cedar|palm, models, textureDir, palettes, leaf, trunk, leafPalette, trunkPalette, leafSize, density, layers}`
-* `fonts`: `{name, image, attr, head}`, 1 bit per pixel cells with a width table
+* `fonts`: `{name, image, attr, head}`, 1 bit per pixel cells with a width table; or `{name, nftr}` with a Nintendo font file (NFTR, 2 bits per pixel, letter and drop shadow), `"a/0/2/3:0"` means file 0 of that NARC archive. Western letters only. A game without fonts in its profile is searched for such files by itself, and other text is found on the screen (`gfx_auto_font`, can be set per profile)
 * `icons`: `{images, palette, size, sheetTiles}`, 4 bits per pixel tiles
 * `iconModels`: `{icons:[names], models, yaw, pitch}` renders icons from models
 

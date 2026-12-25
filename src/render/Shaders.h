@@ -230,7 +230,7 @@ void main(){
   if(uHaveScene==1 && suv.x>=0.0 && suv.x<=1.0){ vec4 s=scene(suv); col=mix(col,s.rgb,s.a); sa=s.a;
     if(uComp==1){ ivec2 as=textureSize(tAttr,0); vec2 g=suv*vec2(as)-0.5,b=floor(g),f=g-b; sky=0.0; for(int i=0;i<4;i++){ ivec2 k=ivec2(i&1,i>>1); uint a=texelFetch(tAttr,clamp(ivec2(b)+k,ivec2(0),as-1),0).r; vec2 w=mix(1.0-f,f,vec2(k)); if((a&5u)!=1u) sky+=w.x*w.y; } } } // stars end softly behind an outline
   if(uComp==1){ vec2 d=(p-uCompRect.xy)/uCompRect.zw; if(all(greaterThanEqual(d,vec2(0)))&&all(lessThanEqual(d,vec2(1)))&&(uCompSky==0||sky>0.0)){ vec4 c=texture(tComp,d); col=mix(col,c.rgb,uCompSky==0?c.a:c.a*sky); } }
-  if(uHideUi==0){ vec4 a=side?texture(tSide,vec2(0.5,p.y)):layer(tAbove,q); col=clamp(a.rgb+a.a*col,0,1); }
+  if(uHideUi==0){ vec4 a=side?texture(tSide,vec2(cx<0.0?0.25:0.75,p.y)):layer(tAbove,q); col=clamp(a.rgb+a.a*col,0,1); }
   o=vec4(col,1);
 #endif
 })";
@@ -244,6 +244,8 @@ void main(){ vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1), a=aR.xy/vec2(256,192), b
   vH=max(aT.x*uOut.y/384.0,0.5); vS=vec2((k.x*2.0-1.0)*(vH+1.0),k.y); vC=aC; vec2 p=mix(a,b,k.y)+n*vS.x; gl_Position=vec4(p/uOut*2.0-1.0,0,1); })";
 static const char* kLineFS = R"(
 in vec4 vC; noperspective in vec2 vS; flat in float vH; out vec4 o; void main(){ o=vec4(vC.rgb,vC.a*clamp(vH+0.5-abs(vS.x),0.0,1.0)*smoothstep(0.0,0.6,vS.y)*(1.0-smoothstep(0.97,1.0,vS.y)*0.5)); })";
+static const char* kHoldFS = R"(
+layout(binding=0) uniform sampler2D t; uniform vec3 uGain,uOffset; uniform vec4 uPlace; uniform vec2 uSize; out vec4 o; void main(){ vec2 p=gl_FragCoord.xy/uSize; vec4 c=texture(t,(p-0.5)*uPlace.x+0.5+uPlace.yz); o=vec4(clamp(c.rgb*uGain+uOffset,0.0,1.0),c.a); })";
 static const char* kSprFS = R"(
 in vec2 vT; in vec4 vC; out vec4 o; layout(binding=0) uniform sampler2D t; uniform int uGlyph;
 void main(){ if(uGlyph==0){ o=texture(t,vT)*vC; return; }

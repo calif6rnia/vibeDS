@@ -3,13 +3,19 @@ Two screens, one light. A Nintendo DS emulator for Windows x64 with a remastered
 
 You need your own game dumps. vibeDS contains no games, BIOS files or game artwork. Enhancement packs are built on your PC from your own ROM.
 
-**Status: work in progress.** See [FEATURES.md](FEATURES.md) for what is verified, partial and untested, and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for open problems. Tested with one commercial game and small homebrew programs only.
+**Status: work in progress.** See [FEATURES.md](FEATURES.md) for what is verified, partial and untested, and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for open problems. Tested with Animal Crossing: Wild World, parts of Pokémon Black 2, short scenes of Ace Attorney Investigations and Gyakuten Kenji 2 and small homebrew programs only.
 
 The repository and the download contain no games, no BIOS files, no game artwork and no pictures of commercial games. Not affiliated with Nintendo or the melonDS project.
 
 ## Run
 [Download vibeDS for Windows](https://github.com/calif6rnia/vibeDS/releases/latest) (`vibeDS-win64.zip`) and unzip it, or build it (below). Start `vibeDS.exe`, drop a `.nds` file on the window. Settings, saves, states, clips and packs go to `user/` next to the program (delete `portable.txt` to use `%APPDATA%/vibeDS`).
 Requirements: Windows 10 1903 or later (Windows 11 for the translucent backdrop), x64, a GPU with OpenGL 4.3 (GeForce, Radeon or Intel; tested on a GeForce RTX 4070 only). On a PC with two graphics chips the faster one is requested. Ray tracing is experimental and off by default; it uses OpenGL compute shaders, so it does not need an RTX card.
+
+## Styles
+Graphics > Style changes the whole look with one click, and every game keeps its own: **Remaster** (made for the game), **Diorama** (pixel characters in a warm, ray-traced miniature with depth blur, like modern HD-2D games), **Painted**, **Moonlight** and **Pixels**. All sliders can still be changed afterwards.
+
+## Letters
+Text is redrawn sharply, also in games without a profile: from the font of a profile, from Nintendo font files found in the game, or from the letters on the screen in any script. Seen working in four commercial games so far. Graphics > Find letters by itself turns this off for a game. What stays pixelated is listed in the known issues (34).
 
 ## Build
 0. Folder layout: this repository as `vibeDS/`, with the melonDS 1.1 source beside it as `melonDS-master/`: `git clone --branch 1.1 --depth 1 https://github.com/melonDS-emu/melonDS melonDS-master`.

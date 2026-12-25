@@ -12,8 +12,8 @@
     "gfx_ao": 2, "gfx_ao_distance": 2.4, "gfx_ao_strength": 0.7,
     "gfx_shadows": true, "gfx_shadow_strength": 0.85, "gfx_sun_azimuth": 40.0, "gfx_sun_elevation": 24.0,
     "gfx_shading": true, "gfx_shading_strength": 0.9,
-    "gfx_rim": true, "gfx_rim_strength": 0.6, "gfx_smooth_amount": 0.7, "gfx_texfilter": 3,
-    "gfx_hires_font": true, "gfx_hires_icons": true, "gfx_billboards": true, "gfx_replacements": true
+    "gfx_rim": true, "gfx_rim_strength": 0.6, "gfx_smooth": true, "gfx_smooth_amount": 0.7, "gfx_sprites": 2, "gfx_texfilter": 3,
+    "gfx_hires_font": true, "gfx_auto_font": false, "gfx_hires_icons": true, "gfx_billboards": true, "gfx_replacements": true
   },
   "patches": [
     {"name": "Widescreen draw range", "enabled": true, "revision": 0, "codes": ["5221D074 00012000","0221D074 00022000","D2000000 00000000","5221CE98 61382009","0221CE98 61382011","D2000000 00000000","5221D54C 43C12008","0221D54C 43C12010","D2000000 00000000","5221D56C 200D6178","0221D56C 200F6178","D2000000 00000000","5221D088 FFFE3E00","0221D088 FFFDFE00","D2000000 00000000","5221D090 FFFEB600","0221D090 FFFE9600","D2000000 00000000","5221D528 1C38DA27","0221D528 1C3846C0","D2000000 00000000"]},

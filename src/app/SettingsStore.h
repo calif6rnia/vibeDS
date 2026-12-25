@@ -38,6 +38,10 @@ public:
     Q_INVOKABLE bool chosen(const QString& key) const { return game.contains(key)||global.contains(key); }   // the user has set it, for this game or for all
     Q_INVOKABLE bool fromProfile(const QString& key) const { return !game.contains(key)&&prof.contains(key); }
     Q_INVOKABLE QVariant defaultValue(const QString& key) const { return defs.value(key); }
+    // Looks (Styles.h). In a game a style belongs to that game, otherwise it is for every game that has none of its own.
+    Q_INVOKABLE QVariantList styleList() const;        // {id,name,text}
+    Q_INVOKABLE void applyStyle(const QString& id);    // puts the values of the style in place of the ones another style or the user had set
+    Q_INVOKABLE bool styleChanged() const;             // a value was changed after the style was picked
     QVariant write(const QString& key, const QVariant& v);  // from QML
     void flush();
 signals:

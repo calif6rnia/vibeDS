@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "pokemon5",
+  "name": "Pokémon Black, White, Black 2 and White 2",
+  "author": "vibeDS",
+  "version": "1.0",
+  "summary": "The town and the battle on the main screen, characters as crisp pixel figures, buildings with their own straight edges and a light that keeps the colours of the game.",
+  "features": ["Redrawn letters", "Crisp pixel characters", "Straight building edges", "Gentle sunlight and shadows", "Sharp picture through doors and fades", "Top screen as main screen"],
+  "match": { "codes": ["IRE?", "IRD?", "IRB?", "IRA?"] },
+  "settings": {
+    "disp_main": 1,
+    "gfx_billboards": false, "gfx_sprites": 0, "gfx_smooth": false,
+    "gfx_shading": true, "gfx_shading_strength": 0.35, "gfx_shadow_strength": 0.7
+  },
+  "pack": {
+    "fonts": [
+      { "name": "large", "nftr": "a/0/2/3:0" },
+      { "name": "small", "nftr": "a/0/2/3:1" },
+      { "name": "medium", "nftr": "a/0/2/3:2" }
+    ]
+  },
+  "camera": { "zoom": 1.0, "perspective": 0.0, "zoomRange": [0.6, 2.5], "pitchRange": [-45, 45], "yawRange": [-75, 75], "widescreenMax": 2.3333 }
+}

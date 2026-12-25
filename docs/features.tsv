@@ -106,3 +106,5 @@ EDGES	trailer	Smooth outlines on every surface, automatic 3D resolution	render	S
 MOTION	owner	Even motion at the refresh rate of the screen	scene/app	Steps of ground, trees and player measured during a walk
 SPEED	owner	Speed at 2560x1440 with the owner's settings	render	Frame rate and evenness, old and new way in one run
 RT	owner	Ray tracing (experimental, off by default)	fx	Each mode changes the picture, stands still, off returns the same picture
+STYLE	owner	Styles for the picture, per game	fx/app	Real clicks: every style changes the picture and its settings, only for this game; Remaster restores the first picture
+LETTERS	owner	Redraw text in any game without a profile	profile/render	Finds letters on pictures made for the test (test_letters), live on/off, off returns the original pixels

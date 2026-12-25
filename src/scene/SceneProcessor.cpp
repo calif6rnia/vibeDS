@@ -179,14 +179,17 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
             M4 m=B; if(e>2e-5)/* also the slowest motion: a threshold here showed breathing and swaying at the game's own rate */m=interp(A1,B,t,len(o.mc)<3*o.radius+0.01f?V3{}:o.mc,&snap); ms[k]=o.ortho?m:mul(m,cam); }
         if(lp)st.interpolated++;
         int pa1=(Q.polygons[o.firstPoly].attr>>16)&31; float alpha=pa1?pa1/31.f:1.f; if(lp){int pa0=(P->scene->polygons[it.po->firstPoly].attr>>16)&31; if(pa0&&pa1)alpha=(pa0+(pa1-pa0)*tc)/31.f;}
-        float tw=1,th=1; uint32_t tp=Q.polygons[o.firstPoly].texParam; if(o.tex>=0){tw=Q.textures[o.tex]->w;th=Q.textures[o.tex]->h;} float dim[2]={tw,th},shift[2]={0,0}; bool uvSnap[2]={false,false};
+        float tw=1,th=1; uint32_t tp=Q.polygons[o.firstPoly].texParam; if(o.tex>=0){tw=Q.textures[o.tex]->w;th=Q.textures[o.tex]->h;} float dim[2]={tw,th},shift[2]={0,0}; bool uvSnap[2]={false,false}; const bool newPic=lp&&o.tex>=0&&it.po->tex>=0&&Q.textures[o.tex]->hash!=P->scene->textures[it.po->tex]->hash;
         const CapVertex* v0=lp?&P->scene->vertices[it.po->vtx0]:nullptr; const CapVertex* v1=&Q.vertices[o.vtx0];
-        if(lp)for(int k=0;k<2;k++){ double sum=0;for(uint32_t i=0;i<o.vtxCount;i++)sum+=v1[i].uv[k]-v0[i].uv[k]; sum/=16.0*o.vtxCount; bool rep=tp>>(16+k)&1,flip=tp>>(18+k)&1; double per=dim[k]*(flip?2:1); if(rep)shift[k]=float(std::round(sum/per)*per); double d=std::fabs(sum-shift[k]); if(d>dim[k]*0.26)uvSnap[k]=true; }
+        if(lp)for(int k=0;k<2;k++){ double sum=0;for(uint32_t i=0;i<o.vtxCount;i++)sum+=v1[i].uv[k]-v0[i].uv[k]; sum/=16.0*o.vtxCount; bool rep=tp>>(16+k)&1,flip=tp>>(18+k)&1; double per=dim[k]*(flip?2:1); if(rep)shift[k]=float(std::round(sum/per)*per); double d=std::fabs(sum-shift[k]); if(d>dim[k]*0.26)uvSnap[k]=true;
+            // The next picture of an animation, from the same sheet or mirrored: a jump by a good part of the shown piece. It is switched, not slid through the sheet.
+            float a=1e9f,b=-1e9f,mx=0; for(uint32_t i=0;i<o.vtxCount;i++){const float u=v1[i].uv[k]/16.f;a=std::min(a,u);b=std::max(b,u);mx=std::max(mx,std::fabs(u-v0[i].uv[k]/16.f-shift[k]));} if(mx>0.2f*(b-a)+0.5f)uvSnap[k]=true; }
+        if(uvSnap[0]||uvSnap[1]||newPic)uvSnap[0]=uvSnap[1]=true;
         auto h=hist.find(o.id); bool hh=h!=hist.end()&&h->second.stamp+1==stamp&&h->second.p.size()==o.vtxCount;
         for(uint32_t i=0;i<o.vtxCount;i++){ auto&q=tmp[it.base+i]; auto&v=v1[i]; int sl=A.slot[o.vtx0+i]; V3 mp{v.pos[0]/4096.f,v.pos[1]/4096.f,v.pos[2]/4096.f};
             if(lp&&!snap&&(v0[i].pos[0]!=v.pos[0]||v0[i].pos[1]!=v.pos[1]||v0[i].pos[2]!=v.pos[2]))mp=lerp({v0[i].pos[0]/4096.f,v0[i].pos[1]/4096.f,v0[i].pos[2]/4096.f},mp,t);
             q.pos=sl<(int)ms.size()?(lerping?xf(ms[sl],mp):A.view[o.vtx0+i]):A.view[o.vtx0+i];
-            for(int k=0;k<2;k++){float u=v.uv[k]/16.f;if(lp){float u0=v0[i].uv[k]/16.f+shift[k];u=uvSnap[k]?(t<0.5f?u0:u):u0+(u-u0)*t;}q.uv[k]=u/dim[k];}
+            for(int k=0;k<2;k++){float u=v.uv[k]/16.f;if(lp){float u0=v0[i].uv[k]/16.f+shift[k];u=uvSnap[k]?(t<0.5f&&!newPic?u0-shift[k]:u):u0+(u-u0)*t;}q.uv[k]=u/dim[k];}
             for(int k=0;k<3;k++)q.col[k]=(lp?v0[i].color[k]+(v.color[k]-v0[i].color[k])*tc:v.color[k])/31.f; q.col[3]=alpha;
             q.prev=hh?h->second.p[i]:o.ortho?q.pos:xf(back,q.pos); }
         auto&H=h!=hist.end()?h->second:hist[o.id]; H.stamp=stamp; H.p.resize(o.vtxCount); for(uint32_t i=0;i<o.vtxCount;i++)H.p[i]=tmp[it.base+i].pos;
@@ -232,7 +235,7 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
             for(size_t k=ii;k-->0&&items[k].o->matHash==o.matHash;){int tt=items[k].o->tex;if(tt>=0&&items[k].A==it.A&&std::count(rm->alsoHide.begin(),rm->alsoHide.end(),Q.textures[tt]->hash))drop[k]=1;} continue; }
         if(tags&&prof&&tx){ for(size_t k=ii;k-->0&&items[k].o->matHash==o.matHash;)if(drop[k]&&items[k].o->tex>=0&&items[k].A==it.A){auto r=prof->mesh(Q.textures[items[k].o->tex]->hash);if(r&&std::count(r->alsoHide.begin(),r->alsoHide.end(),tx->hash))drop[ii]=1;} }
         // flat pictures facing the camera
-        BillboardPref br=prof&&tx?prof->billboard(tx->hash):BillboardPref{}; bool canB=S.gfx_billboards&&!o.ortho&&tx&&tx->hasAlpha&&!tx->translucent&&!(f&RD_Translucent)&&!(f&RD_DepthEqual)&&br.mode!=BillboardMode::Off&&tx->w>=16&&tx->h>=16&&!(tags&(TT_UI|TT_Shadow|TT_Sky));
+        BillboardPref br=prof&&tx?prof->billboard(tx->hash):BillboardPref{}; bool canB=!o.ortho&&tx&&tx->hasAlpha&&!tx->translucent&&!(f&RD_Translucent)&&!(f&RD_DepthEqual)&&br.mode!=BillboardMode::Off&&tx->w>=16&&tx->h>=16&&!(tags&(TT_UI|TT_Shadow|TT_Sky));
         if(canB&&((o.polyCount==1&&p.count==4)||(o.polyCount==2&&p.count==3)||((br.mode==BillboardMode::Solid||br.mode==BillboardMode::Revolve||br.mode==BillboardMode::Cross)&&o.polyCount<=64))){ uint32_t done=0,used=0; for(uint32_t pp=0;pp<o.polyCount;pp+=used){ auto&pg=Q.polygons[o.firstPoly+pp]; Tmp q[4]; const Tmp* f0=&tmp[it.base+pg.firstVertex-o.vtx0];
             if(pg.count==4){ used=1; for(int k=0;k<4;k++)q[k]=f0[k]; }
             else { used=2; if(pp+1>=o.polyCount||Q.polygons[o.firstPoly+pp+1].count!=3)break; const Tmp* f1=&tmp[it.base+Q.polygons[o.firstPoly+pp+1].firstVertex-o.vtx0]; int un=-1,um=-1,ns=0; // two triangles sharing the diagonal
@@ -241,7 +244,8 @@ const RenderScene& SceneProcessor::Impl::build(const PacketPtr& prev,const Packe
             V3 e1=q[1].pos-q[0].pos,e2=q[3].pos-q[0].pos; float l1=len(e1),l2=len(e2); if(l1<1e-4f||l2<1e-4f||len(q[2].pos-q[1].pos-e2)>0.05f*l2||std::fabs(dot(e1,e2))>0.05f*l1*l2)break;
             V3 nn=norm(cross(e1,e2)); if(nn.z<0)nn=nn*-1; V3 he=std::fabs(e1.x)*l2>std::fabs(e2.x)*l1?e1:e2; V3 ve=he.x==e1.x&&he.y==e1.y?e2:e1; V3 hn=norm(he),vn=norm(ve); if(vn.y<0)vn=vn*-1; bool flat=std::fabs(hn.y)<0.02f&&std::fabs(hn.z)<0.02f;
             auto&mm=it.A->pos[o.mats[0]].m; V3 my=norm(xf(cam,norm({(float)mm[4],(float)mm[5],(float)mm[6]}))-xf(cam,{})); // the model's own up axis
-            bool forced=br.mode==BillboardMode::Solid||br.mode==BillboardMode::Revolve||br.mode==BillboardMode::Cross, sph=nn.z>0.9995f&&up.y<0.9995f, card=flat&&((dot(vn,my)>0.995f&&nn.z>0.3f)||(dot(vn,my)>0.5f&&dot(vn,my)<0.97f&&nn.z>0.7f))&&l1<0.3f*it.A->span&&l2<0.3f*it.A->span; if(!forced&&!(flat&&(sph||card)))break;
+            bool forced=br.mode==BillboardMode::Solid||br.mode==BillboardMode::Revolve||br.mode==BillboardMode::Cross, sph=nn.z>0.9995f&&up.y<0.9995f, card=flat&&((dot(vn,my)>0.995f&&nn.z>0.3f)||(dot(vn,my)>0.5f&&dot(vn,my)<0.97f&&nn.z>0.7f))&&l1<0.3f*it.A->span&&l2<0.3f*it.A->span; if(!forced&&!(flat&&(sph||card))){ if(flat&&nn.z>0.5f&&o.polyCount==used&&!S.gfx_billboards)f|=RD_Billboard; break; }
+            /* big pictures (creatures in a battle) are fine artwork and are often drawn as a 2D layer a moment later: they get the look of that */ { float u0=9,u1=-9,v0=9,v1=-9; for(auto&w:q){u0=std::min(u0,w.uv[0]);u1=std::max(u1,w.uv[0]);v0=std::min(v0,w.uv[1]);v1=std::max(v1,w.uv[1]);} if(!forced&&std::max((u1-u0)*tx->w,(v1-v0)*tx->h)<72)f|=RD_Sprite; } if(!S.gfx_billboards){if(o.polyCount==used)f|=RD_Billboard;break;}
             // corner with the smallest x and largest y, axis aligned uv
             if(he.x<0)he=he*-1; if(ve.y<0)ve=ve*-1; V3 ctr=(q[0].pos+q[2].pos)*0.5f; int bl=0,brc=0,tl=0; float b0=1e30f,b1=1e30f,b2=1e30f; for(int k=0;k<4;k++){V3 w=q[k].pos-ctr;float x=dot(w,norm(he)),y=dot(w,norm(ve));if(x+y<b0){b0=x+y;bl=k;}if(-x+y<b1){b1=-x+y;brc=k;}if(x-y<b2){b2=x-y;tl=k;}}
             float du[2]={q[brc].uv[0]-q[bl].uv[0],q[brc].uv[1]-q[bl].uv[1]},dv[2]={q[tl].uv[0]-q[bl].uv[0],q[tl].uv[1]-q[bl].uv[1]}; if(std::fabs(du[1])>0.02f||std::fabs(dv[0])>0.02f||std::fabs(du[0])<0.05f||std::fabs(dv[1])<0.05f)break;

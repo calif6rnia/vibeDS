@@ -49,8 +49,8 @@ static QJsonObject merge(const QJsonObject& p,const QJsonObject& c)
     QJsonObject r=p; for(auto it=c.begin();it!=c.end();++it){ const QString k=it.key(); if(it->isObject()&&r[k].isObject()&&k!="match") r[k]=merge(r[k].toObject(),it->toObject()); else if(it->isArray()&&QStringList{"textures","models","billboards"}.contains(k)&&r[k].isArray()){ QJsonArray a=r[k].toArray(); for(auto v:it->toArray()) a.append(v); r[k]=a; } else r[k]=*it; } return r;
 }
 struct ProfileManager::Impl {
-    QString data; QStringList shipped; mutable std::mutex mx; std::vector<Entry> entries; std::mutex buildMx;
-    QString rom; std::string code; int rev=0; uint32_t crc=0; Entry cur; QJsonObject eff; bool haveGame=false; ProfilePtr rt; PackPtr pack; QString packFile;
+    QString data; QStringList shipped; mutable std::mutex mx; std::vector<Entry> entries; std::mutex buildMx; std::atomic<bool> stop{false};
+    QString rom; std::string code; int rev=0; uint32_t crc=0; Entry cur; QJsonObject eff; bool haveGame=false; ProfilePtr rt; PackPtr pack; QString packFile; std::shared_ptr<const HiresText> found; /* fonts that turned up in a game without a profile of its own */
     QString status="none",stage; double prog=0; std::thread worker;
     void scan(){ std::vector<Entry> v; auto add=[&](const QString& dir,bool user){ for(auto&f:QDir(dir).entryInfoList({"*.json"},QDir::Files,QDir::Name)){ Entry e; e.file=f.filePath(); e.user=user; QFile q(e.file); if(!q.open(QIODevice::ReadOnly)) continue; QJsonParseError pe; auto doc=QJsonDocument::fromJson(q.readAll(),&pe); if(pe.error!=QJsonParseError::NoError){ e.error=QString("%1: %2 at byte %3").arg(f.fileName(),pe.errorString()).arg(pe.offset); e.id=f.completeBaseName(); } else { e.json=doc.object(); e.id=e.json["id"].toString(f.completeBaseName()); e.error=validate(e.json,e.file).join("\n"); }
                 if(e.error.isEmpty()) std::erase_if(v,[&](auto&o){return o.id==e.id&&(user||!o.user);}); v.push_back(e); } };
@@ -76,6 +76,7 @@ std::shared_ptr<ProfileRuntime> ProfileManager::Impl::make(const QJsonObject& o,
     for(auto v:o["billboards"].toArray()){ auto q=v.toObject(); BillboardPref b; auto i=modes().find(q["mode"].toString()); if(i!=modes().end())b.mode=i->second; b.depth=q["depth"].toDouble(.35); each(q["match"].toObject(),[&](uint64_t h,const std::string&){r->billboards[h]=b;}); }
     for(auto v:o["compose"].toArray()){ auto q=v.toObject(); ComposeRule k; k.id=S(q["id"]);k.source=S(q["source"]); if(k.source=="sky"){ r->skyAbove=true; continue; } auto a=q["from"].toArray(),b=q["to"].toArray(); for(int i=0;i<4;i++){k.srcRect[i]=a[i].toDouble();k.dstRect[i]=b[i].toDouble();} k.threshold=q["threshold"].toDouble(.1);k.gain=q["gain"].toDouble(1);k.nightOnly=q["nightOnly"].toBool(true); r->compose.push_back(k); }
     if(pk){ r->meshes=pk->meshes; r->text=pk->text; if(pk->text)r->atlas=pk->text->atlas; }
+    if(!r->text&&found){ r->text=found; r->atlas=found->atlas; r->autoText=true; }
     return r;
 }
 ProfileManager::ProfileManager(const QString& dir,QObject* p):QObject(p),d(new Impl)
@@ -84,11 +85,11 @@ ProfileManager::ProfileManager(const QString& dir,QObject* p):QObject(p),d(new I
 }
 ProfileManager::~ProfileManager(){ if(d->worker.joinable()) d->worker.join(); }
 void ProfileManager::setShippedDirs(const QStringList& l){ d->shipped=l; reload(); }
-void ProfileManager::reload(){ d->scan(); emit listChanged(); if(d->haveGame){ const QString r=d->rom; PackPtr keep; QString file; { std::lock_guard l(d->mx); keep=d->pack; file=d->packFile; d->rom.clear(); } identify(r); if(keep&&!d->eff["pack"].toObject().isEmpty()){ std::lock_guard l(d->mx); d->pack=keep; d->packFile=file; d->rt=d->make(d->eff,keep); d->status="ready"; d->prog=1; } emit runtimeChanged(); emit packChanged(); } }
+void ProfileManager::reload(){ d->scan(); emit listChanged(); if(d->haveGame){ const QString r=d->rom; PackPtr keep; std::shared_ptr<const HiresText> fonts; QString file; { std::lock_guard l(d->mx); keep=d->pack; fonts=d->found; file=d->packFile; d->rom.clear(); } identify(r); if(keep&&!d->eff["pack"].toObject().isEmpty()){ std::lock_guard l(d->mx); d->pack=keep; d->packFile=file; d->rt=d->make(d->eff,keep); d->status="ready"; d->prog=1; } else if(fonts&&d->eff["pack"].toObject().isEmpty()){ std::lock_guard l(d->mx); d->found=fonts; d->rt=d->make(d->eff,nullptr); } emit runtimeChanged(); emit packChanged(); } }
 void ProfileManager::identify(const QString& rom)
 {
     std::string c,t; int rv=0; uint32_t cr=0; if(!nitro::Rom::readHeader(rom.toStdString(),c,t,rv,cr)){ emit notice("The game file cannot be read: "+rom); unload(); return; }
-    QString err; { std::lock_guard l(d->mx); if(d->haveGame&&d->rom==rom&&d->code==c&&d->rev==rv) return; const Entry* e=d->find(c,rv,cr); if(!e) for(auto&x:d->entries) if(x.id=="default"&&x.error.isEmpty()) e=&x; d->rom=rom;d->code=c;d->rev=rv;d->crc=cr;d->haveGame=true;d->pack=nullptr;d->packFile.clear();d->status="none";d->prog=0;d->stage.clear(); if(e){d->cur=*e;d->eff=d->resolve(*e,&err);} else {d->cur={};d->eff=QJsonObject{{"id","default"},{"name","Standard"}};} d->rt=d->make(d->eff,nullptr); }
+    QString err; { std::lock_guard l(d->mx); if(d->haveGame&&d->rom==rom&&d->code==c&&d->rev==rv) return; const Entry* e=d->find(c,rv,cr); if(!e) for(auto&x:d->entries) if(x.id=="default"&&x.error.isEmpty()) e=&x; d->rom=rom;d->code=c;d->rev=rv;d->crc=cr;d->haveGame=true;d->pack=nullptr;d->found=nullptr;d->packFile.clear();d->status="none";d->prog=0;d->stage.clear(); if(e){d->cur=*e;d->eff=d->resolve(*e,&err);} else {d->cur={};d->eff=QJsonObject{{"id","default"},{"name","Standard"}};} d->rt=d->make(d->eff,nullptr); }
     if(!err.isEmpty()) emit notice(err); emit runtimeChanged(); emit packChanged(); emit packsChanged();
 }
 bool ProfileManager::prepare(const QString& path,std::function<void(float,const char*)> pg)
@@ -97,13 +98,14 @@ bool ProfileManager::prepare(const QString& path,std::function<void(float,const 
     if(!same) identify(path); // signals are queued to receivers in other threads
     QJsonObject eff; { std::lock_guard l(d->mx); eff=d->eff; } { std::lock_guard l(d->mx); d->prog=.01; } if(pg)pg(.01f,"Preparing cartridge");
     nitro::Rom rom; std::string err; if(!rom.open(path.toStdString(),&err)){ emit notice(QString::fromStdString(err)); return false; }
-    if(eff["pack"].toObject().isEmpty()){ { std::lock_guard l(d->mx); if(d->rom==path){ d->status="none"; d->prog=0; } } emit packChanged(); if(pg)pg(1,"Profile ready"); return true; } // generic profile: nothing to build
+    if(eff["pack"].toObject().isEmpty()){ auto f=findFonts(rom,d->stop); { std::lock_guard l(d->mx); if(d->rom==path){ d->status="none"; d->prog=0; if(f){ d->found=f; d->rt=d->make(eff,nullptr); } } } if(f) emit runtimeChanged(); emit packChanged(); if(pg)pg(1,"Profile ready"); return true; } // generic profile: nothing to build
     QString code=QString::fromStdString(rom.gameCode); for(QChar&c:code) if(!c.isLetterOrNumber()) c='_'; const QString file=QString("%1/packs/%2_%3/pack.bin").arg(d->data,code).arg(rom.revision); const QByteArray st=packStamp(eff,rom);
     auto rep=[&](float f,const char* s){ { std::lock_guard l(d->mx); f=float(std::max<double>(f,d->prog)); d->prog=f;d->stage=s; } emit packChanged(); if(pg)pg(f,s); return true; };
     { std::lock_guard l(d->mx); d->status="building"; } rep(.02f,"Preparing cartridge"); PackPtr p=loadPack(file,st); const bool cached=!!p; if(!p){ p=duo::buildPack(rom,eff,rep,&err); if(p&&!savePack(*p,file,st)) emit notice("The profile pack could not be saved to "+file); }
     { std::lock_guard l(d->mx); if(d->rom!=path) return false; d->packFile=file; if(p){ d->pack=p; d->rt=d->make(eff,p); } d->status=p?"ready":"error"; d->prog=p?1:0; } if(!err.empty()) emit notice(QString::fromStdString("Profile pack: "+err)); (void)cached;
     if(pg)pg(1,"Profile ready"); emit runtimeChanged(); emit packChanged(); emit packsChanged(); return p!=nullptr;
 }
+void ProfileManager::stopSearch(bool b){ d->stop=b; }
 void ProfileManager::unload(){ { std::lock_guard l(d->mx); if(!d->haveGame) return; d->haveGame=false;d->rom.clear();d->packFile.clear();d->code.clear();d->rt=nullptr;d->pack=nullptr;d->eff={};d->cur={};d->status="none"; } emit runtimeChanged(); emit packChanged(); emit packsChanged(); }
 ProfilePtr ProfileManager::runtime() const { if(!m_enabled) return nullptr; std::lock_guard l(d->mx); return d->rt; }
 void ProfileManager::setEnabled(bool b){ if(m_enabled.exchange(b)==b) return; emit enabledChanged(); emit runtimeChanged(); }

@@ -4,6 +4,7 @@
 #include "Nitro.h"
 #include <QJsonObject>
 #include <QString>
+#include <atomic>
 #include <functional>
 namespace duo {
 class MeshLibrary;
@@ -16,9 +17,10 @@ struct PackData {
 };
 using PackPtr = std::shared_ptr<const PackData>;
 using PackProgress = std::function<bool(float,const char*)>;   // return false to cancel
-constexpr int kPackVersion=13;
+constexpr int kPackVersion=14;
 QByteArray packStamp(const QJsonObject& profile, const nitro::Rom&);   // changes when pack-relevant sections, the ROM or the builder change
 PackPtr buildPack(const nitro::Rom&, const QJsonObject& profile, const PackProgress&, std::string* err);
+std::shared_ptr<HiresText> findFonts(const nitro::Rom&,const std::atomic<bool>& stop);   // looks through the whole game for Nintendo font files; null when it has none that can be used
 bool savePack(const PackData&, const QString& file, const QByteArray& stamp);
 PackPtr loadPack(const QString& file, const QByteArray& stamp);
 // Software renderer for icons and contact sheets: orthographic, z-buffered, lit, 2x2 AA. Straight alpha.

@@ -24,6 +24,7 @@ namespace duo {
 SinkSlot g_sinks[8];
 std::atomic<int> g_sinkCount{0};
 static std::mutex g_sinkMutex;
+static std::atomic<uint64_t> g_generation{1}; // never the same for two sessions: whoever keeps the last picture can tell a new game from the next frame
 void registerSink(const void* nds, CaptureSink* c) {
     std::lock_guard l(g_sinkMutex);
     for (auto& s : g_sinks) if (!s.key.load()) { s.sink.store(c); s.key.store(nds); g_sinkCount++; return; }
@@ -133,7 +134,7 @@ struct EmuSession::Impl {
     void resetSink() { sink.restart(); sink.flushed.reset(); sink.texturesPending = false; sink.synced = false; }
     void boot() {
         nds->Reset(); nds->SetupDirectBoot(romName); applyClock(); nds->Start();
-        resetSink(); gen++; frame = 0; last.reset(); stopped = false; lid = false;
+        resetSink(); gen = ++g_generation; frame = 0; last.reset(); stopped = false; lid = false;
     }
     void applySettings() {
         if (!nds) return;
@@ -229,7 +230,7 @@ bool EmuSession::importGbaSave(std::vector<uint8_t> b, std::string* err) {
     if (!d->nds || d->card.kind != GbaCard::Game) return fail("No GBA game is in the slot."); if (!fitGbaSave(b, d->gbaRom, err)) return false;
     // The core keeps the size its save chip was made with, so another size needs a new card
     if (b.size() != d->nds->GetGBASaveLength()) return fail("The size of this save differs from the save in use. Stop the game and import it again.");
-    d->writeSave(); d->nds->SetGBASave(b.data(), (u32)b.size()); d->gbaBak = false; d->gen++;   // not a continuation of what ran before: recordings end here
+    d->writeSave(); d->nds->SetGBASave(b.data(), (u32)b.size()); d->gbaBak = false; d->gen = ++g_generation;   // not a continuation of what ran before: recordings end here
     return d->writeSave() || fail("The save could not be written to disk.");
 }
 bool EmuSession::flushSave() { return d->writeSave(); }
@@ -295,7 +296,7 @@ bool EmuSession::loadState(const uint8_t* p, size_t n, std::string* err) {
     std::vector<uint8_t> buf(p, p + n), back; if (!d->nds->pack(back)) return fail("Not enough memory.");
     if (!d->checkCard(buf, err)) return false;
     const bool ok = d->nds->unpack(buf); if (!ok) d->nds->unpack(back);
-    d->resetSink(); d->gen++; d->last.reset(); d->nds->SPU.DrainOutput();
+    d->resetSink(); d->gen = ++g_generation; d->last.reset(); d->nds->SPU.DrainOutput();
     return ok ? true : fail("The save state is damaged, from an incompatible version or from another game.");
 }
 uint64_t EmuSession::stateHash() { std::vector<uint8_t> b; return d->nds && d->nds->pack(b, DuoNDS::kOldWords) ? hashBytes(b.data(), b.size()) : 0; }

@@ -2,6 +2,7 @@
 #include "../profile/ProfileRuntime.h"
 #include "frontend/glad/glad.h"
 #include "render/SceneRenderer.h"
+#include "shared/PictureHold.h"
 #include "input/LayoutEngine.h"
 #include "ReplayExporter.h"
 #include "CameraTrack.h"
@@ -178,14 +179,15 @@ bool ReplayExporter::work(QString* err) {
         ff.drain(); return ok && ff.p.state() == QProcess::Running;
     };
     QElapsedTimer t; t.start(); qint64 lastUi = -1000; bool plain = false;
-    uint64_t flatFrame = ~0ull; int flatRun = 0;
+    uint64_t flatFrame = ~0ull, holdFrame = ~0ull; int flatRun = 0, mainTop = 0; PictureHold hold[2]; bool live[2] = {false, false};
     for (int j = 0; j < M; j++) {
         if (m_cancel) return false;
         double T = std::min(double(N), (j + 1.0) / m_opt.fps * clip.fps);                                             // emulated time at output frame j
         if (!advance(std::clamp(int(std::ceil(T - 1e-9)), 1, N))) return bad("The sound could not be written: " + pcm.errorString());
         PacketPtr prev, cur; double phase; line.at(T, prev, cur, phase); if (!cur) return bad("The emulator returned no picture.");
-        LayoutInput in; in.width = W; in.height = H; in.has3DTop = cur->top.has3D; in.has3DBottom = cur->bottom.has3D;
-        if (!m_opt.ui) s.disp_main = in.has3DBottom || !in.has3DTop ? 0 : 1;
+        LayoutInput in; in.width = W; in.height = H; if (cur->frame != holdFrame) { holdFrame = cur->frame; live[0] = hold[0].follow(cur->top); live[1] = hold[1].follow(cur->bottom); }
+        in.has3DTop = live[0]; in.has3DBottom = live[1];
+        if (!m_opt.ui) s.disp_main = mainTop = in.has3DBottom ? 0 : in.has3DTop ? 1 : mainTop; // black for a moment: stay on the same screen
         in.skyAbove = s.disp_join > 0 && prof && prof->showsSkyAbove(*cur);
         if (s.disp_pip_auto && prof) { const int y = prof->plainSky(*cur); if (cur->frame != flatFrame) { flatFrame = cur->frame; flatRun = y < 0 ? flatRun + 1 : 0; } if (y >= 0) plain = y == 1; else if (flatRun >= 50) plain = true; }
         in.plainSky = plain;

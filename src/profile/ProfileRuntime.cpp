@@ -8,9 +8,9 @@ const ReplacementMesh* ProfileRuntime::mesh(uint64_t h) const { return enabled&&
 TexPtr ProfileRuntime::replaceTexture(const CapTexture& t) const
 {
     if(!enabled) return nullptr; if(auto r=texture(t.hash)){ if(r->replacement) return r->replacement; if(r->exclude||(r->tags&~(TT_UI|TT_Font|TT_Icon))) return nullptr; }
-    return text?text->replaceTexture(t):nullptr;
+    return text&&!autoText?text->replaceTexture(t):nullptr;
 }
-std::shared_ptr<const Overlay2D> ProfileRuntime::overlay(const CapScreen& s,bool t,bool i) const { i=i&&gOverlaySpriteTextures; return enabled&&text&&(t||i)?text->process(s,t,i):nullptr; }
+std::shared_ptr<const Overlay2D> ProfileRuntime::overlay(const CapScreen& s,bool t,bool i,std::vector<LetterLine>* writing) const { i=i&&gOverlaySpriteTextures; return enabled&&text&&(t||i)?text->process(s,t,i,writing):nullptr; }
 ComposeLayer ProfileRuntime::composeLayer(const CapScreen& o) const
 {
     ComposeLayer L; if(!enabled||!o.enabled) return L;

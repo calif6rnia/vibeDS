@@ -34,6 +34,7 @@ public:
     void setEnabled(bool);
     QVariantMap current() const; QVariantList list() const; QVariantList packs() const;
     QString packStatus() const; double packProgress() const; QString packStage() const;
+    void stopSearch(bool);                                               // true: a search for fonts in prepare() ends at once, without a result
     Q_INVOKABLE void buildPack();                                        // rebuild for the current game, in the background
     Q_INVOKABLE void removePack(const QString& path);
     Q_INVOKABLE void openFolder();                                       // user profile folder

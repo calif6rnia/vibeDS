@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include <vector>
 namespace duo {
+struct LetterLine;
 
 enum TexTag : uint32_t { TT_None=0, TT_Foliage=1, TT_Terrain=2, TT_UI=4, TT_Sky=8, TT_Character=16, TT_Water=32, TT_Shadow=64 /*blob shadow quad*/,
                          TT_Font=128, TT_Icon=256, TT_Star=512, TT_Building=1024, TT_Item=2048 };
@@ -100,7 +101,7 @@ struct ProfileRuntime {
     std::shared_ptr<const MeshLibrary> meshes;                  // source texture hash -> replacement, use mesh()
     std::vector<ComposeRule> compose;
     bool skyAbove = false;                                      // compose source "sky": the upper screen can show the sky right above the 3D scene of the lower one
-    std::shared_ptr<const HiresText> text; std::shared_ptr<const AtlasImage> atlas; // atlas is null when the pack has no font/icons
+    std::shared_ptr<const HiresText> text; bool autoText=false; /* text holds fonts found in the game, not ones a profile lists: only for gfx_auto_font */ std::shared_ptr<const AtlasImage> atlas; // atlas is null when the pack has no font/icons
 
     // Lookups; all are safe on any thread and cheap. nullptr / default when there is no rule.
     const TextureRule*  texture(uint64_t hash) const { if(!enabled) return nullptr; auto i=textures.find(hash); return i==textures.end()?nullptr:&i->second; }
@@ -112,7 +113,7 @@ struct ProfileRuntime {
     // Hi-res replacement texels for a texture (font pages in 3D textures, icons). nullptr = none. Glyph re-rendering is cached per hash.
     TexPtr replaceTexture(const CapTexture&) const;
     // Finds text and icons on a 2D screen. ~0.3 ms when nothing changed (cached by content).
-    std::shared_ptr<const Overlay2D> overlay(const CapScreen&, bool text, bool icons) const;
+    std::shared_ptr<const Overlay2D> overlay(const CapScreen&, bool text, bool icons, std::vector<LetterLine>* writing=nullptr) const; // writing: see HiresText::process
     // Detail of the other screen to blend in the sky of the main one (disp_compose).
     ComposeLayer composeLayer(const CapScreen& other) const;
     // Joined screens (disp_join): is the upper screen the sky above the lower one in this frame? A map, a menu or a title says no.

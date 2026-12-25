@@ -143,10 +143,10 @@ void TexturePipeline::process(const CapTexture& in,uint32_t tp,int filter,int sc
         std::vector<Img> pyr{dil}; while(pyr.back().w>1||pyr.back().h>1){ Img&u=pyr.back(); Img d((u.w+1)/2,(u.h+1)/2); for(int y=0;y<d.h;y++)for(int x=0;x<d.w;x++){ v4 a=splat(0);float ws=0; for(int j=0;j<2;j++)for(int i=0;i<2;i++){ int X=2*x+i,Y=2*y+j; if(X>=u.w||Y>=u.h)continue; if(u.at(X,Y)[3]>0){a+=u.at(X,Y);ws+=1;} } if(ws>0)d.at(x,y)=a/splat(ws); } pyr.push_back(std::move(d)); }
         for(int l=int(pyr.size())-2;l>=0;l--){ Img&u=pyr[l];const Img&d=pyr[l+1]; for(int y=0;y<u.h;y++)for(int x=0;x<u.w;x++)if(u.at(x,y)[3]<=0)u.at(x,y)=d.at(x/2,y/2); }
         for(int y=0;y<dil.h;y++)for(int x=0;x<dil.w;x++)if(dil.at(x,y)[3]<=0||src.at(x,y)[3]<=0){ v4 a=splat(0);float ws=0; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){int X=std::clamp(x+i,0,dil.w-1),Y=std::clamp(y+j,0,dil.h-1);if(src.at(X,Y)[3]>0){a+=dil.at(X,Y);ws+=1;}} dil.at(x,y)=ws>0?a/splat(ws):pyr[0].at(x,y); } }
-    Img o; if(filter<=1) o=resize(src,1,0,true);
+    Img o; if(filter<=1||filter==5) o=resize(src,scale,0,true);
     else { Tensor T=makeTensor(src,filter==4?1.5f:1.1f);
         if(filter==2)o=directionalCubic(src,T,scale,0); else if(filter==3){ Img up=directionalCubic(src,T,scale,4); o=kuwahara(up,T,scale,4,0); } else o=fittedBoundaries(src,T,scale); }
-    w=o.w;h=o.h; Img dl=in.hasAlpha?resize(dil,scale,0,filter<=1):Img(); bool cut=in.hasAlpha&&!in.translucent; float k=filter==4?1.f:scale*.75f; out.resize(size_t(w)*h); std::vector<v4> line; if(cut&&filter>=3&&scale>1) smoothOutline(src,scale,line);
+    w=o.w;h=o.h; Img dl=in.hasAlpha?resize(dil,scale,0,filter<=1||filter==5):Img(); bool cut=in.hasAlpha&&!in.translucent; float k=filter==4?1.f:scale*.75f; out.resize(size_t(w)*h); std::vector<v4> line; if(cut&&filter>=3&&filter<5&&scale>1) smoothOutline(src,scale,line);
     for(size_t i=0;i<out.size();i++){ v4 c=o.p[i]; float a=in.hasAlpha?c[3]:1.f; if(in.hasAlpha){ v4 s=a>1e-3f?c/splat(a):dl.p[i]; float t=std::clamp(a*5.f,0.f,1.f); c=s*splat(t)+dl.p[i]*splat(1-t); if(cut&&filter>=2)a=std::clamp((a-.5f)*std::max(1.f,k)+.5f,0.f,1.f); if(!line.empty()&&line[i][1]>0){ const float b=std::clamp((line[i][0]-.5f)*scale*.75f+.5f,0.f,1.f); a+=(b-a)*line[i][1]; } }
         v4 q=vmin(vmax(c,splat(0)),splat(1))*splat(255)+splat(.5f); out[i]=uint32_t(q[0])|uint32_t(q[1])<<8|uint32_t(q[2])<<16|uint32_t(std::clamp(a,0.f,1.f)*255+.5f)<<24; }
 }
@@ -176,13 +176,14 @@ struct TexturePipeline::Impl {
     void poll(bool all){ while(all||uploaded<(12u<<20)){ Res x; { std::lock_guard l(m); if(r.empty())return; x=std::move(r.front()); r.pop_front(); } finish(x); } }
 };
 TexturePipeline::TexturePipeline():d(new Impl){} TexturePipeline::~TexturePipeline(){ shutdown(); }
-unsigned TexturePipeline::get(const TexPtr& t0,uint32_t tp,const Settings& s,const ProfileRuntime* prof){
-    TexPtr t=t0; if(!t)return 0; int f=std::clamp(s.gfx_texfilter,0,4),sc=s.gfx_texscale>=4?4:s.gfx_texscale>=2?2:1; (void)prof;
+unsigned TexturePipeline::get(const TexPtr& t0,uint32_t tp,const Settings& s,const ProfileRuntime* prof,bool sprite){
+    TexPtr t=t0; if(!t)return 0; int f=std::clamp(s.gfx_texfilter,0,4),sc=s.gfx_texscale>=4?4:s.gfx_texscale>=2?2:1; (void)prof; bool raw=false;
 #ifdef DUO_HAS_PROFILE
     if(prof&&s.profile_enabled)if(const TextureRule* r=prof->texture(t->hash)){
-        if(r->replacement){ t=r->replacement; f=std::min(f,1); } else if(r->exclude)f=0; else { if(r->filter>=0&&f==3)f=std::min(r->filter,4); /* the profile refines the default filter; any other choice of the player wins */ if(r->scale>0)sc=r->scale>=4?4:r->scale>=2?2:1; } }
+        if(r->replacement){ t=r->replacement; f=std::min(f,1); } else if(r->exclude){ f=0; raw=true; } else { if(r->filter>=0&&f==3)f=std::min(r->filter,4); /* the profile refines the default filter; any other choice of the player wins */ if(r->scale>0)sc=r->scale>=4?4:r->scale>=2?2:1; } }
 #endif
     if(t->w<=0||t->h<=0||t->rgba.size()<size_t(t->w)*t->h)return 0; if(f>1&&t->tag=="finished") f=1; // a picture that was made large already (TreeGen): the filters would only soften it
+    if(sprite&&!raw&&t==t0&&(s.gfx_sprites==1||(s.gfx_sprites==0&&f>0))){ f=s.gfx_sprites?4:5; sc=4; }
     if(f<=1)sc=1; uint32_t wrap=tp>>16&15; Impl::Key k{t->hash,wrap|uint32_t(f)<<8|uint32_t(sc)<<12}; auto it=d->map.find(k);
     if(it!=d->map.end()&&(it->second.ready||!synchronous||d->batch)){ it->second.used=d->frame; return it->second.tex; }
     if(d->batch){ if(f>1){ d->map[k].used=d->frame; std::lock_guard l(d->m); d->q.push_back({k,t,tp,f,sc}); } return 0; }
@@ -191,7 +192,7 @@ unsigned TexturePipeline::get(const TexPtr& t0,uint32_t tp,const Settings& s,con
     { std::lock_guard l(d->m); d->q.push_back({k,t,tp,f,sc}); } d->start(); d->cv.notify_one(); return e.tex;
 }
 void TexturePipeline::prepare(const RenderScene& S,const Settings& s,const ProfileRuntime* prof){
-    if(!synchronous)return; d->batch=true; for(auto& i:S.draws)if(i.texture)get(i.texture,i.texParam,s,prof); d->batch=false;
+    if(!synchronous)return; d->batch=true; for(auto& i:S.draws)if(i.texture)get(i.texture,i.texParam,s,prof,i.flags&RD_Sprite); d->batch=false;
     { std::lock_guard l(d->m); if(d->q.empty()&&!d->inflight&&d->r.empty())return; } d->many=true; d->start(); d->cv.notify_all();
     for(;;){ Impl::Res x; { std::unique_lock l(d->m); d->done.wait(l,[&]{ return !d->r.empty()||(d->q.empty()&&!d->inflight); }); if(d->r.empty())return; x=std::move(d->r.front()); d->r.pop_front(); } d->finish(x); } // uploaded one by one: the memory stays small
 }

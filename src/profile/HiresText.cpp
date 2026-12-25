@@ -1,5 +1,8 @@
 #include "HiresText.h"
 #include "FlexGlyph.h"
+#include "Runs.h"
+#include <atomic>
+#include <thread>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -71,9 +74,9 @@ std::vector<float> renderGlyph(const uint16_t* rows,int w,int h,int sc,int pad){
 static inline uint16_t c15(uint32_t c){ return (c>>3&31)|((c>>11&31)<<5)|((c>>19&31)<<10); }
 void HiresText::finish()
 {
-    for(auto&b:buckets)b.clear();
+    for(auto&b:starts)b.clear();
     for(size_t i=0;i<glyphs.size();i++){ auto&g=glyphs[i]; if(!g.pixels) continue; uint32_t r0=g.rows[g.anchor],r1=g.anchor+1<g.h?g.rows[g.anchor+1]:0; bool k1=g.anchor+1<g.h;
-        for(int k=0;k<64;k++){ int a=k&7,b=k>>3,known=(1<<std::min(3,g.w+1))-1; if((a&known)!=(int)(r0&known)) continue; if(k1&&(b&known)!=(int)(r1&known)) continue; buckets[k].push_back((uint16_t)i); } }
+        const uint32_t m=(1u<<(g.w+1))-1; const uint32_t fa=255u&~m,fb=k1?31u&~m:31u; /* columns beside a narrow letter can hold anything */ for(uint32_t a=fa;;a=(a-1)&fa){ for(uint32_t b=fb;;b=(b-1)&fb){ starts[(a|(r0&m&255))|(b|(k1?r1&m&31:0u))<<8].push_back({m,r0,r1,k1?m:0u,(int)i}); if(!b) break; } if(!a) break; } }
     iconKeys.clear();
     for(size_t i=0;i<icons.size();i++){ auto&ic=icons[i]; // most varied run of 6 opaque pixels
         int bs=0,bx=0,by=0; for(int y=0;y<ic.h;y++)for(int x=0;x+6<=ic.w;x++){ int v=1; bool ok=true; for(int k=0;k<6;k++){ int c=ic.idx[y*ic.w+x+k]; if(!c){ok=false;break;} if(k&&c!=ic.idx[y*ic.w+x+k-1])v+=2; } if(ok&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+1]&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+2]&&ic.idx[y*ic.w+x]==ic.idx[y*ic.w+x+3]) ok=false; /* findIcons skips plain runs */ if(ok&&v>bs){bs=v;bx=x;by=y;} }
@@ -83,7 +86,7 @@ void HiresText::finish()
 std::vector<HiresText::Found> HiresText::findText(const uint32_t* img,int w,int h) const
 {
     std::vector<Found> res; if(glyphs.empty()||w<4||h<6||w>1024) return res;
-    std::unordered_map<uint32_t,int> cnt; for(int i=0,n=w*h;i<n;){ uint32_t c=img[i]; int j=i+1; while(j<n&&img[j]==c)j++; cnt[c]+=j-i; i=j; if(cnt.size()>1500) return res; }
+    std::unordered_map<uint32_t,int> cnt; { struct Near{ uint32_t c=0; int* n=nullptr; } near[64]; for(int i=0,n=w*h;i<n;){ uint32_t c=img[i]; int j=i+1; while(j<n&&img[j]==c)j++; Near& q=near[c*0x9E3779B1u>>26]; if(!q.n||q.c!=c){ q.c=c; q.n=&cnt[c]; if(cnt.size()>1500) return res; } *q.n+=j-i; i=j; } }
     struct Cand{int g,x,y; bool dead=false;}; const int stride=(w+63+64)/64+1; std::vector<uint8_t> used;
     // Every colour only visits its own runs of pixels: a night sky with snow has a hundred colours and changes in every frame.
     struct Run{ int x,y,n; }; std::unordered_map<uint32_t,std::vector<Run>> runs; for(auto&[c,n]:cnt) if(n>=10&&n<=w*h*2/5) runs[c].reserve(n/2+1); { std::vector<Run>* to=nullptr; uint32_t last=0; bool any=false; for(int y=0;y<h;y++) for(int x=0;x<w;){ const uint32_t c=img[y*w+x]; int j=x+1; while(j<w&&img[y*w+j]==c)j++; if(!any||c!=last){ auto i=runs.find(c); to=i==runs.end()?nullptr:&i->second; last=c; any=true; } if(to) to->push_back({x,y,j-x}); x=j; } }
@@ -94,7 +97,7 @@ std::vector<HiresText::Found> HiresText::findText(const uint32_t* img,int w,int 
         auto get=[&](int x,int y)->uint32_t{ x+=32; const uint64_t* r=row(y)+(x>>6); int s=x&63; uint64_t v=r[0]>>s; if(s>40) v|=r[1]<<(64-s); return (uint32_t)v; };
         std::vector<Cand> cand;
         for(auto&u:own){ const int x=u.x,y=u.y; uint32_t r0=get(x,y); uint32_t r1=y+1<h?get(x,y+1):0;
-            for(int gi:buckets[(r0&7)|(r1&7)<<3]){ auto&g=glyphs[gi]; int ty=y-g.anchor; if(ty<-1||ty+g.h>h+1||x+g.w>w) continue; const uint32_t m=(1u<<(g.w+1))-1; bool ok=true; for(int r=0;r<g.h;r++) if((get(x,ty+r)&m)!=g.rows[r]||(get(x-1,ty+r)&1)){ok=false;break;} if(!ok) continue;
+            for(auto& e:starts[(r0&255)|(r1&31)<<8]){ if((r0&e.mask)!=e.r0||(r1&e.m1)!=e.r1) continue; /* turns nearly all of them away */ const int gi=e.glyph; auto&g=glyphs[gi]; const uint32_t m=e.mask; int ty=y-g.anchor; if(ty<-1||ty+g.h>h+1||x+g.w>w) continue; bool ok=true; for(int r=0;r<g.h;r++) if((get(x,ty+r)&m)!=g.rows[r]||(get(x-1,ty+r)&1)){ok=false;break;} if(!ok) continue;
                 uint32_t im=(1u<<g.w)-1; if((get(x,ty-1)&im)||(get(x,ty+g.h)&im)){ if(g.pixels<9) continue; } else if(g.pixels<9){ const uint32_t cm=1u|1u<<(g.w+1); if((get(x-1,ty-1)&cm)||(get(x-1,ty+g.h)&cm)) continue; } // a dot or bar that touches ink at a corner is a part of that shape
                 cand.push_back({gi,x,ty}); } }
         if(cand.empty()) continue;
@@ -107,8 +110,8 @@ std::vector<HiresText::Found> HiresText::findText(const uint32_t* img,int w,int 
             uint32_t bg[4]; int nb=0; bool noisy=false; if(g.pixels<40) for(int r=0;r<g.h&&!noisy;r++)for(int q=0;q<g.w;q++) if(!(g.rows[r]>>q&1)){ int yy=k.y+r; if(yy<0||yy>=h)continue; uint32_t v=img[yy*w+k.x+q]; int z=0; while(z<nb&&bg[z]!=v)z++; if(z==nb){ if(nb==4){noisy=true;break;} bg[nb++]=v; } } if(noisy) continue;
             for(int r=0;r<g.h;r++)for(int q=0;q<g.w;q++) if(g.rows[r]>>q&1){ int yy=k.y+r; if(yy>=0&&yy<h) used[yy*w+k.x+q]=1; } acc.push_back(k); }
         // a glyph counts when it belongs to a line: same font and cell top, close neighbours
-        for(size_t i=0;i<acc.size();i++){ auto&g=glyphs[acc[i].g]; int top=acc[i].y-g.oy,sum=0,mates=0; for(auto&o:acc){ auto&q=glyphs[o.g]; if(q.font!=g.font||o.y-q.oy!=top) continue; if(std::abs(o.x-acc[i].x)>40) continue; sum+=q.pixels; mates++; }
-            int big=0; for(auto&o:acc){ auto&q=glyphs[o.g]; if(q.font==g.font&&o.y-q.oy==top&&std::abs(o.x-acc[i].x)<=40&&q.pixels>=9&&q.code>32&&q.code<127&&std::isalnum(q.code)) big++; }
+        struct Place{ int line,x,pixels; bool clear; }; std::vector<Place> places; for(auto&o:acc){ auto&q=glyphs[o.g]; places.push_back({(o.y-q.oy+64)*256+q.font,o.x,q.pixels,q.pixels>=9&&q.code>32&&q.code<127&&std::isalnum(q.code)}); } std::sort(places.begin(),places.end(),[](auto&a,auto&b){ return a.line!=b.line?a.line<b.line:a.x<b.x; });
+        for(size_t i=0;i<acc.size();i++){ auto&g=glyphs[acc[i].g]; int sum=0,mates=0,big=0; const int line=(acc[i].y-g.oy+64)*256+g.font; for(auto o=std::lower_bound(places.begin(),places.end(),acc[i].x-40,[&](auto&a,int x){ return a.line!=line?a.line<line:a.x<x; });o!=places.end()&&o->line==line&&o->x<=acc[i].x+40;++o){ sum+=o->pixels; mates++; big+=o->clear; }
             if(big&&((mates>=2&&sum>=22)||(mates==1&&g.pixels>=13&&g.w>=4&&g.h>=8))) res.push_back({acc[i].g,acc[i].x,acc[i].y,c}); } }
     std::sort(res.begin(),res.end(),[&](auto&a,auto&b){ int ta=a.y-glyphs[a.glyph].oy,tb=b.y-glyphs[b.glyph].oy; return ta!=tb?ta<tb:a.x<b.x; });
     return res;
@@ -139,11 +142,11 @@ TexPtr HiresText::iconImage(int i,int p) const
 struct Shape{ int x,y,w,h; uint32_t color; uint32_t rows[16]; int n; };
 static std::vector<Shape> findShapes(const uint32_t* img,int W,int H,const std::vector<HiresText::Found>& f,const std::vector<Glyph>& glyphs)
 {
-    std::vector<Shape> all,res; std::vector<uint32_t> back; std::vector<uint8_t> tint; std::vector<uint8_t> seen((size_t)W*H,0); std::vector<int> q;
+    std::vector<Shape> all,res; std::vector<uint32_t> back; std::vector<uint8_t> tint; std::vector<uint8_t> seen((size_t)W*H,0); std::vector<std::pair<uint32_t,int>> near;
     for(auto&k:f){ auto&g=glyphs[k.glyph]; for(int y=0;y<g.h;y++)for(int x=0;x<g.w;x++) if((g.rows[y]>>x&1)&&k.y+y>=0&&k.y+y<H&&k.x+x<W) seen[(size_t)(k.y+y)*W+k.x+x]=1; }
-    for(int i=0;i<W*H;i++){ if(seen[i]) continue; const uint32_t c=img[i]; q.assign(1,i); seen[i]=1; int x0=W,x1=0,y0=H,y1=0; for(size_t n=0;n<q.size();n++){ const int X=q[n]%W,Y=q[n]/W; x0=std::min(x0,X);x1=std::max(x1,X);y0=std::min(y0,Y);y1=std::max(y1,Y); for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){ const int U=X+a,V=Y+b; if(U<0||V<0||U>=W||V>=H||seen[V*W+U]||img[V*W+U]!=c) continue; seen[V*W+U]=1; q.push_back(V*W+U); } }
-        if(x1-x0>=20||y1-y0>=14||q.size()>90||x0<1||y0<1||x1>=W-1||y1>=H-1) continue; Shape s{x0,y0,x1-x0+1,y1-y0+1,c,{0},(int)q.size()}; for(int p:q) s.rows[p/W-y0]|=1u<<(p%W-x0);
-        uint32_t bg=0; bool plain=true; std::unordered_map<uint32_t,int> near; int around=0,most=0; for(int y=-1;y<=s.h;y++)for(int x=-1;x<=s.w;x++){ if(x>=0&&y>=0&&x<s.w&&y<s.h&&(s.rows[y]>>x&1)) continue; const uint32_t v=img[(y0+y)*W+x0+x]; around++; if(v!=c) most=std::max(most,++near[v]); if(v==c) continue; if(!bg) bg=v; else if(v!=bg) plain=false; } all.push_back(s); back.push_back(plain?bg:0); tint.push_back(most*10>=around*7); }
+    Runs runs; runs.build(W,H,[&](int i){ return !seen[i]; },[&](int i,int j){ return img[i]==img[j]; });
+    for(int R:runs.first){ const auto& B=runs.box[R]; const int x0=B.x0,y0=B.y0; if(B.x1-x0>20||B.y1-y0>14||B.n>90||x0<1||y0<1||B.x1>=W||B.y1>=H) continue; const uint32_t c=img[runs.y[R]*W+runs.a[R]]; Shape s{x0,y0,B.x1-x0,B.y1-y0,c,{0},B.n}; for(int r=R;r>=0;r=runs.next[r]) s.rows[runs.y[r]-y0]|=((1u<<(runs.b[r]-runs.a[r]))-1)<<(runs.a[r]-x0);
+        uint32_t bg=0; bool plain=true; near.clear(); int around=0,most=0; for(int y=-1;y<=s.h;y++)for(int x=-1;x<=s.w;x++){ if(x>=0&&y>=0&&x<s.w&&y<s.h&&(s.rows[y]>>x&1)) continue; const uint32_t v=img[(y0+y)*W+x0+x]; around++; if(v!=c){ size_t z=0; while(z<near.size()&&near[z].first!=v) z++; if(z==near.size()) near.push_back({v,0}); most=std::max(most,++near[z].second); } if(v==c) continue; if(!bg) bg=v; else if(v!=bg) plain=false; } all.push_back(s); back.push_back(plain?bg:0); tint.push_back(most*10>=around*7); }
     std::vector<uint8_t> take(all.size(),0); bool keys=false; uint32_t ink=0; int top=H; // a keyboard: many letters of one colour on one face colour
     for(size_t i=0;i<all.size();i++) if(back[i]&&!take[i]){ int n=0; for(size_t j=0;j<all.size();j++) if(back[j]==back[i]&&all[j].color==all[i].color&&all[j].h>=6&&all[j].h<=11&&all[j].w<=9) n++; if(n<18) continue; keys=true; ink=all[i].color; for(size_t j=0;j<all.size();j++) if(back[j]&&all[j].color==ink){ take[j]=1; if(all[j].h>=6) top=std::min(top,all[j].y); } } // also the arrow on the key of another colour
     if(keys) for(size_t i=0;i<all.size();i++) if(back[i]&&all[i].h==5&&all[i].w>=3&&all[i].w<=4&&(all[i].x<20||all[i].x+all[i].w>W-20)) take[i]=1; // L and R beside it
@@ -153,24 +156,52 @@ static std::vector<Shape> findShapes(const uint32_t* img,int W,int H,const std::
 }
 TexPtr HiresText::shapeImage(const uint32_t* rows,int w,int h) const
 {
-    std::string key((const char*)rows,(size_t)h*4); key+=(char)w; std::lock_guard l(mx); if(shapeCache.size()>2048) shapeCache.clear(); auto&slot=shapeCache[key]; if(slot) return slot;
-    const int S=8; const int half=w>16?w-5:w; std::vector<float> cv; // renderGlyph takes 16 columns: a wider shape is drawn as two overlapping parts that meet in its middle
+    std::string key((const char*)rows,(size_t)h*4); key+=(char)w; { std::lock_guard l(mx); auto i=shapeCache.find(key); if(i!=shapeCache.end()) return i->second; }
+    const int S=8; const int half=w>16?w-5:w; std::vector<float> cv;
+    if(w>21){ const int W=(w+2*kPad)*S,H=(h+2*kPad)*S,V=(16+2*kPad)*S; cv.assign((size_t)W*H,0); const int parts=(w-16+9)/10+1; int from=0; for(int p=0;p<parts;p++){ const int x0=(w-16)*p/(parts-1),next=p+1<parts?(w-16)*(p+1)/(parts-1):0,to=p+1<parts?((x0+16+next)/2+kPad)*S:W; uint16_t r16[16]={0}; for(int y=0;y<h;y++) r16[y]=(uint16_t)(rows[y]>>x0); const auto part=renderGlyph(r16,16,h,S,kPad); for(int y=0;y<H;y++)for(int X=from;X<to;X++) cv[(size_t)y*W+X]=part[(size_t)y*V+X-x0*S]; from=to; } } else // renderGlyph takes 16 columns: a wider shape is drawn as two overlapping parts that meet in its middle
     for(int x0:{0,w-half}){ if(x0==0&&!cv.empty()) break; uint16_t r16[16]={0}; for(int y=0;y<h;y++) r16[y]=(uint16_t)(rows[y]>>x0&((1u<<half)-1)); auto part=renderGlyph(r16,half,h,S,kPad); if(cv.empty()&&half==w){ cv=std::move(part); break; } const int W=(w+2*kPad)*S,V=(half+2*kPad)*S; if(cv.empty()) cv.assign((size_t)W*(h+2*kPad)*S,0); for(int y=0;y<(h+2*kPad)*S;y++)for(int x=0;x<V;x++){ const int X=x+x0*S; if((X<W/2)==(x0==0)) cv[(size_t)y*W+X]=part[(size_t)y*V+x]; } }
-    auto t=std::make_shared<CapTexture>(); t->w=(w+2*kPad)*S; t->h=(h+2*kPad)*S; t->rgba.resize(cv.size()); for(size_t i=0;i<cv.size();i++) t->rgba[i]=0x00FFFFFFu|(uint32_t)(cv[i]*255+.5f)<<24; t->hasAlpha=t->translucent=true; t->tag="letter"; t->hash=texHash(t->w,t->h,t->rgba.data()); slot=t; return slot;
+    auto t=std::make_shared<CapTexture>(); t->w=(w+2*kPad)*S; t->h=(h+2*kPad)*S; t->rgba.resize(cv.size()); for(size_t i=0;i<cv.size();i++) t->rgba[i]=0x00FFFFFFu|(uint32_t)(cv[i]*255+.5f)<<24; t->hasAlpha=t->translucent=true; t->tag="letter"; t->hash=texHash(t->w,t->h,t->rgba.data()); std::lock_guard l(mx); if(shapeCache.size()>2048) shapeCache.clear(); shapeCache[key]=t; return t;
+}
+// A letter that comes with soft edges: its tones are a small picture of how much of each pixel the outline covers. Enlarged with a smooth curve, the outline lies where half is covered.
+TexPtr HiresText::softImage(const SoftShape& s) const
+{
+    std::string key((const char*)s.cov.data(),s.cov.size()); key+=(char)s.w; key+='~'; std::lock_guard l(mx); if(shapeCache.size()>2048) shapeCache.clear(); auto& slot=shapeCache[key]; if(slot) return slot;
+    const int S=8,W=(s.w+2*kPad)*S,H=(s.h+2*kPad)*S; auto at=[&](int x,int y){ return x<0||y<0||x>=s.w||y>=s.h?0.f:s.cov[(size_t)y*s.w+x]/255.f; }; std::vector<float> mid((size_t)W*(s.h+6),0),out((size_t)W*H); float k[S][4]; for(int i=0;i<S;i++){ const float t=(i+.5f)/S; const float a=t<.5f?t+.5f:t-.5f; /* Catmull-Rom, a little softer */ const float c=.4f; k[i][0]=((-c*a+2*c)*a-c)*a; k[i][1]=((2-c)*a+(c-3))*a*a+1; k[i][2]=(((c-2)*a+(3-2*c))*a+c)*a; k[i][3]=(c*a-c)*a*a; }
+    for(int y=-3;y<s.h+3;y++)for(int x=0;x<W;x++){ const int f=x%S,b=x/S-kPad-(f<S/2?1:0); float v=0; for(int j=0;j<4;j++) v+=k[f][j]*at(b-1+j,y); mid[(size_t)(y+3)*W+x]=v; }
+    for(int y=0;y<H;y++)for(int x=0;x<W;x++){ const int f=y%S,b=y/S-kPad-(f<S/2?1:0); float v=0; for(int j=0;j<4;j++){ const int r=b-1+j+3; if(r>=0&&r<s.h+6) v+=k[f][j]*mid[(size_t)r*W+x]; } v=std::clamp((v-.47f)/.26f+.5f,0.f,1.f); out[(size_t)y*W+x]=v*v*(3-2*v); }
+    auto t=std::make_shared<CapTexture>(); t->w=W; t->h=H; t->rgba.resize(out.size()); for(size_t i=0;i<out.size();i++) t->rgba[i]=0x00FFFFFFu|(uint32_t)(out[i]*255+.5f)<<24; t->hasAlpha=t->translucent=true; t->tag="letter"; t->hash=texHash(t->w,t->h,t->rgba.data()); slot=t; return slot;
 }
 static void col4(uint32_t c,float* o){ for(int k=0;k<3;k++) o[k]=(c>>(8*k)&255)/255.f; o[3]=1; }
-std::shared_ptr<const Overlay2D> HiresText::process(const CapScreen& s,bool text,bool icn) const
+std::shared_ptr<const Overlay2D> HiresText::process(const CapScreen& s,bool text,bool icn,std::vector<LetterLine>* writing) const
 {
-    const auto& src=s.has3D?s.above:s.final; uint64_t key=0x9E3779B97F4A7C15ull*(1+text+2*icn+4*s.has3D); { const uint64_t* q=(const uint64_t*)src.data(); for(size_t i=0;i<src.size()/2;i++){ key=(key^q[i])*0x9FB21C651E98DF25ull; key^=key>>32; } }
-    { std::lock_guard l(mx); for(auto&c:cache) if(c.first==key) return c.second; }
+    const bool letters=text&&writing;
+    const auto& src=s.has3D?s.above:s.final; uint64_t key=0x9E3779B97F4A7C15ull*(1+text+2*icn+4*s.has3D+8*letters); { const uint64_t* q=(const uint64_t*)src.data(); for(size_t i=0;i<src.size()/2;i++){ key=(key^q[i])*0x9FB21C651E98DF25ull; key^=key>>32; } }
+    if(letters) for(auto& l:*writing) for(uint64_t v:{(uint64_t)l.color<<32|(uint32_t)(l.x0<<16|(l.x1&0xFFFF)),(uint64_t)(uint32_t)(l.y0<<16|(l.y1&0xFFFF))}){ key=(key^v)*0x9FB21C651E98DF25ull; key^=key>>32; } // the result depends on them
+    { std::lock_guard l(mx); for(auto&c:cache) if(c.key==key){ if(letters) *writing=c.lines; return c.o; } }
     auto o=std::make_shared<Overlay2D>(); std::vector<uint8_t> mask; const int W=256,H=192;
     std::vector<Found> f; std::vector<FoundIcon> fi; if(text) f=findText(src.data(),W,H); if(icn) fi=findIcons(src.data(),W,H);
-    if(!f.empty()||!fi.empty()){ mask.assign(W*H,0); o->changed=true;
+    const auto marks=f.empty()?decltype(findShapes(src.data(),W,H,f,glyphs)){}:findShapes(src.data(),W,H,f,glyphs); // key caps, slashes
+    Lettering more; if(letters){ std::vector<LetterLine> before=*writing; std::vector<uint8_t> skip; if(!f.empty()||!fi.empty()){ skip.assign((size_t)W*H,0);
+            for(auto&k:marks) for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.rows[y]>>x&1) skip[(size_t)(k.y+y)*W+k.x+x]=1;
+            for(auto&k:f){ auto&g=glyphs[k.glyph]; for(int y=0;y<g.h+2;y++)for(int x=0;x<g.w+2;x++){ const int X=k.x+x-1,Y=k.y+y-1; if(X<0||Y<0||X>=W||Y>=H) continue; if((g.shade[y]>>x&1)||(x>0&&y>0&&x<=g.w&&y<=g.h&&(g.rows[y-1]>>(x-1)&1))) skip[(size_t)Y*W+X]=1; } bool in=false; for(auto& l:before) if(l.color==k.color&&k.y>=l.y0-3&&k.y+g.h<=l.y1+3&&k.x<=l.x1+14&&k.x+g.w>=l.x0-14){ l.x0=std::min(l.x0,k.x); l.x1=std::max(l.x1,k.x+g.w); in=true; break; } if(!in) before.push_back({k.color,k.x,k.y,k.x+g.w,k.y+g.h}); }
+            for(auto&k:fi){ auto&ic=icons[k.icon]; for(int y=0;y<ic.h;y++)for(int x=0;x<ic.w;x++) if(k.x+x>=0&&k.x+x<W&&k.y+y>=0&&k.y+y<H) skip[(size_t)(k.y+y)*W+k.x+x]=1; } }
+        more.find(src.data(),W,H,skip.empty()?nullptr:skip.data(),before,s.has3D?0xFF000000u:0u); auto& K=*writing; for(auto& k:K) k.unseen++; std::erase_if(K,[&](auto& k){ return std::any_of(more.lines.begin(),more.lines.end(),[&](auto& n){ return k.color==n.color&&k.y0<n.y1&&n.y0<k.y1&&k.x0<n.x1+12&&n.x0<k.x1+12; }); }); K.insert(K.end(),more.lines.begin(),more.lines.end()); std::erase_if(K,[](auto& k){ return k.unseen>120; }); if(K.size()>16) K.erase(K.begin(),K.end()-16); }
+    if(!f.empty()||!fi.empty()||!more.shapes.empty()||!more.soft.empty()){ mask.assign(W*H,0); o->changed=true;
         for(auto&k:fi){ auto&ic=icons[k.icon]; for(int y=0;y<ic.h;y++)for(int x=0;x<ic.w;x++) if(ic.idx[y*ic.w+x]&&k.x+x>=0&&k.x+x<W&&k.y+y>=0&&k.y+y<H) mask[(k.y+y)*W+k.x+x]=1; HiSprite sp; sp.tex=iconImage(k.icon,k.palette); const float P=ic.hires?0:2; sp.x=k.x-P;sp.y=k.y-P;sp.w=ic.w+2*P;sp.h=ic.h+2*P;sp.u1=sp.v1=1; o->sprites.push_back(sp); o->icons++; }
+        for(auto&k:f){ auto&g=glyphs[k.glyph]; uint32_t tone[8]; int cnt[8],n=0,all=0; auto each=[&](auto fn){ for(int y=0;y<g.h+2;y++) for(int x=0;x<g.w+2;x++) if(g.shade[y]>>x&1){ const int X=k.x+x-1,Y=k.y+y-1; if(X>=0&&Y>=0&&X<W&&Y<H) fn(X,Y); } }; // the letter's drop shadow is redrawn from the letter itself
+            each([&](int X,int Y){ const uint32_t v=src[(size_t)Y*W+X]; all++; int z=0; while(z<n&&tone[z]!=v)z++; if(z==n){ if(n==8) return; tone[n]=v; cnt[n++]=0; } cnt[z]++; }); if(!all) continue; int best=0; for(int z=1;z<n;z++) if(cnt[z]>cnt[best])best=z; if(cnt[best]*10<all*7||tone[best]==k.color) continue; // no shadow in this text
+            const uint32_t t=tone[best]; each([&](int X,int Y){ if(src[(size_t)Y*W+X]==t) mask[(size_t)Y*W+X]=1; }); for(float d:{1.f,.5f}){ HiSprite sp; sp.glyph=true; sp.x=k.x-kPad+d;sp.y=k.y-kPad+d;sp.w=g.w+2*kPad;sp.h=g.h+2*kPad;sp.u0=g.u0;sp.v0=g.v0;sp.u1=g.u1;sp.v1=g.v1; col4(t,sp.color); o->sprites.push_back(sp); } }
         for(auto&k:f){ auto&g=glyphs[k.glyph]; bool covered=false; for(int y=0;y<g.h;y++)for(int x=0;x<g.w;x++) if(g.rows[y]>>x&1){ int Y=k.y+y; if(Y<0||Y>=H) continue; mask[Y*W+k.x+x]=1; } (void)covered; HiSprite sp; sp.glyph=true; sp.x=k.x-kPad;sp.y=k.y-kPad;sp.w=g.w+2*kPad;sp.h=g.h+2*kPad;sp.u0=g.u0;sp.v0=g.v0;sp.u1=g.u1;sp.v1=g.v1; col4(k.color,sp.color); o->sprites.push_back(sp); o->glyphs++; }
-        if(!f.empty()) for(auto&k:findShapes(src.data(),W,H,f,glyphs)){ for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.rows[y]>>x&1) mask[(k.y+y)*W+k.x+x]=1; HiSprite sp; sp.glyph=true; sp.tex=shapeImage(k.rows,k.w,k.h); sp.x=k.x-kPad;sp.y=k.y-kPad;sp.w=k.w+2*kPad;sp.h=k.h+2*kPad;sp.u1=sp.v1=1; col4(k.color,sp.color); o->sprites.push_back(sp); }
-        o->above.assign(src.begin(),src.end()); erase(o->above,W,H,mask); }
-    std::lock_guard l(mx); if(cache.size()>=6) cache.erase(cache.begin()); cache.push_back({key,o}); return o;
+        for(auto&k:marks){ for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.rows[y]>>x&1) mask[(k.y+y)*W+k.x+x]=1; HiSprite sp; sp.glyph=true; sp.tex=shapeImage(k.rows,k.w,k.h); sp.x=k.x-kPad;sp.y=k.y-kPad;sp.w=k.w+2*kPad;sp.h=k.h+2*kPad;sp.u1=sp.v1=1; col4(k.color,sp.color); o->sprites.push_back(sp); }
+        for(auto& k:more.soft){ HiSprite sp; sp.glyph=true; sp.tex=softImage(k); sp.x=k.x-kPad; sp.y=k.y-kPad; sp.w=k.w+2*kPad; sp.h=k.h+2*kPad; sp.u1=sp.v1=1; col4(k.color,sp.color); o->sprites.push_back(sp); o->glyphs++; }
+        if(more.shapes.size()>3){ // a page of new letters at once: drawn on several processor cores
+            std::vector<const LetterShape*> todo; { std::lock_guard l(mx); if(shapeCache.size()>2048) shapeCache.clear(); std::unordered_map<std::string,int> once; for(auto& k:more.shapes){ std::string key((const char*)k.rows,(size_t)k.h*4); key+=(char)k.w; if(!shapeCache.count(key)&&once.emplace(key,1).second) todo.push_back(&k); } }
+            if(todo.size()>3){ std::atomic<size_t> next{0}; std::vector<std::thread> th; auto work=[&]{ for(size_t i;(i=next++)<todo.size();) shapeImage(todo[i]->rows,todo[i]->w,todo[i]->h); }; const unsigned n=std::min<unsigned>((unsigned)todo.size()/2,std::clamp(std::thread::hardware_concurrency()/2,1u,8u)); for(unsigned i=1;i<n;i++) th.emplace_back(work); work(); for(auto& x:th) x.join(); } }
+        for(int pass=0;pass<2;pass++) for(auto& k:more.shapes){ auto& l=more.lines[k.line]; if(!pass&&!l.shadowX) continue; const TexPtr t=shapeImage(k.rows,k.w,k.h); auto put=[&](float d,uint32_t c){ HiSprite sp; sp.glyph=true; sp.tex=t; sp.x=k.x-kPad+d; sp.y=k.y-kPad+d; sp.w=k.w+2*kPad; sp.h=k.h+2*kPad; sp.u1=sp.v1=1; col4(c,sp.color); o->sprites.push_back(sp); };
+            for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.rows[y]>>x&1){ if(pass){ mask[(size_t)(k.y+y)*W+k.x+x]=1; continue; } for(int q=l.shadowBoth?1:3;q<=3;q++){ const int X=k.x+x+(q&1),Y=k.y+y+(q>>1); if(X<W&&Y<H&&src[(size_t)Y*W+X]==l.shadow) mask[(size_t)Y*W+X]=1; } }
+            if(pass){ put(0,k.color); o->glyphs++; } else { put(1,l.shadow); put(.5f,l.shadow); } }
+        std::vector<uint32_t> base(src.begin(),src.end()); for(auto& k:more.soft) for(int y=0;y<k.h;y++)for(int x=0;x<k.w;x++) if(k.cov[(size_t)y*k.w+x]) base[(size_t)(k.y+y)*W+k.x+x]=k.back; o->above=std::move(base); erase(o->above,W,H,mask); }
+    std::lock_guard l(mx); if(cache.size()>=6) cache.erase(cache.begin()); cache.push_back({key,o,letters?*writing:std::vector<LetterLine>()}); return o;
 }
 TexPtr HiresText::replaceTexture(const CapTexture& t) const
 {

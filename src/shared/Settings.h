@@ -26,19 +26,25 @@ namespace duo {
  X(bool,  gfx_rim, true) \
  X(double,gfx_rim_strength, 0.5) \
  X(int,   gfx_subdiv, 2)           /* 0 off, 1 = 4x, 2 = 16x triangles */ \
- X(bool,  gfx_smooth, true)        /* move new points to a smooth surface */ \
+ X(bool,  gfx_smooth, false)       /* move new points to a smooth surface */ \
  X(double,gfx_smooth_amount, 0.75) \
  X(bool,  gfx_wireframe, false) \
  X(int,   gfx_view, 0)             /* what the remastered 3D shows: 0 picture 1 motion vectors 2 depth 3 normals */ \
- X(bool,  gfx_billboards, true)    /* billboard -> 3D model replacement */ \
+ X(bool,  gfx_billboards, false)   /* billboard -> 3D model replacement */ \
  X(bool,  gfx_replacements, true)  /* profile replacement models */ \
  X(int,   gfx_texfilter, 3)        /* 0 nearest 1 bilinear 2 directional cubic 3 directional cubic+Kuwahara 4 fitted colour boundaries */ \
  X(int,   gfx_texscale, 4)         /* 1,2,4 texture upscaling */ \
+ X(int,   gfx_sprites, 0)          /* figures drawn as flat pictures: 0 sharp pixels 1 clean edges 2 like all textures */ \
  X(int,   gfx_uifilter, 2)         /* 2D layers: 0 nearest 1 smooth 2 edge-directed */ \
  X(bool,  gfx_hires_font, true) \
+ X(bool,  gfx_auto_font, true)     /* also redraw letters in fonts that no profile describes */ \
  X(bool,  gfx_hires_icons, true) \
  X(double,gfx_exposure, 1.0) X(double,gfx_contrast, 1.0) X(double,gfx_saturation, 1.0) X(double,gfx_bloom, 0.0) X(double,gfx_vignette, 0.0) \
  X(double,gfx_sharpen, 0.0) \
+ X(double,gfx_dof, 0.0)           /* blur in front of and behind the middle of the 3D scene, like a photo of a miniature */ \
+ X(double,gfx_dof_range, 0.35)    /* share of the depth on both sides that stays sharp */ \
+ X(double,gfx_warmth, 0.0)        /* -1 cold .. 1 warm light: bright parts take the colour, dark parts the opposite one a little */ \
+ X(QString,gfx_style, "")         /* the style (Styles.h) picked last; its values are ordinary settings */ \
  X(QString,gfx_shader, "")         /* user post shader file name in shaders/ or empty */ \
  X(double,cam_zoom, 1.0) X(double,cam_perspective, 0.0) \
  /* display */ \

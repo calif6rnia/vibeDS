@@ -1,0 +1,99 @@
+# size 1280x720
+# limit 120
+# STYLE: the looks on the Graphics page. Picked with real clicks: each one changes the picture and its settings, belongs to the running game only, and Remaster brings the first picture back.
+eval Cfg.snd_mute = true; Cfg.gfx_temporal = false; Cfg.disp_pip = false; Cfg.gfx_scale = 3
+eval Library.importRom("file:///ROM")
+waitfor 8000 Library.count >= 1
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+eval States.importState("file:///STATE/town.mln")
+wait 300
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 3000
+shot OUT/remaster.png
+eval App.menuOpen = true; openTab("graphics")
+wait 700
+clickitem ctl_style_diorama
+wait 400
+expect Cfg.gfx_style === "diorama" && Cfg.gfx_dof > 0.5 && Cfg.gfx_rt === 3 && Cfg.gfx_sprites === 0 && Cfg.gfx_warmth > 0.2
+expect CfgStore.isOverridden("gfx_dof") && !CfgStore.styleChanged()
+eval Cfg.gfx_bloom = 0.9
+wait 200
+expect CfgStore.styleChanged()
+clickitem btn_style_again
+wait 200
+expect !CfgStore.styleChanged() && Cfg.gfx_bloom < 0.5
+eval App.menuOpen = false
+wait 1800
+shot OUT/diorama.png
+eval App.menuOpen = true; openTab("graphics")
+wait 500
+clickitem ctl_style_painted
+wait 200
+expect Cfg.gfx_style === "painted" && Cfg.gfx_dof === 0
+eval App.menuOpen = false
+wait 1800
+shot OUT/painted.png
+eval App.menuOpen = true; openTab("graphics")
+wait 500
+clickitem ctl_style_moonlight
+eval App.menuOpen = false
+wait 1800
+shot OUT/moonlight.png
+eval App.menuOpen = true; openTab("graphics")
+wait 500
+clickitem ctl_style_pixels
+wait 200
+expect Cfg.gfx_ao === 0 && Cfg.gfx_shadows === false && Cfg.gfx_hires_font === false
+eval App.menuOpen = false
+wait 1800
+shot OUT/pixels.png
+# without a game nothing of it is left: the style was saved for that game
+eval Session.stop()
+waitfor 8000 Session.state === "idle"
+wait 500
+expect Cfg.gfx_style === "" && Cfg.gfx_dof === 0 && Cfg.gfx_shadows === true && Cfg.gfx_ao === 2
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_style === "pixels" && Cfg.gfx_shadows === false
+eval States.load(0)
+wait 2500
+eval Session.setPaused(true)
+wait 1500
+eval App.menuOpen = true; openTab("graphics")
+wait 500
+clickitem ctl_style_
+wait 200
+expect Cfg.gfx_style === "" && Cfg.gfx_shadows === true && !CfgStore.styleChanged() && !CfgStore.isOverridden("gfx_ao")
+eval App.menuOpen = false
+wait 2500
+shot OUT/remaster_again.png
+# a style picked without a game counts in every game that has none of its own, also before the profile of the game; the game can still go back to its own look
+eval Session.stop()
+waitfor 8000 Session.state === "idle"
+eval CfgStore.applyStyle("pixels")
+wait 200
+expect Cfg.gfx_style === "pixels" && Cfg.gfx_ao === 0
+eval launch(Library.info(0).path)
+waitfor 60000 Session.state === "running"
+expect Cfg.gfx_style === "pixels" && Cfg.gfx_ao === 0 && Cfg.gfx_shadows === false && Cfg.gfx_texfilter === 0 && !CfgStore.styleChanged()
+eval CfgStore.applyStyle("")
+wait 200
+expect Cfg.gfx_style === "" && Cfg.gfx_ao === 2 && Cfg.gfx_shadows === true && Cfg.gfx_texfilter === 3 && !CfgStore.styleChanged()
+eval Cfg.gfx_warmth = 0.5
+wait 200
+expect CfgStore.styleChanged() && CfgStore.isOverridden("gfx_warmth")
+# the letter finder is switched per game
+eval Cfg.gfx_auto_font = true
+wait 200
+expect CfgStore.isOverridden("gfx_auto_font") && Cfg.gfx_auto_font === true
+eval CfgStore.clearOverrides()
+eval Session.stop()
+waitfor 8000 Session.state === "idle"
+expect Cfg.gfx_warmth === 0 && Cfg.gfx_ao === 0
+eval CfgStore.applyStyle("")
+wait 200
+expect Cfg.gfx_style === "" && Cfg.gfx_ao === 2 && Cfg.gfx_auto_font === true
+quit

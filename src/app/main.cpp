@@ -36,6 +36,7 @@
 #include "../replay/ReplayPlayer.h"
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#include "shared/PictureHold.h"
 #include "GameView.h"
 #include "MotionProbe.h"
 #include "../render/SceneRenderer.h"

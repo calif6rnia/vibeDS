@@ -14,7 +14,8 @@ struct RVertex {               // tightly packed, uploaded as-is
 enum RDrawFlags : uint32_t {
     RD_Ortho=1,                // orthographic / screen-space geometry (HUD): not affected by camera, AO, shadows; centred in 4:3
     RD_Translucent=2, RD_ShadowMask=4, RD_Shadow=8, RD_Billboard=16, RD_Replaced=32, RD_NoShadowCast=64, RD_DepthEqual=128,
-    RD_TransDepthWrite=256, RD_Fog=512, RD_Sky=1024, RD_Lit=2048, RD_Wireframe=4096
+    RD_TransDepthWrite=256, RD_Fog=512, RD_Sky=1024, RD_Lit=2048, RD_Wireframe=4096,
+    RD_Sprite=8192               // a flat cut-out that faces the camera (figures drawn as pictures): gfx_sprites chooses its filter
 };
 struct RDraw {
     uint32_t firstIndex=0, indexCount=0;

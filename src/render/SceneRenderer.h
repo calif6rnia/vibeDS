@@ -22,6 +22,7 @@ public:
         float aspect = 0;                           // wanted main aspect for screens with live 3D (0 = 4:3); 2D-only screens stay 4:3
         int linesAbove = 0;                         // joined screens: DS lines of the upper screen drawn above the lower one; aspect is the shape of the whole
         bool bottomIsMain = true; bool hideUi = false;
+        bool mayLag=false;                          // live picture: a changed 2D layer may come a few ms late instead of holding up the picture while its letters are looked for
         PacketPtr ahead;                            // when set: its 3D scene is shown instead of the one in cur (prev -> ahead); the screens still come from cur
         const ProfileRuntime* profile = nullptr;
         int secondW = 0, secondH = 0;               // 0 = automatic (same height as main, capped)
